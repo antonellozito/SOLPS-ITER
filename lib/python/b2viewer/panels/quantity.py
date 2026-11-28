@@ -196,7 +196,7 @@ class QuantityPanel(QtWidgets.QWidget):
         self.choices_box.changed.connect(self._choice)  # above the tools
         self.choices_box.hide()
         lay.addWidget(self.choices_box)
-        row = QtWidgets.QHBoxLayout()   # the six sections
+        row = QtWidgets.QHBoxLayout()   # the seven sections
         self.overlay_button = QtWidgets.QPushButton("Overlay")
         self.overlay_button.setToolTip("Contour lines of a second quantity "
                                        "over the plasma plot (not with "
@@ -221,16 +221,25 @@ class QuantityPanel(QtWidgets.QWidget):
         self.camera_button.setToolTip("The image of the quantity shown seen "
                                       "by a camera: its line integral along "
                                       "the ray of each pixel up to the wall")
-        self.stats_button = QtWidgets.QPushButton("Statistics")
-        self.stats_button.setToolTip("Volume integral, average, minimum, "
-                                     "maximum and histogram of the quantity "
-                                     "shown over the cells shown, a box or "
-                                     "a polygon")
+        self.wallheat_button = QtWidgets.QPushButton("Wall heat")
+        self.wallheat_button.setToolTip("Temperatures of the wall elements "
+                                        "under the loads of the final "
+                                        "state: discharge, materials, "
+                                        "cooling, tiles and IR")
+        row.setSpacing(6)
         for b in (self.chords_button, self.field_button,
                   self.spectrum_button, self.camera_button,
-                  self.overlay_button, self.stats_button):
+                  self.wallheat_button, self.overlay_button):
             b.setCheckable(True)
             b.setProperty("bold", True)
+            # narrow columns: the padding gives way, never the text (no
+            # horizontal scroll of the column)
+            bold = QtGui.QFont(b.font())
+            bold.setBold(True)
+            b.setMinimumWidth(QtGui.QFontMetrics(bold).horizontalAdvance(
+                b.text()) + 8)
+            b.setSizePolicy(QtWidgets.QSizePolicy.Preferred,
+                            b.sizePolicy().verticalPolicy())
             row.addWidget(b, 2)
         lay.addLayout(row)
         self.sections = QtWidgets.QVBoxLayout()  # the open one (tab)

@@ -32,7 +32,7 @@ from .output.movie import MovieFrames
 from .tools import cellfiles, equilibrium, inspect, regions, splits
 from .tools.flow import Flow
 from .tools.control import Tools
-from .tools.wallprofile import WallProfile
+from .tools.wallprofile import AREA, WallProfile
 from .balances.picker import BalanceTool
 from .timedata.tracing import RunTracing
 
@@ -82,6 +82,8 @@ class Tab2D(TabOutput, QtWidgets.QWidget):
         self.vector_data = None
         self.wall_wanted = None         # the wall quantity plotted
         self.wall_data = None
+        self.wall_raw = None            # (q, data) waiting for the wall
+        #                                 areas (catalog.DEPOSITED_B25)
         self.eirene_names = {}          # a, m, i -> EIRENE species names
         self.figure = Figure()
         self.canvas = ScaledCanvas(self.figure, self._keep_view)
@@ -125,9 +127,9 @@ class Tab2D(TabOutput, QtWidgets.QWidget):
             lambda on: self.plot.tracers2d is not None and
             self.plot.tracers2d.set_paused(on))
         self.quantity.sections.addWidget(self.tools.chords_section)
-        self.quantity.sections.addWidget(self.tools.stats_section)
         self.quantity.sections.addWidget(self.tools.fieldline.section)
         self.quantity.sections.addWidget(self.tools.camera.section)
+        self.quantity.sections.addWidget(self.tools.wallheat.section)
         self.wall_profile = WallProfile(self.settings)  # under all
         self.wall_profile.smooth_changed.connect(self._wall_smoothed)
         self.wall_profile.marks_changed.connect(self._wall_smoothed)
@@ -135,14 +137,14 @@ class Tab2D(TabOutput, QtWidgets.QWidget):
         self.quantity.main_part.layout().addWidget(self.wall_profile)
         self.quantity.chords_button.toggled.connect(
             lambda on: self.tools.open_section("chords" if on else None))
-        self.quantity.stats_button.toggled.connect(
-            lambda on: self.tools.open_section("stats" if on else None))
         self.quantity.overlay_button.toggled.connect(
             lambda on: self.tools.open_section("overlay" if on else None))
         self.quantity.field_button.toggled.connect(
             lambda on: self.tools.open_section("fieldline" if on else None))
         self.quantity.camera_button.toggled.connect(
             lambda on: self.tools.open_section("camera" if on else None))
+        self.quantity.wallheat_button.toggled.connect(
+            lambda on: self.tools.open_section("wallheat" if on else None))
         self.quantity.spectrum_button.toggled.connect(
             lambda on: self.tools.open_section("spectrum" if on else None))
         self.balance = BalanceTool(self)
@@ -277,6 +279,7 @@ class Tab2D(TabOutput, QtWidgets.QWidget):
         self._set_available()
         self.tools.fieldline.reset()
         self.tools.camera.reset()
+        self.tools.wallheat.reset()
         self.flow.set_run()
         self.translate = catalog.translator(run.catalog)
         stale = movies_of_state(run)
@@ -460,6 +463,8 @@ class Tab2D(TabOutput, QtWidgets.QWidget):
         page = self.time_box.page()
         if page is not None and self.tools.section is not None:
             self.tools.open_section(None)
+        if page is not None:
+            self.tools.open_statistics(False)
         self.quantity.show_page({TRACING: self.tracing.page,
                                  BALANCES: self.balance.page}.get(page))
         self.balance.set_shown(page == BALANCES)
@@ -494,9 +499,19 @@ class Tab2D(TabOutput, QtWidgets.QWidget):
         if self.wanted is not None:
             self._chosen(None)
 
+    @staticmethod
+    def _other(old, new):
+        """new is a quantity other than old (not one of its species): its
+        colour range starts automatic."""
+        def key(q):
+            return (q.name, q.expr, tuple(q.choices or ()))
+        return new is not None and (old is None or key(old) != key(new))
+
     def _chosen(self, q):
         """A plasma quantity chosen in the tree, None: no plasma plot (the
         vector and wall plots stay, not in the 3D view)."""
+        if self._other(self.wanted, q):
+            self.quantity.colour.reset_range()
         self.wanted = q
         if q is not None:
             self.mode3d.chosen("plasma")
@@ -518,6 +533,8 @@ class Tab2D(TabOutput, QtWidgets.QWidget):
 
     def _overlay_chosen(self, q):
         """A quantity chosen in the Overlay section, None: no overlay."""
+        if self._other(self.overlay_wanted, q):
+            self.quantity.overlay.colour.reset_range()
         self.overlay_wanted = q
         if q is None:
             self.odata = {}
@@ -532,6 +549,8 @@ class Tab2D(TabOutput, QtWidgets.QWidget):
     def _vector_chosen(self, q):
         """A vector quantity chosen in its tree, None: no vector plot (the
         plasma and wall plots stay, not in the 3D view)."""
+        if self._other(self.vector_wanted, q):
+            self.quantity.vector_box.reset_range()
         self.vector_wanted = q
         if q is not None:
             self.mode3d.chosen("vector")
@@ -666,14 +685,18 @@ class Tab2D(TabOutput, QtWidgets.QWidget):
     def _wall_chosen(self, q):
         """A wall quantity chosen in its tree, None: no wall plot (the
         plasma and vector plots stay, not in the 3D view)."""
+        if self._other(self.wall_wanted, q):
+            self.quantity.wall_box.reset_range()
         self.wall_wanted = q
         if q is not None:
             self.mode3d.chosen("wall")
         if self.wall_data is not None and (q is None or
-                                           self.wall_data.name != q.name):
+                                           self.wall_data.name != q.name or
+                                           self._b25_changed(q)):
             self.wall_data = None
         self._set_plotted()
         self._species_menus()
+        self.tools.wallheat.follow()    # its table of quantities
         self._fetch_wall()
         self.redraw()           # the other bars and the title too
 
@@ -723,6 +746,43 @@ class Tab2D(TabOutput, QtWidgets.QWidget):
         elif o is not None and self._loaded("lines", self.overlay_wanted) \
                 and not q.overlay_reduced():
             q.overlay_species.set_columns(o.columns, self._species())
+
+    def _b25_count(self):
+        """Number of B2.5 wall elements (of the wall areas b2plot sent),
+        None before they are here."""
+        area = self.run.cache.get(("wfield", AREA.name, (), None)) if \
+            self.run is not None else None
+        return None if area is None else np.asarray(area.values).shape[-1]
+
+    def _b25_changed(self, q):
+        """The same EIRENE wall term chosen in the other group (on the B2.5
+        wall elements only in the deposited energy fluxes)."""
+        if q.name not in catalog.DEPOSITED_B25:
+            return False
+        n = self._b25_count()
+        return n is None or (np.asarray(self.wall_data.values).shape[-1] ==
+                             n) != (q.group == catalog.DEPOSITED)
+
+    def _b25_part(self, q, data):
+        """The data of a term of the EIRENE wall in the deposited energy
+        fluxes (catalog.DEPOSITED_B25) on the B2.5 wall elements only (the
+        first ones, as many as the wall areas b2plot sends); None while
+        those areas are asked for; other data as they are."""
+        if q.group != catalog.DEPOSITED or \
+                q.name not in catalog.DEPOSITED_B25:
+            return data
+        n = self._b25_count()
+        if n is None:
+            self.wall_raw = (q, data)
+            self.request.emit(("tools", AREA, (), None))
+            return None
+        self.wall_raw = None
+        if np.asarray(data.values).shape[-1] <= n:
+            return data
+        seg = getattr(data, "segments", None)
+        return replace(data, values=np.asarray(data.values)[:, :n],
+                       vertex=None, segments=None if seg is None else
+                       np.asarray(seg)[:n])
 
     def _wall_pair(self):
         """(wall data, WallStyle, colour-bar label) of the wall plot
@@ -895,12 +955,18 @@ class Tab2D(TabOutput, QtWidgets.QWidget):
         tail = " ".join(lines[-3:])
         if role == "camera":            # the EIRENE surfaces of the wall
             self.tools.camera.deliver(data)
+        if role == "wallheat":          # settings and results of b2plot
+            self.tools.wallheat.deliver(want, data)
             return
         if role == "spectrum":          # a line of the light shown
             self.tools.spectrum.delivered(q, data)
             return
         if role == "tools":
             self.tools.deliver(data)
+            raw = self.wall_raw
+            if raw is not None and raw[0] is self.wall_wanted and \
+                    self.wall_data is None:   # the B2.5 part, now known
+                self.deliver(("wall", raw[0], (), None), raw[1])
             self.wall_profile.follow(self)  # the wall areas
             return
         if role == "view3d":
@@ -940,6 +1006,9 @@ class Tab2D(TabOutput, QtWidgets.QWidget):
             return
         if role == "wall":
             if data is not None and q is self.wall_wanted:
+                data = self._b25_part(q, data)
+                if data is None:        # the wall areas asked for first
+                    return
                 self.wall_data = data
                 self._species_menus()
                 self.redraw()
@@ -1170,18 +1239,20 @@ class Tab2D(TabOutput, QtWidgets.QWidget):
         spectrum = plasma and self.tools.spectrum.allowed()
         self.quantity.chords_button.setEnabled(chords)
         self.quantity.spectrum_button.setEnabled(spectrum)
-        self.quantity.stats_button.setEnabled(stats)
+        self.commands.buttons["stats"].setEnabled(stats)
         self.quantity.overlay_button.setEnabled(overlay)
         self.quantity.field_button.setEnabled(self.run is not None)
         self.quantity.camera_button.setEnabled(self.run is not None)
+        self.quantity.wallheat_button.setEnabled(self.run is not None)
         self.tools.fieldline.switched()
         self._set_plotted()             # the overlay options or not
         section = self.tools.section
         if section == "chords" and not chords or \
                 section == "spectrum" and not spectrum or \
-                section == "stats" and not stats or \
                 section == "overlay" and not overlay:
             self.tools.open_section(None)
+        if self.tools.stats_open and not stats:
+            self.tools.open_statistics(False)
 
     # -------------------------------------------------------------- views
     def _lims_changed(self, *_):

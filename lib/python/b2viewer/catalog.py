@@ -560,6 +560,9 @@ WALL_DEPOSITED = (("walldep", "Net deposited energy flux (W.m^{-2})"),
                   ("ewldp", "Potential energy of molecules formed at the "
                    "wall (W.m^{-2})"),
                   ("ewldrp", "Energy released by recycled ions (W.m^{-2})"))
+# the terms of the EIRENE wall in this group: drawn on the B2.5 wall
+# elements only (on the whole EIRENE wall in their own group)
+DEPOSITED_B25 = ("ewldk", "ewldp", "ewldrp")
 # first of their group, in this order: the surface temperature and the
 # incident energy the yields use
 SURFACE = "Surface coefficients"
@@ -585,18 +588,21 @@ WALL_OTHER = "Other wall quantities"
 # enhanced sublimation, the monolayer erosion and deposition, the
 # chemical sputtering factor, the sticking coefficient, the layer
 # fractions, the ends, sides, neighbours and indices of the elements, the
-# parts of the wall fluxes (drawn stacked in the wall profile)
+# parts of the wall fluxes (drawn stacked in the wall profile), the wall
+# heat (shown from the Wall heat section only)
 WALL_HIDDEN_RE = re.compile(
     r"kappa\w*|tgdns|cp_b\d|bbdyemis|vapprs\w*|sublheat|ckapp\w*|ctgdns|"
     r"c_cp_b\d|coathick|plathick|l(kappa|rho|cp|emis|thick|depth)|"
     r"cooltemp|"
     r"vaprtemp|time|qevap|qrad|thermev|i(s)?w\w*|"
-    r"w(na|mo|he|hi|ch)\w+")
+    r"w(na|mo|he|hi|ch)\w+|wth\w*")
 WALL_HIDDEN = {"sputres", "ero_ml", "depo_ml", "erel", "stckcoef",
                "sputfrac", "r1", "r2", "z1", "z2", "north", "south", "west",
                "east", "nseg", "ibnd", "imapx", "imapy",
                "ewldt",         # shown as its parts, ewldk and ewldp
-               "wstrat"}        # applies to the next quantity (splits)
+               "wstrat",        # applies to the next quantity (splits)
+               "wradel", "wradsrc", "wradreg",  # Components of wallrad
+               "wrad3d"}        # needs a radiation density on the stack
 
 
 def _wall_group(name):

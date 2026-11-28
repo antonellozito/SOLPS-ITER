@@ -428,7 +428,17 @@ class Data3D(QtCore.QObject):
         points = [(p, mc.to_rgb(colours[n]) if n in colours else sep)
                   for _, n, p, _ in marks(tab.run, seg)] if \
             tab.wall_profile.show_marks() else []       # points
-        if getattr(o, "smooth", False) and len(v) > 1:  # as in 2D
+        q = tab.wall_wanted         # the wall heat: along the tiles
+        tiles = tab.tools.wallheat.resolved(q.name) if q is not None \
+            else None
+        if tiles is not None:
+            tv = np.asarray(tiles["values"], float)[:len(seg)]
+            if o.scale == "log":
+                tv = np.where(tv > 0, tv, np.nan)
+            tiles = dict(tiles, values=tv)
+            v = tv[np.isfinite(tv)]
+            label = tiles["label"]
+        elif getattr(o, "smooth", False) and len(v) > 1:  # as in 2D
             seg, v = smoothed_strip(seg, v)
         pst = replace(PlotStyle(), cmap=o.cmap, reverse=o.reverse,
                       scale=o.scale, auto=o.auto, vmin=o.vmin, vmax=o.vmax,
@@ -440,11 +450,14 @@ class Data3D(QtCore.QObject):
                       cmap=cmap3d(pst, norm),
                       clim=(float(norm.vmin), float(norm.vmax)),
                       log=o.scale == "log", transparent=o.mode == "alpha",
-                      label=labels.any_to_plain(data.label or label or ""),
-                      marks=points)
+                      label=labels.any_to_plain(
+                          label if tiles is not None else
+                          data.label or label or ""),
+                      marks=points, tiles=tiles)
         s.wall_key = (id(data), repr(o), tuple(
             sorted(s.layers["separatrices"].items())), tuple(
-                sorted(colours.items())), len(points))
+                sorted(colours.items())), len(points),
+            None if tiles is None else tiles["key"])
 
     def _vector(self, tab, s):
         if tab.vector_wanted is None or tab.vector_data is None or \

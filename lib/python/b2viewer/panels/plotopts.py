@@ -148,6 +148,17 @@ class ColourBox(_Box):
         self.vmax.setEnabled(not on)
         self._emit()
 
+    def reset_range(self):
+        """Back to the automatic range, quietly (a new quantity: its own
+        limits, never those typed for the one before)."""
+        if self.auto.isChecked():
+            return
+        self.auto.blockSignals(True)
+        self.auto.setChecked(True)
+        self.auto.blockSignals(False)
+        self.vmin.setEnabled(False)
+        self.vmax.setEnabled(False)
+
     def set_range(self, lo, hi):
         """Show the automatic range in the min and max boxes."""
         if self.auto.isChecked():

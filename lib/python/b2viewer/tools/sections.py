@@ -451,8 +451,8 @@ class StatisticsSection(QtWidgets.QGroupBox):
                        "file", lambda: self.view.save())
         export = _button("Export…", "The values of the cells as a CSV file",
                          lambda: self.view.export())
-        close = _button("Close", "Close the section",
-                        lambda: owner.open_section(None))
+        close = _button("Close", "Close the window",
+                        lambda: owner.open_statistics(False))
         top = QtWidgets.QGridLayout()
         for c, b in enumerate((domain, self.box, self.polygon)):
             top.addWidget(b, 0, c)

@@ -19,6 +19,7 @@ from ..scaling import squeezable
 from . import chordplots, inspect, measure
 from .base import MouseTools
 from .cameratool import CameraTool
+from .wallheattool import WallHeatTool
 from .fieldtool import FieldLineTool
 from .figure import frame_lines
 from .results import ResultsPanel
@@ -44,6 +45,20 @@ class _Frames:
         self.q = None
 
 
+class StatisticsWindow(QtWidgets.QDialog):
+    """The statistics in a window of their own (Statistics in the column
+    of the plot commands); closing it closes them."""
+
+    def __init__(self, section, tools, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Statistics")
+        lay = QtWidgets.QVBoxLayout(self)
+        lay.addWidget(section)
+        section.show()
+        self.resize(560, 640)
+        self.finished.connect(lambda *_: tools.open_statistics(False))
+
+
 class Tools:
     """Mouse bar and results panel of a Tab2D (its run, data, plot)."""
 
@@ -53,11 +68,13 @@ class Tools:
         self.panel = ResultsPanel(tab.settings, tab)    # the inspector
         self.chords_section = ChordsSection(self, tab.settings)
         self.stats_section = StatisticsSection(self, tab.settings)
-        for w in (self.chords_section, self.stats_section):
-            w.hide()
-            squeezable(w)
+        self.chords_section.hide()
+        squeezable(self.chords_section)
+        self.stats_open = False         # the statistics window
+        self.stats_window = StatisticsWindow(self.stats_section, self, tab)
         self.fieldline = FieldLineTool(self)
         self.camera = CameraTool(self)
+        self.wallheat = WallHeatTool(self)
         self.spectrum = Spectrum(self)
         self.chords_section.per_sr.toggled.connect(
             lambda *_: self._chords_all())
@@ -75,7 +92,7 @@ class Tools:
             lambda on: on and self._load())
         self.last, self.waiting = None, False   # the inspector
         self.shown = None               # the data and column measured
-        self.section = None             # "chords", "spectrum", "stats",
+        self.section = None             # "chords", "spectrum",
         #                                 "fieldline", "camera" or None
         self.source = "drawn"           # or "run": the *.chords files
         self.run_labels = []
@@ -131,40 +148,63 @@ class Tools:
 
     # ------------------------------------------------------------ sections
     def open_section(self, which):
-        """The chords, the field line, the overlay, the statistics or none
-        in the quantity column."""
+        """The chords, the field line, the overlay or none in the quantity
+        column (the statistics have their window)."""
         self.section = which
         self.chords_section.set_spectrum(which == "spectrum")
         self.chords_section.setVisible(which in CHORDS)
-        self.stats_section.setVisible(which == "stats")
         if self.fieldline.open != (which == "fieldline"):
             self.fieldline.set_open(which == "fieldline")
         if self.camera.open != (which == "camera"):
             self.camera.set_open(which == "camera")
+        if self.wallheat.open != (which == "wallheat"):
+            self.wallheat.set_open(which == "wallheat")
         q = self.tab.quantity
         q.overlay_section.setVisible(which == "overlay")
-        for b, key in ((q.chords_button, "chords"), (q.stats_button,
-                                                     "stats"),
+        for b, key in ((q.chords_button, "chords"),
                        (q.overlay_button, "overlay"),
                        (q.field_button, "fieldline"),
                        (q.spectrum_button, "spectrum"),
-                       (q.camera_button, "camera")):
+                       (q.camera_button, "camera"),
+                       (q.wallheat_button, "wallheat")):
             b.blockSignals(True)
             b.setChecked(which == key)
             b.blockSignals(False)
-        if self.bar.mode in ("line", "box", "polygon"):
+        if self.bar.mode == "line":
             self.bar.set_mode(None)
-        self.bar._draw([])
-        if which == "stats":
-            self._load()
-            if self.stats_last is None:
-                self.stats_last = ("shown", None)
-            self._statistics(*self.stats_last)
-        elif which in CHORDS:
+        if not self.stats_open:         # its box or polygon stays
+            self.bar._draw([])
+        if which in CHORDS:
             item = self.chords_section.source.model().item(1)
             item.setEnabled(bool(self.run_chords()))    # with chord files
             self._chords_all()
         self._chord_artists()
+
+    def open_statistics(self, on):
+        """The statistics in their window (Statistics in the column of the
+        plot commands), or closed: the box or polygon drawn goes."""
+        on = bool(on)
+        b = self.tab.commands.buttons["stats"] if hasattr(
+            self.tab, "commands") else None
+        if b is not None:
+            b.blockSignals(True)
+            b.setChecked(on)
+            b.blockSignals(False)
+        if on == self.stats_open:
+            return
+        self.stats_open = on
+        if self.bar.mode in ("box", "polygon"):
+            self.bar.set_mode(None)
+        self.bar._draw([])
+        if on:
+            self.stats_window.show()
+            self.stats_window.raise_()
+            self._load()
+            if self.stats_last is None:
+                self.stats_last = ("shown", None)
+            self._statistics(*self.stats_last)
+        else:
+            self.stats_window.hide()
 
     def _modes(self):
         """The drawing buttons of the sections show the mouse mode; the
@@ -178,7 +218,7 @@ class Tools:
         self.fieldline.modes()
         self.camera.modes()
         last = self.stats_last
-        if self.section == "stats" and last is not None and \
+        if self.stats_open and last is not None and \
                 last[0] != "shown" and not self.bar.points:
             self.bar.show_shape(*last)
 
@@ -217,13 +257,22 @@ class Tools:
     def _refresh(self):
         if self.section in CHORDS:
             self._chords_all()
-        elif self.section == "stats" and self.stats_last is not None:
+        if self.stats_open and self.stats_last is not None:
             self._statistics(*self.stats_last)
         if self.last is not None and self.panel.isVisible():
             self._done(*self.last)
 
     # ------------------------------------------------- frames of a movie
     def _shown_widgets(self):
+        """The figures and texts of the open section and of the statistics
+        window when it is open."""
+        views, texts, sec = self._section_widgets()
+        if self.stats_open:
+            s = self.stats_section
+            views, texts = views + [s.view], texts + [s.heading, s.text]
+        return views, texts, sec
+
+    def _section_widgets(self):
         """The figures and texts of the open section."""
         if self.section in CHORDS:
             sec = self.chords_section
@@ -234,9 +283,6 @@ class Tools:
                     if v.isVisible()], [t.text for t in sec.chords] + [
                     t.text_v for t in sec.chords if t.second.isVisible()],
                 sec)
-        if self.section == "stats":
-            sec = self.stats_section
-            return [sec.view], [sec.heading, sec.text], sec
         if self.section == "fieldline":
             sec = self.fieldline.section
             return [sec.view], [sec.conn, sec.text], sec
@@ -246,7 +292,7 @@ class Tools:
         """What the open section shows (for an image of the movie), and the
         camera image of the frame while Export frames draws them."""
         views, texts, _ = self._shown_widgets()
-        return (self.section,
+        return ((self.section, self.stats_open),
                 [(v, v.draw, v.header, v.rows, getattr(v, "kind",
                                                        v.options.kind),
                   v.name) for v in views if v.draw is not None],
@@ -256,7 +302,8 @@ class Tools:
         """The open section as it was for an image of the movie (the
         figures shown: a chord tab chosen meanwhile at the next image)."""
         section, views, texts, _ = snap
-        if section != self.section or section is None:
+        if section != (self.section, self.stats_open) or \
+                section == (None, False):
             return
         for v, draw, header, rows, kind, name in views:
             if v.isVisible():
@@ -274,12 +321,12 @@ class Tools:
     def view_changed(self):
         """The statistics of the cells shown again for a new view (once
         the view stops moving)."""
-        if self.section == "stats" and self.stats_last is not None and \
+        if self.stats_open and self.stats_last is not None and \
                 self.stats_last[0] == "shown":
             self._again.start()
 
     def _stats_again(self):
-        if self.section == "stats" and self.stats_last is not None:
+        if self.stats_open and self.stats_last is not None:
             self._statistics(*self.stats_last)
 
     def deliver(self, data):
@@ -295,6 +342,7 @@ class Tools:
         self.bar.apply_theme()
         self.fieldline.apply_theme()
         self.camera.apply_theme()
+        self.wallheat.apply_theme()     # the greyed cells and titles
         self._chord_artists()
         for view in [t.view for t in self.chords_section.chords] + [
                 self.chords_section.sums, self.chords_section.trace,
