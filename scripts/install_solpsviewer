@@ -6,7 +6,7 @@
 # SOLPS-ITER-specific Python installation of install_python; any other Python must have them already.
 # solpsviewer runs with the Python of the SOLPS-ITER session, as the Python graphics of b2plot (the local installation, else
 # $PYTHON, else python3), and needs a B2.5 build with the Python graphics (not USE_NCAR).
-# SOLPSVIEWER_URL, if set, is the repository cloned instead of the default one.
+# It is cloned over SSH (an SSH key known to GitHub is needed); SOLPSVIEWER_URL, if set, is the repository cloned instead.
 
 if ( ! $?SOLPSTOP || ! $?HOST_NAME || ! $?COMPILER ) then
   echo Error: SOLPSTOP, HOST_NAME and COMPILER are not set: source setup.csh of the SOLPS-ITER installation first.
@@ -23,7 +23,7 @@ endif
 if ( $?SOLPSVIEWER_URL ) then
   set SV_URL = "$SOLPSVIEWER_URL"
 else
-  set SV_URL = "https://github.com/antonellozito/solpsviewer.git"
+  set SV_URL = "git@github.com:antonellozito/solpsviewer.git"
 endif
 set SV_DIR   = "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/solpsviewer"
 set SV_LOCAL = "${SOLPSTOP}/SETUP/setup.csh.${HOST_NAME}.${COMPILER}.local"
@@ -77,7 +77,7 @@ else
   echo Fetching solpsviewer from ${SV_URL} into ${SV_DIR}.
   git clone "${SV_URL}" "${SV_DIR}"
   if ( $status != 0 ) then
-    echo Error: solpsviewer could not be fetched from ${SV_URL}. Check the internet connection, or set SOLPSVIEWER_URL to the repository.
+    echo Error: solpsviewer could not be fetched from ${SV_URL}. Check the internet connection and that your SSH key is known to GitHub, or set SOLPSVIEWER_URL to the repository.
     rm -rf "${SV_DIR}"
     exit 1
   endif
