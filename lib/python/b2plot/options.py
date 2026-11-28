@@ -10,8 +10,7 @@ from .. import requirements
 DESCRIPTION = """\
 Python graphics of b2plot and of the B2 post-processors. In a B2.5 build
 with the Python graphics (the default), b2plot and b2run start it for the
-programs b2pl and b2yg ... b2yr, carre2 for carre.exe of Carre2, and
-b2viewer starts it with --gui. As
+programs b2pl and b2yg ... b2yr, and carre2 for carre.exe of Carre2. As
 for the NCAR program, the b2plot commands come from stdin: typed at a
 terminal, each line is run at once; piped or redirected, all of them. All
 values are computed by the Fortran b2plot (b2pl.exe)."""
@@ -35,7 +34,7 @@ def name(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if any(os.path.basename(w) == CARRE + ".exe" for w in argv):
         return "carre2"
-    return "b2viewer" if "--gui" in argv else "b2plot"
+    return "b2plot"
 
 
 def parser(prog="b2plot"):
@@ -45,8 +44,6 @@ def parser(prog="b2plot"):
     ap.add_argument("target", nargs="?", default="b2pl", metavar="TARGET",
                     help="b2pl (b2plot, default) or a B2 post-processor "
                     "(%s)" % ", ".join(PROGRAMS))
-    ap.add_argument("--gui", action="store_true",
-                    help="open the GUI on the run directory (b2viewer)")
     ap.add_argument("--exec", nargs=argparse.REMAINDER, metavar="COMMAND",
                     help="used by the run targets: run the rest of the "
                     "line (the executable with its prefix, such as time or "
@@ -105,10 +102,6 @@ def parse(argv=None):
                  "--exec, -n or -d")
     if args.dry_run and (args.exe or args.exec):
         ap.error("-n shows the commands of the wrapper: no --exe or --exec")
-    if args.gui and (prog != "b2pl" or args.exec or args.output
-                     or args.no_show or args.replay):
-        ap.error("--gui opens the GUI on b2pl: no other TARGET, "
-                 "--exec, -o, --no-show or --replay")
     if (prog in PROGRAMS or prog == CARRE) and args.replay:
         ap.error("a B2 post-processor reads its own input: no --replay")
     return args
@@ -125,6 +118,6 @@ def devices():
 
 def windows(args):
     """True if the command line opens page windows for these options."""
-    return (not args.gui and not args.no_show and program(args) == "b2pl"
+    return (not args.no_show and program(args) == "b2pl"
             and not args.info and not args.dry_run and devices()["x11"]
             and requirements.display_available())

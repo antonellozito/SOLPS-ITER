@@ -1,7 +1,6 @@
 """The b2plot part of the package entry (__main__.py): checks of the
 command line, of the Python and of the B2.5 build, --info and -n, then
-b2plot, b2run or carre.exe with the Python graphics; b2viewer starts from
-the same checks.
+b2plot, b2run or carre.exe with the Python graphics.
 
 Any Python 3 syntax up to the requirements check, so that an old
 interpreter still prints the requirements message.
@@ -50,9 +49,7 @@ def info(args):
         rows.append((prog + ".exe", "found" if os.path.isfile(exe)
                      else "not built (run make in modules/B2.5)"))
     rows.append(("Run directory", os.path.abspath(args.rundir)))
-    if args.gui:
-        mode = "GUI"
-    elif prog != "b2pl":
+    if prog != "b2pl":
         mode = prog + ".pdf"
     else:
         mode = ("interactive" if sys.stdin.isatty() and not args.replay
@@ -98,7 +95,7 @@ def prepare(argv=None):
             sys.stdout.flush()
             os.execvpe(args.exec[0], args.exec,
                        requirements.child_environment())
-    requirements.check(args.gui or options.windows(args))
+    requirements.check(options.windows(args))
     if args.debugger == "":
         args.debugger = os.environ.get("DBX", "")
         if not args.debugger:

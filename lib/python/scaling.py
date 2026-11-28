@@ -1,4 +1,5 @@
-"""Windows whose content scales with their size, as the main window: the
+"""Windows of the SOLPS-ITER Python tools (DivGeo, AMDS, solpsviewer)
+whose content scales with their size, as the main window: the
 aspect ratio of the first size is kept and the fonts follow the width;
 the mouse navigation of a small plot (wheel zoom, drag to pan, never
 out of the whole plot); the wheel never changes a menu or a number box
@@ -10,7 +11,7 @@ import weakref
 import numpy as np
 
 from . import theme
-from ..qt import QtCore, QtGui, QtWidgets, Qt
+from .qt import QtCore, QtGui, QtWidgets, Qt
 
 SMALLEST = 0.6                      # of its first size, a window at least
 _WINDOWS = weakref.WeakSet()        # the scaled windows (theme switch)
