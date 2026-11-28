@@ -220,7 +220,8 @@ def _button(text, tip, slot=None, checkable=False):
 class PlotCommands(QtWidgets.QWidget):
     """The commands of the plot in a narrow column at its right, one under
     the other in groups: the view (Zoom to Restore), the mouse tools
-    (Inspect to Statistics), the pages (Add to page, Page composer), the
+    (Inspect cell), the statistics (Statistics: their window, with a 2D
+    plasma quantity plotted), the pages (Add to page, Page composer), the
     files (Save plot, Export field), and the parallel and the radial
     balance at the bottom, from the left edge of the column, narrower
     than it (room to the layers); the first button at
@@ -260,6 +261,14 @@ class PlotCommands(QtWidgets.QWidget):
                             QtWidgets.QSizePolicy.Fixed)
         lay.addWidget(bar)
         bar.changed.connect(self.sync)
+        gap()
+        self.buttons["stats"] = _button(
+            "Statistics", "Volume integral, average, minimum, maximum and "
+            "histogram of the plasma quantity shown over the cells shown, a "
+            "box or a polygon, in a window of their own (with a plasma "
+            "quantity plotted in 2D)",
+            lambda on: tab.tools.open_statistics(on), True)
+        lay.addWidget(self.buttons["stats"])
         for group in ((("page", "Add to\npage", "Add this plot with all its "
                         "settings to the page composer (Ctrl+D)",
                         tab._add_to_page),

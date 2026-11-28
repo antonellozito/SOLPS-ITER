@@ -199,6 +199,7 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 QHeaderView::section {{ background-color: {tab}; color: {text};
     border: 1px solid {border}; padding: {px2}px {px3}px; font-weight: bold;
     {title} }}
+QHeaderView::section:disabled {{ color: {disabled_text}; }}
 QScrollArea {{ background-color: {panel}; border: 0px; }}
 QMenuBar, QMenu, QStatusBar {{ background-color: {panel}; color: {text}; }}
 QMenu::item:selected {{ background-color: {selection}; }}

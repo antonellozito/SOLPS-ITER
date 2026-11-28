@@ -323,6 +323,14 @@ class WallProfile(QtWidgets.QGroupBox):
         self.split.setToolTip(self.tip)
         self.split.toggled.connect(lambda *_: self.tab is not None and
                                    self.follow(self.tab))
+        self.by = QtWidgets.QComboBox()     # the splits of wallrad
+        self.by.setToolTip("Parts of the radiation load: the elements of "
+                           "the run, the sources (B2.5 line radiation and "
+                           "bremsstrahlung, the EIRENE species, the "
+                           "additional core radiation) or where it is "
+                           "emitted (the regions of the B2.5 grid)")
+        self.by.currentIndexChanged.connect(lambda *_: self.tab is not None
+                                            and self.follow(self.tab))
         row = QtWidgets.QHBoxLayout()
         self.shown = QtWidgets.QCheckBox("Show midplanes and strikepoints")
         self.shown.setToolTip("The midplanes and strike points: vertical "
@@ -340,6 +348,7 @@ class WallProfile(QtWidgets.QGroupBox):
         boxes = QtWidgets.QHBoxLayout()     # what is drawn
         boxes.addWidget(self.shown)
         boxes.addWidget(self.split)
+        boxes.addWidget(self.by)
         boxes.addStretch(1)
         lay.addLayout(boxes)
         lay.addWidget(self.view)
@@ -373,7 +382,16 @@ class WallProfile(QtWidgets.QGroupBox):
         seg = wall_segments(run, w)
         colour = tab.plot.layer_styles["separatrices"].color
         values = wall_values(w, cols)
-        split = q.name in splits.WALL_SPLITS or q.name in splits.BY_STRATUM
+        column = splits.WALL_COLUMN_SPLITS.get(q.name)
+        self.by.setVisible(column is not None)
+        if column is not None and self.by.count() != len(column):
+            self.by.blockSignals(True)
+            self.by.clear()
+            for text, label in column:
+                self.by.addItem(text, label)
+            self.by.blockSignals(False)
+        split = q.name in splits.WALL_SPLITS or q.name in \
+            splits.BY_STRATUM or column is not None
         self.split.setVisible(split)
         why = ""
         if q.name in splits.BY_STRATUM:     # the strata need balance.nc
@@ -422,11 +440,41 @@ class WallProfile(QtWidgets.QGroupBox):
                                   for k in r.strata], 1.0)
                 for r in o.sources if r.kind != "sputtered"]
 
+    def _columns(self, tab, q, total):
+        """[(name, label, values)] of the columns of the split of q
+        chosen (the regions named as the masks name them) and the rest,
+        once it arrived (asked for once), else None."""
+        run, label = tab.run, self.by.currentData()
+        key = ("wfield", label, (), None)
+        d = run.cache.get(key)
+        if d is None:
+            if not any(r.key == key for r in run.pending) and \
+                    (id(run), label) not in self.asked_parts:
+                self.asked_parts.add((id(run), label))
+                tab.request.emit(("tools", catalog.Quantity(
+                    label, label, "", "wall"), (), None))
+            return None
+        names = {}
+        from . import inspect, regions
+        geo = inspect.files(run)[0]
+        if geo is not None:
+            names = regions.region_names(run, geo)[0] or {}
+        out = []
+        for k, c in enumerate(d.columns):
+            text = c.strip()
+            if text.startswith("volume region"):
+                text = names.get(int(text.split()[-1]), text)
+            out.append((label + str(k), text, np.asarray(
+                d.values[k], float)[:len(total)]))
+        return splits.wall_parts(total, out)
+
     def _parts(self, tab, q, w, cols, total):
         """[(name, label, values)] of the parts of the wall quantity q (w,
         the columns cols, total its values) and the rest, once all arrived
         (asked for once per run), else None (said once when b2plot has
         not got them)."""
+        if q.name in splits.WALL_COLUMN_SPLITS:
+            return self._columns(tab, q, total)
         run, out, waiting = tab.run, [], False
         wanted = self._wanted(tab, q)
         if wanted is None:

@@ -50,6 +50,11 @@ WALL_SPLITS = {
                  "wallfnt", "wallfkt"),
     "walldep": ("wallhflx", "wallrad", "ewldk", "ewldp", "-ewldrp"),
 }
+# wall quantities whose parts are the columns of another wall label (one
+# of several splits, chosen beside Components)
+WALL_COLUMN_SPLITS = {"wallrad": (("by element", "wradel"),
+                                  ("by source", "wradsrc"),
+                                  ("by emitting region", "wradreg"))}
 WALL_TEXTS = {"ewldrp": "Energy released by recycled ions"}   # shorter
 # the EIRENE wall quantities split by stratum (b2plot wstrat), the strata
 # of one birth place together (balances/neutrals.py)

@@ -378,17 +378,22 @@ class Scene3D:
 
     def _wall(self, s, p0, p1):
         """The wall quantity on the wall elements turned around the axis,
-        just off them towards the plasma, over the structure."""
+        just off them towards the plasma, over the structure (the wall
+        heat along the tiles, with their gaps and tilts)."""
         self.remove_part("w:")
         q = s.wall
         if q is None:
             return
-        a = self.add("w:strip", meshes.wall_strip(
-            q["segments"], q["values"], p0, p1, q["normals"], q["lifts"]),
-            "Wall quantity", 1.0, scalars="values", cmap=q["cmap"],
-            clim=q["clim"], log_scale=q["log"], lighting=False,
-            show_scalar_bar=True, **_nan(q, STRUCTURE),
-            scalar_bar_args=self.bar(q["label"]))
+        mesh = meshes.tile_strip(q["segments"], q["tiles"], p0, p1,
+                                 q["normals"], q["lifts"]) if \
+            q.get("tiles") is not None else meshes.wall_strip(
+                q["segments"], q["values"], p0, p1, q["normals"],
+                q["lifts"])
+        a = self.add("w:strip", mesh, "Wall quantity", 1.0,
+                     scalars="values", cmap=q["cmap"], clim=q["clim"],
+                     log_scale=q["log"], lighting=False,
+                     show_scalar_bar=True, **_nan(q, STRUCTURE),
+                     scalar_bar_args=self.bar(q["label"]))
         if a is not None:
             _offset(a, -6.0, -60.0)     # wins over the surfaces it lies on
         sep = s.layers["separatrices"]  # midplanes, strike points: on the

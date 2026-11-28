@@ -180,6 +180,139 @@ def wall_strip(seg, values, phi0, phi1, normals, lifts):
     return mesh
 
 
+def tile_strip(seg, tiles, phi0, phi1, normals, lifts, budget=1500000):
+    """The wall elements turned around the axis as in wall_strip, those
+    with toroidal tiles (tiles["sectors"] > 0) cut into them: each tile
+    top tilted by tiles["tilt"] (degrees, rising along the tile
+    coordinate, which runs anticlockwise seen from above where
+    tiles["direction"] > 0), the gap tiles["gap"] (m) between them a slot
+    as deep as tiles["thickness"] (m): the trailing side, the floor and
+    the leading side of the next tile, as the cut of b2plot's tile model
+    (sources/wall_tiles.F tile_shape) on the mid radius of the element.
+    Cell data "values": tiles["values"] (n, positions along the tile
+    period) on the tops (the position of each piece), NaN on the sides
+    and floors; the elements without tiles their first value. The tops
+    are cut into fewer pieces when the tiles in the sector would give
+    more than budget of them."""
+    seg = np.asarray(seg, float).reshape(-1, 4)
+    v = np.asarray(tiles["values"], float)
+    n = min(len(seg), len(v))
+    ntor = v.shape[1]
+    sectors = np.asarray(tiles["sectors"], float)[:n]
+    normals = np.asarray(normals, float)
+    lifts = np.asarray(lifts, float)
+    span = abs(phi1 - phi0) / (2.0 * np.pi)
+    count = sum(int(np.ceil(s * span)) + 1 for s in sectors if s > 0)
+    m = int(min(ntor, max(1, budget // max(count, 1) - 3)))
+    parts, vals = [], []
+    for e in range(n):
+        d = normals[e] * lifts[e]
+        p1, p2 = seg[e, :2] + d, seg[e, 2:] + d
+        k = int(sectors[e])
+        rm = 0.5 * (seg[e, 0] + seg[e, 2])
+        cut = _tile_cut(k, rm, tiles, e, m, ntor) if k > 0 and rm > 0 \
+            else None
+        if cut is None:                 # uniform around the axis
+            rm = max(rm, 1e-12)
+            steps = revolve.nphi(0.0, 2.0 * np.pi)
+            z = np.linspace(0.0, 2.0 * np.pi * rm, steps + 1)
+            y, per, k = np.zeros(steps + 1), z[-1], 1
+            val = np.full(steps, v[e, 0])
+        else:
+            z, y, per, val = cut
+        verts, quads, cv = _revolved_cut(p1, p2, normals[e], z, y, val,
+                                         per, k, rm, tiles, e, phi0, phi1)
+        if len(quads):
+            parts.append((verts, quads))
+            vals.append(cv)
+    mesh = _merge(parts)
+    if mesh is not None:
+        mesh.cell_data["values"] = np.concatenate(vals)
+    return mesh
+
+
+def _tile_cut(k, rm, tiles, e, m, ntor):
+    """The surface of one tile period of element e in the cut (toroidal
+    distance z from the leading top corner, height y along the normal):
+    the top in m pieces, the trailing side, the floor of the gap, the
+    leading side of the next tile; the period and the values of the
+    pieces (NaN off the top); None if the tile does not fit."""
+    per = 2.0 * np.pi * rm / k
+    gap, depth = float(tiles["gap"][e]), float(tiles["thickness"][e])
+    a = np.radians(float(tiles["tilt"][e]))
+    dl = per - gap
+    if not (dl > 0 and depth > 0 and abs(a) < np.pi / 4):
+        return None
+    zt = np.linspace(0.0, dl, m + 1)
+    z = np.concatenate((zt, [dl + depth * np.sin(a), per + depth *
+                             np.sin(a), per]))
+    y = np.concatenate((zt * np.tan(a), [dl * np.tan(a) - depth *
+                                         np.cos(a), -depth * np.cos(a),
+                                         0.0]))
+    mid = 0.5 * (zt[1:] + zt[:-1]) / per
+    val = np.concatenate((np.asarray(tiles["values"], float)[e, np.minimum(
+        (mid * ntor).astype(int), ntor - 1)], np.full(3, np.nan)))
+    return z, y, per, val
+
+
+def _revolved_cut(p1, p2, normal, z, y, val, per, k, rm, tiles, e, phi0,
+                  phi1):
+    """Quads of the polyline (z, y) of one period repeated k times around
+    the axis between the ends p1, p2 of the element (lifted), within the
+    sector [phi0, phi1] (pieces cut at its edges): vertices (4 q, 3),
+    quads (q, 4), the value of each quad."""
+    sgn = 1.0 if float(tiles["direction"][e]) >= 0 else -1.0
+    za, zb, ya, yb = z[:-1], z[1:], y[:-1], y[1:]
+    j = np.arange(k)[:, None]
+    fa = sgn * (j * per + za[None, :]) / rm      # angles of the ends
+    fb = sgn * (j * per + zb[None, :]) / rm
+    za, zb = np.broadcast_to(za, fa.shape), np.broadcast_to(zb, fa.shape)
+    ya, yb = np.broadcast_to(ya, fa.shape), np.broadcast_to(yb, fa.shape)
+    vv = np.broadcast_to(val, fa.shape)
+    pieces = []
+    if abs(phi1 - phi0) >= 2.0 * np.pi - 1e-9:
+        pieces.append((fa, fb, ya, yb, vv))
+    else:
+        lo = min(phi0, phi1)
+        width = abs(phi1 - phi0)
+        ta = np.mod(fa - lo, 2.0 * np.pi)
+        tb = ta + (fb - fa)
+        for shift in (0.0, 2.0 * np.pi, -2.0 * np.pi):
+            c0 = np.maximum(np.minimum(ta, tb), shift)
+            c1 = np.minimum(np.maximum(ta, tb), shift + width)
+            flat = np.abs(tb - ta) < 1e-15
+            keep = np.where(flat, (ta >= shift) & (ta <= shift + width),
+                            c1 > c0)
+            if not keep.any():
+                continue
+            dt = np.where(flat, 1.0, tb - ta)
+            s0 = np.where(flat, 0.0, (np.where(tb >= ta, c0, c1) - ta) / dt)
+            s1 = np.where(flat, 1.0, (np.where(tb >= ta, c1, c0) - ta) / dt)
+            ga, gb = fa + s0 * (fb - fa), fa + s1 * (fb - fa)
+            pieces.append((ga[keep], gb[keep], (ya + s0 * (yb - ya))[keep],
+                           (ya + s1 * (yb - ya))[keep], vv[keep]))
+    verts, quads, cv = [], [], []
+    base = 0
+    for ga, gb, ha, hb, vk in pieces:
+        ga, gb, ha, hb = (np.ravel(x) for x in (ga, gb, ha, hb))
+        q = len(ga)
+        if not q:
+            continue
+        pts = []
+        for p, f, h in ((p1, ga, ha), (p2, ga, ha), (p2, gb, hb),
+                        (p1, gb, hb)):
+            r = p[0] + normal[0] * h
+            zz = p[1] + normal[1] * h
+            pts.append(np.column_stack((r * np.cos(f), r * np.sin(f), zz)))
+        verts.append(np.stack(pts, axis=1).reshape(-1, 3))
+        quads.append(base + np.arange(4 * q).reshape(q, 4))
+        cv.append(np.ravel(vk))
+        base += 4 * q
+    if not quads:
+        return np.zeros((0, 3)), np.zeros((0, 4), int), np.zeros(0)
+    return np.vstack(verts), np.vstack(quads), np.concatenate(cv)
+
+
 def zclip(mesh, lo, hi):
     """The part of mesh between the heights lo and hi (None: no limit)."""
     if mesh is not None and hi is not None and mesh.n_points:
