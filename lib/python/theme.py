@@ -1,12 +1,13 @@
-"""Light and dark theme of the GUI: the Qt stylesheet, the figure and
-axes backgrounds, and the dark display colour of every plot colour (lines,
+"""Light and dark theme of the windows of the SOLPS-ITER Python tools
+(DivGeo, AMDS, solpsviewer): the Qt stylesheet, the figure and axes
+backgrounds, and the dark display colour of every plot colour (lines,
 fills, texts, colour maps). The theme is one switch for the whole program
 (set_dark)."""
 
 import numpy as np
 from matplotlib import colors as mcolors
 
-from ..qt import QtCore, QtGui, QtWidgets, Qt
+from .qt import QtCore, QtGui, QtWidgets, Qt
 
 COLORS = {
     "Light": dict(panel="#f0f0f0", control="#ffffff", control_alt="#eeeeee",

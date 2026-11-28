@@ -1,14 +1,15 @@
 """Themes of the Python interface (Window > Theme; the Motif DivGeo has
 none):
-- "light" and "dark": the light and dark theme of b2viewer on every
-  window; the drawing area and the distribution graph on a white or dark
-  background, the colours of the resources turned into the plotting
-  colours of Python (the matplotlib tab colours, lightened in the dark
-  theme; greys keep their contrast with the background);
-- "classic": the widgets in the light theme of b2viewer, the menu
-  bar, the command row and the status line in the background colour of
-  the resources, every drawing in the colours of the resources, as the
-  Motif DivGeo draws.
+- "light" and "dark": the light and dark theme of the SOLPS-ITER Python
+  tools (theme.py of lib/python) on every window; the drawing area and
+  the distribution graph on a white or dark background, the colours of
+  the resources turned into the plotting colours of Python (the
+  matplotlib tab colours, lightened in the dark theme; greys keep their
+  contrast with the background);
+- "classic": the widgets in that light theme, the menu bar, the command
+  row and the status line in the background colour of the resources,
+  every drawing in the colours of the resources, as the Motif DivGeo
+  draws.
 In every theme the menus show no underlined mnemonics (they still work).
 In light and dark the texts of the drawing area are drawn in the font of
 the matplotlib plots (DejaVu Sans) instead of the font of the X server.
@@ -21,7 +22,7 @@ import weakref
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from ...b2viewer import theme as b2theme
+from ... import theme as shared
 from ..core import resources
 from . import modes
 
@@ -32,11 +33,11 @@ LABELS = {"light": "Light mode", "dark": "Dark mode",
 # the tab colour of a resource colour: the one of the nearest hue (degrees)
 TAB = ((0, 0xd62728), (30, 0xff7f0e), (60, 0xbcbd22), (120, 0x2ca02c),
        (180, 0x17becf), (240, 0x1f77b4), (270, 0x9467bd), (300, 0xe377c2))
-BACKGROUND = {name: int(b2theme.COLORS[key]["control"][1:], 16)
+BACKGROUND = {name: int(shared.COLORS[key]["control"][1:], 16)
               for name, key in (("light", "Light"), ("dark", "Dark"))}
 # the closed parts of the elements (all closed polygons but the outermost):
-# the fill of the closed parts of the structure in b2viewer, its
-# light colour and the dark display colour of it
+# the fill of the closed parts of the structure in the plots of
+# solpsviewer, its light colour and the dark display colour of it
 STRUCTURE_FILL = 0xe0e0e0
 
 # the menu button of the tool slots: its arrow right of the text
@@ -58,8 +59,8 @@ _TEXT_FONT = []
 _TEXT_CACHE = {}
 
 
-class Style(b2theme._Indicators):
-    """The style of b2viewer, without underlined mnemonics."""
+class Style(shared._Indicators):
+    """The style of the shared theme, without underlined mnemonics."""
 
     def styleHint(self, hint, option=None, widget=None, data=None):
         if hint == QtWidgets.QStyle.SH_UnderlineShortcut:
@@ -69,7 +70,7 @@ class Style(b2theme._Indicators):
 
 def install_style(app):
     """Style on the style of the platform (once), in place of the
-    indicators of b2viewer."""
+    indicators of the shared theme."""
     style = app.style()
     if style is not None and not isinstance(style, Style):
         app.setStyle(Style(style.name()))
@@ -164,7 +165,7 @@ def draw_res(res, name):
                       else colour(res[field], name))
     out["modernText"] = True
     fill = _rgb(STRUCTURE_FILL)
-    out["pxFill"] = _pixel(b2theme._dim(np.array(fill)) if name == "dark"
+    out["pxFill"] = _pixel(shared._dim(np.array(fill)) if name == "dark"
                            else fill)
     return out
 
@@ -173,8 +174,8 @@ def stylesheet(name, db, shell="DivGeo", cls="DivGeo"):
     """The stylesheet of every window in a theme (db: the resources, for
     the background colour of the classic bars; shell, cls: name and class
     of the program)."""
-    b2theme.set_dark(name == "dark")
-    sheet = b2theme.stylesheet() + OPTION_BUTTON
+    shared.set_dark(name == "dark")
+    sheet = shared.stylesheet() + OPTION_BUTTON
     if name == "classic":
         value = db.get([shell, "background"], [cls, "Background"])
         pixel = resources.to_pixel(value) if value else None

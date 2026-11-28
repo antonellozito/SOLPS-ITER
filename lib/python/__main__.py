@@ -2,7 +2,6 @@
 python $SOLPSTOP/lib/python OPTIONS:
 
     --run-plot NAME ARGS   the run plot scripts scripts/NAME.py (run_plots)
-    --gui ...              b2viewer (b2viewer, on the checks of b2plot)
     anything else          b2plot, b2run (b2pl, b2yg ... b2yr) and carre2
                            (carre.exe) with the Python graphics (b2plot)
 
@@ -43,9 +42,6 @@ def main(argv=None):
     args = command.prepare(argv)
     if isinstance(args, int):
         return args
-    if args.gui:
-        from solpspy.b2viewer import app
-        return app.main(args)
     return command.run(args)
 
 
