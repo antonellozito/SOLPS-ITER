@@ -401,14 +401,15 @@ if (! -e "$_installed[1]" ) then
   if ( "$MDSPLUS_INSTALL" == "y" ) then
 
   # Packages needed by the MDSplus build: CMake, a Fortran compiler, bison (version 3 or later) and flex, which make its
-  # parsers, libxml2, readline, zlib and a Java Development Kit (Java builds jTraverser, with which the IMAS-Core build makes
-  # the MDSplus models; on LINUX the full one: CMake before 3.24 finds JNI only with the AWT parts, which the headless one
-  # lacks); on DARWIN from Homebrew, zlib from the system
+  # parsers, gperf (its hash table of TDI functions; on DARWIN part of the command line tools), libxml2, readline, zlib and a
+  # Java Development Kit (Java builds jTraverser, with which the IMAS-Core build makes the MDSplus models; on LINUX the full
+  # one: CMake before 3.24 finds JNI only with the AWT parts, which the headless one lacks); on DARWIN from Homebrew, zlib
+  # from the system
 
   if ("$OSTYPE" == "linux" && "$HOST_NAME" == "LINUX") then
 
     set MDS_DEV_MISSING = ()
-    foreach pkg ( cmake gfortran bison flex libxml2-dev libreadline-dev zlib1g-dev default-jdk )
+    foreach pkg ( cmake gfortran bison flex gperf libxml2-dev libreadline-dev zlib1g-dev default-jdk )
       dpkg -s $pkg >& /dev/null
       if ( $status != 0 ) set MDS_DEV_MISSING = ( $MDS_DEV_MISSING $pkg )
     end
