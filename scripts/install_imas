@@ -390,11 +390,12 @@ endif
 
 set nonomatch
 set _installed = ( ${MDS_ROOT}/install/lib/libMdsObjectsCppShr.* )
+set _java = ( ${MDS_ROOT}/install/lib/libJavaMds.* )
 unset nonomatch
-if (! -e "$_installed[1]" ) then
+if (! -e "$_installed[1]" || ! -e "$_java[1]" ) then
 
   echo
-  echo MDSplus, needed to read and write IMAS data in the MDSplus format, not locally installed.
+  echo MDSplus with its Java interface, needed to read and write IMAS data in the MDSplus format, not locally installed.
   echo -n "Do you wish to install it? It will be downloaded and locally compiled. (y/n) [y] "
   set MDSPLUS_INSTALL = $<
   if ( "$MDSPLUS_INSTALL" == "" ) set MDSPLUS_INSTALL = "y"
@@ -462,6 +463,19 @@ if (! -e "$_installed[1]" ) then
 
   endif
 
+  # CMake 3.24 or later: MDSplus builds its Java interface (JavaMds, with which the MDSplus models of the IMAS libraries are
+  # made) only with the JNI target of CMake 3.24 and later; an older CMake is replaced, for this script, by the CMake of PyPI
+  # installed into the local SOLPS-ITER-specific Python installation (first in the PATH of this script)
+
+  set MDS_CMAKE_VERSION = `cmake --version |& head -1 | sed -e 's/[^0-9.]//g'`
+  "${PY_LOCAL}" -I -c "import sys; v = [int(x) for x in (sys.argv[1] + '.0.0').split('.')[:2]]; sys.exit(v < [3, 24])" "$MDS_CMAKE_VERSION" >& /dev/null
+  if ( $status != 0 ) then
+    echo
+    echo CMake ${MDS_CMAKE_VERSION} is older than 3.24, which MDSplus needs for its Java interface: the CMake of PyPI is installed into the local SOLPS-ITER-specific Python installation.
+    "${PY_LOCAL}" -I -m pip $PY_PIP "cmake>=3.24"
+    rehash
+  endif
+
   if (! -d "${MDS_ROOT}" ) then
     cd "${IMAS_ROOT}"
     git clone https://github.com/MDSplus/mdsplus.git MDSplus
@@ -480,8 +494,9 @@ if (! -e "$_installed[1]" ) then
 
   set nonomatch
   set _installed = ( ${MDS_ROOT}/install/lib/libMdsObjectsCppShr.* )
+  set _java = ( ${MDS_ROOT}/install/lib/libJavaMds.* )
   unset nonomatch
-  if ( -e "$_installed[1]" ) then
+  if ( -e "$_installed[1]" && -e "$_java[1]" ) then
     set RESTART_SOLPS = 1
     echo MDSplus successfully installed.
   else
@@ -512,8 +527,9 @@ endif
 set AL_MDSPLUS = OFF
 set nonomatch
 set _installed = ( ${MDS_ROOT}/install/lib/libMdsObjectsCppShr.* )
+set _java = ( ${MDS_ROOT}/install/lib/libJavaMds.* )
 unset nonomatch
-if ( -e "$_installed[1]" ) then
+if ( -e "$_installed[1]" && -e "$_java[1]" ) then
   set AL_MDSPLUS = ON
   setenv MDSPLUS_DIR "${MDS_ROOT}/install"
   setenv LD_LIBRARY_PATH "${MDS_ROOT}/install/lib:${LD_LIBRARY_PATH}"
