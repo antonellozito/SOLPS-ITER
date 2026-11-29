@@ -111,6 +111,11 @@ SPECS = {
     79: ("MOVIEINFO", "file:i4 path:str nt:i4 times:r8[nt] nvar:i4"),
     80: ("MOVIEVAR", "file:i4 var:str long:str units:str location:i4 "
                      "ncol:i4 dim:str"),
+    81: ("FACEGEOM", "nFc:i4 vx1:i4[nFc] vx2:i4[nFc] cv1:i4[nFc] "
+                     "cv2:i4[nFc] area:r4[nFc] qalf0:r4[nFc] "
+                     "qalf1:r4[nFc] label:i4[nFc]"),
+    82: ("FACEFIELD", "name:str nFc:i4 ncol:i4 columns:str[ncol] "
+                      "values:r4[nFc*2*ncol]"),
 }
 
 NAMES = {op: spec[0] for op, spec in SPECS.items()}

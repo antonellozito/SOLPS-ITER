@@ -8,11 +8,34 @@
 # $PYTHON, else python3), and needs b2pl.exe built with the Python graphics (not USE_NCAR) in the B2.5 build the session uses
 # (gmake b25eirene): checked before solpsviewer is cloned.
 # It is cloned over SSH (an SSH key known to GitHub is needed); SOLPSVIEWER_URL, if set, is the repository cloned instead.
+# Arguments name devices whose experimental data libraries are installed alongside (install_solpsviewer AUG): each cloned
+# over SSH into the modules folder of solpsviewer (updated if it is already there) and installed into the local
+# SOLPS-ITER-specific Python installation without its own dependencies, then with its reduced list of requirements.
+# Known devices: AUG (pyaug, from gitlab.mpcdf.mpg.de: an SSH key known there is needed).
 
 if ( ! $?SOLPSTOP || ! $?HOST_NAME || ! $?COMPILER ) then
   echo Error: SOLPSTOP, HOST_NAME and COMPILER are not set: source setup.csh of the SOLPS-ITER installation first.
   exit 1
 endif
+
+# The experimental data libraries asked for: name, repository and file of the reduced requirements of each
+
+set SV_LIBS = ( )
+set SV_LIB_URLS = ( )
+set SV_LIB_REQS = ( )
+foreach SV_DEVICE ( $argv:q )
+  switch ( "$SV_DEVICE" )
+    case AUG:
+    case aug:
+      set SV_LIBS = ( $SV_LIBS pyaug )
+      set SV_LIB_URLS = ( $SV_LIB_URLS "git@gitlab.mpcdf.mpg.de:azito/pyaug.git" )
+      set SV_LIB_REQS = ( $SV_LIB_REQS requirements-reduced.txt )
+      breaksw
+    default:
+      echo Error: no experimental data library is known for the device $SV_DEVICE:q \(known: AUG\).
+      exit 1
+  endsw
+end
 
 if ( $?USE_NCAR ) then
   echo
@@ -77,6 +100,12 @@ else
     echo
     echo Warning: no Python installation is available.
     echo Relaunch the install_python script to install a local SOLPS-ITER-specific Python installation, then relaunch install_solpsviewer.
+    exit 1
+  endif
+  if ( $#SV_LIBS != 0 ) then
+    echo
+    echo Error: the experimental data libraries are installed only into the local SOLPS-ITER-specific Python installation, which is missing.
+    echo Relaunch the install_python script to install it, then relaunch install_solpsviewer.
     exit 1
   endif
 endif
@@ -150,6 +179,55 @@ else
   echo All Python modules needed by solpsviewer are installed in ${SV_PY}.
 endif
 
+# The experimental data libraries: cloned into the modules folder of solpsviewer (or brought up to date), installed without
+# their own dependencies (again after an update), then their reduced requirements
+
+set SV_LIB_FAILED = ( )
+@ k = 1
+while ( $k <= $#SV_LIBS )
+  set lib = "$SV_LIBS[$k]"
+  set lib_dir = "${SV_DIR}/modules/${lib}"
+  echo
+  if ( -d "${lib_dir}/.git" ) then
+    echo Updating ${lib} in ${lib_dir}.
+    git -C "${lib_dir}" pull --ff-only
+    set lib_ok = $status
+    if ( $lib_ok != 0 ) echo Error: ${lib} in ${lib_dir} could not be updated. Changes made there by hand stop the update.
+  else if ( -e "${lib_dir}" ) then
+    echo Error: ${lib_dir} exists but is not a clone of ${lib}. Move it away and relaunch the install_solpsviewer script.
+    set lib_ok = 1
+  else
+    mkdir -p "${SV_DIR}/modules"
+    echo Fetching ${lib} from $SV_LIB_URLS[$k] into ${lib_dir}.
+    git clone "$SV_LIB_URLS[$k]" "${lib_dir}"
+    set lib_ok = $status
+    if ( $lib_ok != 0 ) then
+      echo Error: ${lib} could not be fetched from $SV_LIB_URLS[$k]. Check the internet connection and that your SSH key is known to that server.
+      rm -rf "${lib_dir}"
+    endif
+  endif
+  if ( $lib_ok == 0 ) then
+    echo Installing ${lib} and its reduced requirements into the local SOLPS-ITER-specific Python installation.
+    "${SV_PY}" -I -m pip --isolated install --no-cache-dir --disable-pip-version-check --no-deps --force-reinstall "${lib_dir}"
+    set lib_ok = $status
+    if ( $lib_ok == 0 ) then
+      "${SV_PY}" -I -m pip --isolated install --no-cache-dir --disable-pip-version-check -r "${lib_dir}/$SV_LIB_REQS[$k]"
+      set lib_ok = $status
+    endif
+    if ( $lib_ok == 0 ) then
+      "${SV_PY}" -I -c "import ${lib}" >& /dev/null
+      set lib_ok = $status
+    endif
+    if ( $lib_ok == 0 ) then
+      echo Python library ${lib} successfully installed.
+    else
+      echo Error: the installation of the Python library ${lib} failed \(see above\).
+    endif
+  endif
+  if ( $lib_ok != 0 ) set SV_LIB_FAILED = ( $SV_LIB_FAILED $lib )
+  @ k++
+end
+
 # solpsviewer in the PATH of every "source setup.csh"
 
 if (! -e "${SV_LOCAL}") then
@@ -169,6 +247,14 @@ endif
 
 echo
 echo solpsviewer is installed in ${SV_DIR} and runs with ${SV_PY}.
+if ( $#SV_LIBS != 0 ) then
+  if ( $#SV_LIB_FAILED == 0 ) then
+    echo Experimental data libraries installed alongside, in ${SV_DIR}/modules: $SV_LIBS
+  else
+    echo Warning: experimental data libraries not installed \(see above\): $SV_LIB_FAILED
+    echo Fix the cause and relaunch install_solpsviewer with the same arguments.
+  endif
+endif
 set B2BUILD = "${SOLPSTOP}/modules/B2.5/builds/couple_SOLPS-ITER.${HOST_NAME}.${COMPILER}"
 if ( ! -e "${B2BUILD}/.graphics_python" || ! -x "${B2BUILD}/b2pl.exe" ) then
   echo It needs b2pl.exe of a B2.5 build with the Python graphics, which ${B2BUILD} does not have yet:
