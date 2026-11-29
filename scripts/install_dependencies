@@ -2128,6 +2128,21 @@ endif
 set PY_FROM_INSTALL_DEPENDENCIES = 1
 source ${SOLPSTOP}/scripts/install_python
 
+# A local IMAS installation (install_imas, local hosts only), offered when no IMAS environment is set (IMAS_VERSION undefined)
+
+if ( ( "$HOST_NAME" == "LINUX" || "$HOST_NAME" == "DARWIN" ) && ! $?IMAS_VERSION ) then
+  echo
+  echo No IMAS environment is set \(IMAS_VERSION is not defined\).
+  echo -n "Do you wish to install IMAS locally? (y/n) [y] "
+  set IMAS_INSTALL = $<
+  if ( "$IMAS_INSTALL" == "" ) set IMAS_INSTALL = "y"
+  if ( "$IMAS_INSTALL" == "y" ) then
+    env IMAS_FROM_INSTALL_SCRIPT=1 ${SOLPSTOP}/scripts/install_imas
+  else
+    sleep 1
+  endif
+endif
+
 if ( $?MISSING_DEPENDENCY && "$MISSING_DEPENDENCY" == "1" ) then
 
   echo

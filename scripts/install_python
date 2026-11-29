@@ -1,7 +1,7 @@
 #! /usr/bin/env tcsh
 
 # Download, compile and install a local SOLPS-ITER-specific Python installation
-# (also sourced by install_dependencies, which then handles the local setup file and the final messages)
+# (also sourced by install_dependencies and install_imas, which then handle the local setup file and the final messages)
 
 if ( ! $?RESTART_SOLPS ) set RESTART_SOLPS = 0
 if ( ! $?MISSING_PYTHON ) set MISSING_PYTHON = 0
@@ -269,6 +269,25 @@ if ( -x "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/python/bin/python3" ) then
     if ( $?PYTHONHOME ) unsetenv PYTHONHOME
 endif
 'PYTHON_LOCAL_ENV'
+  endif
+
+  # A local IMAS installation (install_imas) whose Python modules this Python lacks, as after a rebuild of this Python:
+  # install_imas offered to install them again (not when install_imas itself runs this script)
+
+  if ( -d "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/IMAS/Core/install" && ! $?PY_FROM_INSTALL_IMAS ) then
+    "${PY_BIN}" -I -c "import imas, imas_core" >& /dev/null
+    if ( $status != 0 ) then
+      echo
+      echo The Python modules of the local IMAS installation are missing in the local SOLPS-ITER-specific Python installation.
+      echo -n "Do you wish to install them again with the install_imas script? (y/n) [y] "
+      set PY_IMAS_INSTALL = $<
+      if ( "$PY_IMAS_INSTALL" == "" ) set PY_IMAS_INSTALL = "y"
+      if ( "$PY_IMAS_INSTALL" == "y" ) then
+        env IMAS_FROM_INSTALL_SCRIPT=1 ${SOLPSTOP}/scripts/install_imas
+      else
+        sleep 1
+      endif
+    endif
   endif
 
 endif
