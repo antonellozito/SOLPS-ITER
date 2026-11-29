@@ -12,10 +12,11 @@ if ( "$HOST_NAME" != "LINUX" && "$HOST_NAME" != "DARWIN" ) then
 endif
 
 # Create local setup and configuration files, if they do not already exist, where to append the new library paths
+# (no new backup when another install script, which made its own, runs this one: IMAS_FROM_INSTALL_SCRIPT)
 
 if (! -e "${SOLPSTOP}/SETUP/setup.csh.${HOST_NAME}.${COMPILER}.local") then
   touch ${SOLPSTOP}/SETUP/setup.csh.${HOST_NAME}.${COMPILER}.local
-else
+else if ( ! $?IMAS_FROM_INSTALL_SCRIPT ) then
   cp ${SOLPSTOP}/SETUP/setup.csh.${HOST_NAME}.${COMPILER}.local ${SOLPSTOP}/SETUP/setup.csh.${HOST_NAME}.${COMPILER}.local.bak
 endif
 
@@ -23,6 +24,10 @@ endif
 
 set SETUP_LOCAL = "${SOLPSTOP}/SETUP/setup.csh.${HOST_NAME}.${COMPILER}.local"
 set IMAS_ROOT   = "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/IMAS"
+set PY_LOCAL    = "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/python/bin/python3"
+set PY_PIP      = "--isolated install --no-cache-dir --disable-pip-version-check"
+set MDS_ROOT    = "${IMAS_ROOT}/MDSplus"
+set MDSPLUS_TAG = "alpha_release-7-157-2"   # MDSplus release built from source (the first releases with the CMake build are alpha ones)
 
 if ( ! $?LD_LIBRARY_PATH ) setenv LD_LIBRARY_PATH ""
 if ( ! $?PKG_CONFIG_PATH ) setenv PKG_CONFIG_PATH ""
@@ -42,10 +47,11 @@ else
   if ( $NJOBS < 1 ) set NJOBS = 1
 endif
 
-# CMake C/C++ compiler override for DARWIN (force Apple clang so that IMAS AL matches the C++ runtime of the Homebrew Boost/HDF5 it links against)
+# CMake settings for DARWIN: Apple clang (so that IMAS AL matches the C++ runtime of the Homebrew Boost/HDF5 it links against),
+# and no libraries from MacPorts (/opt/local, searched by CMake by default), only the Homebrew and system ones
 
 if ("$OSTYPE" == "darwin") then
-  set CMAKE_COMPILER_FLAGS = ( -D CMAKE_C_COMPILER=cc -D CMAKE_CXX_COMPILER=c++ )
+  set CMAKE_COMPILER_FLAGS = ( -D CMAKE_C_COMPILER=cc -D CMAKE_CXX_COMPILER=c++ -D CMAKE_IGNORE_PREFIX_PATH=/opt/local )
 else
   set CMAKE_COMPILER_FLAGS = ( )
 endif
@@ -334,98 +340,41 @@ else if ("$OSTYPE" == "darwin") then
 
 endif
 
-#  Miniforge package manager
+# The local SOLPS-ITER-specific Python installation (install_python), into which the IMAS Python modules are installed
 
-if ("$OSTYPE" == "linux") then
-
-  set CONDA_ROOT = "$SOLPSTOP/lib/${HOST_NAME}.${COMPILER}/miniforge3"
-  if (! -d "${CONDA_ROOT}" ) then
-    echo
-    echo "Warning: miniforge installation not found."
-    echo -n "Do you wish to install it? (y/n) [y] "
-    set MINIFORGE_INSTALL = $<
-    if ( "$MINIFORGE_INSTALL" == "" ) set MINIFORGE_INSTALL = "y"
-    if ( "$MINIFORGE_INSTALL" == "y" ) then
-      install_miniforge
-      echo "Close your shell, re-open it, start a new SOLPS-ITER"
-      echo "and relaunch the install_imas script."
-      exit 1
-    else
-      set MISSING_DEPENDENCY = 1
-      sleep 1
-    endif
-  endif
-
-else if ("$OSTYPE" == "darwin") then
-
-  if ( `brew list --cask | grep -c '^miniforge$'` == 0 ) then
-    echo
-    echo "miniforge package manager not locally installed."
-    echo -n "Do you wish to install it? The brew package manager will be used. (y/n) [y] "
-    set MINIFORGE_INSTALL = $<
-    if ( "$MINIFORGE_INSTALL" == "" ) set MINIFORGE_INSTALL = "y"
-    if ( "$MINIFORGE_INSTALL" == "y" ) then
-      brew install --cask miniforge
-      rehash
-      echo miniforge package manager successfully installed.
-      sleep 1
-    else
-      set MISSING_DEPENDENCY = 1
-      sleep 1
-    endif
-  else
-    echo
-    echo miniforge package manager already locally installed.
-    sleep 1
-  endif
-
-  set CONDA_ROOT = ""
-  which conda >& /dev/null
-  if ( $status == 0 ) set CONDA_ROOT = `conda info --base`
-  if ( "$CONDA_ROOT" == "" || ! -d "$CONDA_ROOT" ) set CONDA_ROOT = "`brew --prefix`/Caskroom/miniforge/base"
-
+if (! -x "${PY_LOCAL}" ) then
+  echo
+  echo The IMAS installation needs the local SOLPS-ITER-specific Python installation, which is not present.
+  set PY_FROM_INSTALL_DEPENDENCIES = 1
+  set PY_FROM_INSTALL_IMAS = 1
+  source ${SOLPSTOP}/scripts/install_python
+  unset PY_FROM_INSTALL_DEPENDENCIES
+  unset PY_FROM_INSTALL_IMAS
 endif
 
-# Create and activate the "IMAS" conda environment
-
-if (! -d "${CONDA_ROOT}" ) then
+if (! -x "${PY_LOCAL}" ) then
   echo
-  echo "Error: no miniforge/conda installation available; cannot proceed with the IMAS installation."
+  echo "Error: no local SOLPS-ITER-specific Python installation; cannot proceed with the IMAS installation."
+  echo Relaunch the install_imas script and accept the local Python installation.
   exit 1
 endif
 
-if (! -d "${CONDA_ROOT}/envs/IMAS" ) then
-  echo
-  echo "The IMAS conda environment does not exist."
-  echo -n "Do you wish to create it? (y/n) [y] "
-  set IMASENV_INSTALL = $<
-  if ( "$IMASENV_INSTALL" == "" ) set IMASENV_INSTALL = "y"
-  if ( "$IMASENV_INSTALL" == "y" ) then
-    ${CONDA_ROOT}/bin/conda create -n IMAS -y python=3.10 pip
-  else
-    echo
-    echo "The IMAS conda environment is required to proceed; aborting the IMAS installation."
-    exit 1
-  endif
-endif
+# The local Python first in the path of this script, so that the CMake builds below find it too
 
-# Activate the IMAS environment
-
-source ${CONDA_ROOT}/etc/profile.d/conda.csh
-conda activate ${CONDA_ROOT}/envs/IMAS
+setenv PATH "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/python/bin:${PATH}"
 rehash
 
 # Additional Python modules required by imas-idstools
 
-python -c "import cerberus, fortranformat, matplotlib, netCDF4, pandas, pyparsing, dateutil, yaml, rich, rich_argparse, six, tabulate" >& /dev/null
+"${PY_LOCAL}" -I -c "import cerberus, fortranformat, matplotlib, netCDF4, pandas, pyparsing, dateutil, yaml, rich, rich_argparse, six, tabulate" >& /dev/null
 if ( $status != 0 ) then
   echo
   echo "imas-idstools requires several additional Python modules."
-  echo -n "Do you wish to install them into the IMAS environment? (y/n) [y] "
+  echo -n "Do you wish to install them into the local SOLPS-ITER-specific Python installation? (y/n) [y] "
   set PYMODS_INSTALL = $<
   if ( "$PYMODS_INSTALL" == "" ) set PYMODS_INSTALL = "y"
   if ( "$PYMODS_INSTALL" == "y" ) then
-    pip install cerberus fortranformat matplotlib netCDF4 pandas pyparsing python-dateutil pyyaml rich rich-argparse six tabulate
+    "${PY_LOCAL}" -I -m pip $PY_PIP cerberus fortranformat matplotlib netCDF4 pandas pyparsing python-dateutil pyyaml rich rich-argparse six tabulate
     sleep 1
   else
     set MISSING_DEPENDENCY = 1
@@ -437,12 +386,186 @@ else
   sleep 1
 endif
 
-# IMAS-Core
+# MDSplus, needed by the MDSplus backend of the IMAS access layer: downloaded, compiled and installed in IMAS/MDSplus/install
 
+set nonomatch
+set _installed = ( ${MDS_ROOT}/install/lib/libMdsObjectsCppShr.* )
+unset nonomatch
+if (! -e "$_installed[1]" ) then
+
+  echo
+  echo MDSplus, needed to read and write IMAS data in the MDSplus format, not locally installed.
+  echo -n "Do you wish to install it? It will be downloaded and locally compiled. (y/n) [y] "
+  set MDSPLUS_INSTALL = $<
+  if ( "$MDSPLUS_INSTALL" == "" ) set MDSPLUS_INSTALL = "y"
+  if ( "$MDSPLUS_INSTALL" == "y" ) then
+
+  # Packages needed by the MDSplus build: CMake, a Fortran compiler, bison (version 3 or later) and flex, which make its
+  # parsers, libxml2, readline, zlib and a Java Development Kit (Java builds jTraverser, with which the IMAS-Core build makes
+  # the MDSplus models); on DARWIN from Homebrew, zlib from the system
+
+  if ("$OSTYPE" == "linux" && "$HOST_NAME" == "LINUX") then
+
+    set MDS_DEV_MISSING = ()
+    foreach pkg ( cmake gfortran bison flex libxml2-dev libreadline-dev zlib1g-dev default-jdk-headless )
+      dpkg -s $pkg >& /dev/null
+      if ( $status != 0 ) set MDS_DEV_MISSING = ( $MDS_DEV_MISSING $pkg )
+    end
+    if ( $#MDS_DEV_MISSING != 0 ) then
+      echo
+      echo Packages needed to compile MDSplus not locally installed: $MDS_DEV_MISSING
+      echo -n "Do you wish to install them? The apt package manager will be used. (y/n) [y] "
+      set MDS_DEV_INSTALL = $<
+      if ( "$MDS_DEV_INSTALL" == "" ) set MDS_DEV_INSTALL = "y"
+      if ( "$MDS_DEV_INSTALL" == "y" ) then
+        sudo apt-get install -y $MDS_DEV_MISSING
+      endif
+    endif
+    set MDS_JAVA = ( )
+    set MDS_YACC = ( )
+    set MDS_LIBS = ( )
+
+  else if ("$OSTYPE" == "darwin") then
+
+    # Homebrew bison and flex (the bison of macOS, version 2.3, is too old for the MDSplus parsers), libxml2 and readline,
+    # given to the build by their paths
+    set MDS_DEV_MISSING = ()
+    foreach pkg ( bison flex libxml2 readline )
+      if ( `brew list | grep -c "^${pkg}"'$'` == 0 ) set MDS_DEV_MISSING = ( $MDS_DEV_MISSING $pkg )
+    end
+    if ( $#MDS_DEV_MISSING != 0 ) then
+      echo
+      echo Packages needed to compile MDSplus not locally installed: $MDS_DEV_MISSING
+      echo -n "Do you wish to install them? The brew package manager will be used. (y/n) [y] "
+      set MDS_DEV_INSTALL = $<
+      if ( "$MDS_DEV_INSTALL" == "" ) set MDS_DEV_INSTALL = "y"
+      if ( "$MDS_DEV_INSTALL" == "y" ) then
+        brew install $MDS_DEV_MISSING
+      endif
+    endif
+    set MDS_YACC = ( YACC="`brew --prefix bison`/bin/bison" LEX="`brew --prefix flex`/bin/flex" )
+    set MDS_LIBS = ( -D LIBXML2_DIR="`brew --prefix libxml2`" -D READLINE_DIR="`brew --prefix readline`" )
+
+    if ( `brew list | grep -c '^openjdk@21$'` == 0 ) then
+      echo
+      echo Java Development Kit 21, needed to compile MDSplus, not locally installed.
+      echo -n "Do you wish to install it? The brew package manager will be used. (y/n) [y] "
+      set MDS_JDK_INSTALL = $<
+      if ( "$MDS_JDK_INSTALL" == "" ) set MDS_JDK_INSTALL = "y"
+      if ( "$MDS_JDK_INSTALL" == "y" ) then
+        brew install openjdk@21
+      endif
+    endif
+    set MDS_JAVA = ( -D JAVA_HOME="`brew --prefix openjdk@21`/libexec/openjdk.jdk/Contents/Home" )
+
+  endif
+
+  if (! -d "${MDS_ROOT}" ) then
+    cd "${IMAS_ROOT}"
+    git clone https://github.com/MDSplus/mdsplus.git MDSplus
+  endif
+
+  cd "${MDS_ROOT}"
+  git fetch --tags
+  git checkout ${MDSPLUS_TAG}
+
+  rm -rf build
+  env $MDS_YACC cmake -B build -G Ninja $CMAKE_COMPILER_FLAGS $MDS_JAVA $MDS_LIBS -D CMAKE_BUILD_TYPE=Release -D CMAKE_INSTALL_PREFIX="${MDS_ROOT}/install" -D PYTHON="${PY_LOCAL}" \
+        -D ENABLE_JAVA=ON -D ENABLE_MOTIF=OFF -D ENABLE_SYBASE=OFF -D ENABLE_HDF5=OFF -D ENABLE_D3D=OFF -D ENABLE_IDL=OFF -D ENABLE_LABVIEW=OFF \
+        -D BUILD_MITDEVICES=OFF -D BUILD_TESTING=OFF -D ENABLE_DOXYGEN=OFF -D DOWNLOAD_3RD_PARTY_APIS=OFF -D USE_SYSTEM_BLAS=OFF && \
+  env $MDS_YACC cmake --build build -j ${NJOBS} && \
+  cmake --install build
+
+  set nonomatch
+  set _installed = ( ${MDS_ROOT}/install/lib/libMdsObjectsCppShr.* )
+  unset nonomatch
+  if ( -e "$_installed[1]" ) then
+    set RESTART_SOLPS = 1
+    echo MDSplus successfully installed.
+  else
+    echo
+    echo Error: the MDSplus installation failed. IMAS will be installed without the MDSplus backend.
+    set MISSING_DEPENDENCY = 1
+  endif
+  sleep 1
+
+  else
+    echo
+    echo IMAS will be installed without the MDSplus backend.
+    sleep 1
+  endif
+
+else
+  echo
+  echo MDSplus already locally installed.
+  sleep 1
+endif
+
+# The MDSplus backend of the IMAS libraries when MDSplus is installed. MDSPLUS_DIR, which the IMAS builds use to find
+# MDSplus, is set only for this script: in a SOLPS-ITER session it would also switch on the MDSplus archiving of B2.5.
+# The MDSplus libraries also in the library paths of this script, for the Java program that makes the MDSplus models
+# (on DARWIN through JAVA_LIBRARY_PATH: macOS removes DYLD_LIBRARY_PATH from the programs started through /bin/sh, as the
+# builds start Java).
+
+set AL_MDSPLUS = OFF
+set nonomatch
+set _installed = ( ${MDS_ROOT}/install/lib/libMdsObjectsCppShr.* )
+unset nonomatch
+if ( -e "$_installed[1]" ) then
+  set AL_MDSPLUS = ON
+  setenv MDSPLUS_DIR "${MDS_ROOT}/install"
+  setenv LD_LIBRARY_PATH "${MDS_ROOT}/install/lib:${LD_LIBRARY_PATH}"
+  if ("$OSTYPE" == "darwin") then
+    if ( $?DYLD_LIBRARY_PATH ) then
+      setenv DYLD_LIBRARY_PATH "${MDS_ROOT}/install/lib:${DYLD_LIBRARY_PATH}"
+    else
+      setenv DYLD_LIBRARY_PATH "${MDS_ROOT}/install/lib"
+    endif
+    if ( $?JAVA_LIBRARY_PATH ) then
+      setenv JAVA_LIBRARY_PATH "${MDS_ROOT}/install/lib:${JAVA_LIBRARY_PATH}"
+    else
+      setenv JAVA_LIBRARY_PATH "${MDS_ROOT}/install/lib"
+    endif
+    if ( `brew list | grep -c '^openjdk@21$'` != 0 ) setenv PATH "`brew --prefix openjdk@21`/bin:${PATH}"
+  endif
+  rehash
+
+  # jTraverser.jar of MDSplus in the CLASSPATH of this script: the IMAS builds look for it there to make the MDSplus models
+  # (and their CMake stops when CLASSPATH is empty)
+  if ( $?CLASSPATH ) then
+    setenv CLASSPATH "${MDS_ROOT}/install/java/classes/jTraverser.jar:${CLASSPATH}"
+  else
+    setenv CLASSPATH "${MDS_ROOT}/install/java/classes/jTraverser.jar"
+  endif
+
+  # Register the MDSplus environment in the SOLPS-ITER local setup file (MDSPLUS_MODELS_PATH: the MDSplus models of
+  # the data dictionary of IMAS-Fortran, needed to create IMAS data entries in the MDSplus format)
+  if ( `grep -c '^# --- MDSplus' ${SETUP_LOCAL}` == 0 ) then
+    set RESTART_SOLPS = 1
+cat >> ${SETUP_LOCAL} << 'MDSPLUS_ENV'
+
+# --- MDSplus (MDSplus backend of the IMAS access layer) ---
+set MDSPLUS_BASE = "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/IMAS/MDSplus/install"
+if ( -d "${MDSPLUS_BASE}" ) then
+    setenv PATH "${MDSPLUS_BASE}/bin:$PATH"
+    setenv LD_LIBRARY_PATH "${MDSPLUS_BASE}/lib:$LD_LIBRARY_PATH"
+    setenv MDS_PATH "${MDSPLUS_BASE}/tdi"
+endif
+if ( -d "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/IMAS/Fortran/install/models/mdsplus" ) then
+    setenv MDSPLUS_MODELS_PATH "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/IMAS/Fortran/install/models/mdsplus"
+endif
+'MDSPLUS_ENV'
+  endif
+endif
+
+# IMAS-Core: installed when its library and its setup lines are there (built again when MDSplus is installed but the
+# installed IMAS-Core has no MDSplus backend or no MDSplus models)
+
+set CORE_BUILD = 0
 set nonomatch
 set _installed = ( ${IMAS_ROOT}/Core/install/lib/libal.* )
 unset nonomatch
-if (! -e "$_installed[1]" ) then
+if (! -e "$_installed[1]" || `grep -c '^# --- IMAS-Core ---' ${SETUP_LOCAL}` == 0 ) then
 
   echo
   echo IMAS-Core not locally installed.
@@ -450,6 +573,28 @@ if (! -e "$_installed[1]" ) then
   set CORE_INSTALL = $<
   if ( "$CORE_INSTALL" == "" ) set CORE_INSTALL = "y"
   if ( "$CORE_INSTALL" == "y" ) then
+    set CORE_BUILD = 1
+  else
+    set MISSING_DEPENDENCY = 1
+    sleep 1
+  endif
+
+else if ( "$AL_MDSPLUS" == "ON" && ( `grep -l -a -s MdsObjectsCppShr $_installed | wc -l` == 0 || ! -e "${IMAS_ROOT}/Core/install/models/mdsplus/ids_model.tree" ) ) then
+
+  echo
+  echo IMAS-Core is locally installed without the MDSplus backend or its MDSplus models.
+  echo -n "Do you wish to rebuild it with the MDSplus backend? (y/n) [y] "
+  set CORE_INSTALL = $<
+  if ( "$CORE_INSTALL" == "" ) set CORE_INSTALL = "y"
+  if ( "$CORE_INSTALL" == "y" ) set CORE_BUILD = 1
+
+else
+  echo
+  echo IMAS-Core already installed.
+  sleep 1
+endif
+
+if ( "$CORE_BUILD" == "1" ) then
 
   set RESTART_SOLPS = 1
 
@@ -461,15 +606,19 @@ if (! -e "$_installed[1]" ) then
   cd "${IMAS_ROOT}/Core"
   git checkout main
 
-  setenv AL_BACKEND_HDF5 ON
-  setenv AL_BACKEND_MDSPLUS OFF
-  setenv AL_BACKEND_UDA OFF
-
-  pip install . --prefix $PWD/build
-  cmake -Bbuild -GNinja -DAL_PYTHON_BINDINGS=ON -DCMAKE_INSTALL_PREFIX="$PWD/install"
+  # The Python interface is built separately below, into the local Python installation
+  rm -rf build
+  cmake -Bbuild -GNinja $CMAKE_COMPILER_FLAGS -DCMAKE_INSTALL_PREFIX="$PWD/install" -DAL_BACKEND_HDF5=ON -DAL_BACKEND_MDSPLUS=${AL_MDSPLUS} -DAL_BACKEND_UDA=OFF -DPython_EXECUTABLE="${PY_LOCAL}" -DPython3_EXECUTABLE="${PY_LOCAL}" && \
   cmake --build build --target install
+  if ( $status != 0 ) then
+    echo
+    echo Error: the IMAS-Core installation failed.
+    set MISSING_DEPENDENCY = 1
+    sleep 1
+  else
 
   # Register the IMAS-Core environment in the SOLPS-ITER local setup file
+  if ( `grep -c '^# --- IMAS-Core ---' ${SETUP_LOCAL}` == 0 ) then
 cat >> ${SETUP_LOCAL} << 'IMAS_CORE_ENV'
 
 # --- IMAS-Core ---
@@ -478,19 +627,13 @@ setenv LD_LIBRARY_PATH "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/IMAS/Core/insta
 setenv PKG_CONFIG_PATH "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/IMAS/Core/install/lib/pkgconfig:$PKG_CONFIG_PATH"
 setenv HDF5_USE_FILE_LOCKING FALSE
 'IMAS_CORE_ENV'
+  endif
 
   echo IMAS-Core successfully installed.
   sleep 1
 
-  else
-    set MISSING_DEPENDENCY = 1
-    sleep 1
   endif
 
-else
-  echo
-  echo IMAS-Core already installed.
-  sleep 1
 endif
 
 if ( -d "${IMAS_ROOT}/Core/install" ) then
@@ -500,9 +643,75 @@ if ( -d "${IMAS_ROOT}/Core/install" ) then
   rehash
 endif
 
+# Python interface of IMAS-Core (imas_core), built from the IMAS-Core sources into the local Python installation, with the
+# same backends (built again when MDSplus is installed but the installed imas_core has no MDSplus backend)
+
+if ( -d "${IMAS_ROOT}/Core" ) then
+
+  set CORE_PY_BUILD = 0
+  "${PY_LOCAL}" -I -c "import imas_core" >& /dev/null
+  if ( $status != 0 ) then
+
+    echo
+    echo The Python interface of IMAS-Core \(imas_core\) is not installed in the local SOLPS-ITER-specific Python installation.
+    echo -n "Do you wish to install it? (y/n) [y] "
+    set CORE_PY_INSTALL = $<
+    if ( "$CORE_PY_INSTALL" == "" ) set CORE_PY_INSTALL = "y"
+    if ( "$CORE_PY_INSTALL" == "y" ) then
+      set CORE_PY_BUILD = 1
+    else
+      set MISSING_DEPENDENCY = 1
+      sleep 1
+    endif
+
+  else if ( "$AL_MDSPLUS" == "ON" ) then
+
+    set CORE_PY_DIR = `"${PY_LOCAL}" -I -c "import imas_core, os; print(os.path.dirname(imas_core.__file__))"`
+    if ( `grep -r -l -a -s MdsObjectsCppShr "${CORE_PY_DIR}" "${CORE_PY_DIR}.libs" | wc -l` == 0 ) then
+      echo
+      echo The Python interface of IMAS-Core \(imas_core\) is installed without the MDSplus backend.
+      echo -n "Do you wish to rebuild it with the MDSplus backend? (y/n) [y] "
+      set CORE_PY_INSTALL = $<
+      if ( "$CORE_PY_INSTALL" == "" ) set CORE_PY_INSTALL = "y"
+      if ( "$CORE_PY_INSTALL" == "y" ) set CORE_PY_BUILD = 1
+    else
+      echo
+      echo The Python interface of IMAS-Core \(imas_core\) is already installed.
+      sleep 1
+    endif
+
+  else
+    echo
+    echo The Python interface of IMAS-Core \(imas_core\) is already installed.
+    sleep 1
+  endif
+
+  if ( "$CORE_PY_BUILD" == "1" ) then
+    set RESTART_SOLPS = 1
+    cd "${IMAS_ROOT}/Core"
+    if ("$OSTYPE" == "darwin") then
+      set CORE_PY_CC = ( CC=cc CXX=c++ CMAKE_ARGS=-DCMAKE_IGNORE_PREFIX_PATH=/opt/local )
+    else
+      set CORE_PY_CC = ( )
+    endif
+    env $CORE_PY_CC AL_BACKEND_HDF5=ON AL_BACKEND_MDSPLUS=${AL_MDSPLUS} AL_BACKEND_UDA=OFF AL_BUILD_MDSPLUS_MODELS=OFF \
+        "${PY_LOCAL}" -I -m pip $PY_PIP --force-reinstall --no-deps .
+    "${PY_LOCAL}" -I -c "import imas_core" >& /dev/null
+    if ( $status == 0 ) then
+      echo The Python interface of IMAS-Core successfully installed.
+    else
+      echo
+      echo Error: the installation of the Python interface of IMAS-Core failed.
+      set MISSING_DEPENDENCY = 1
+    endif
+    sleep 1
+  endif
+
+endif
+
 # IMAS-Python
 
-python -c "import imas" >& /dev/null
+"${PY_LOCAL}" -I -c "import imas" >& /dev/null
 if ( $status != 0 ) then
 
   echo
@@ -522,7 +731,7 @@ if ( $status != 0 ) then
   cd "${IMAS_ROOT}/Python"
   git checkout main
 
-  pip install ".[netcdf,xarray]"
+  "${PY_LOCAL}" -I -m pip $PY_PIP ".[netcdf,xarray]"
 
   echo IMAS-Python successfully installed.
   sleep 1
@@ -540,7 +749,7 @@ endif
 
 # IMAS-Data-Dictionary
 
-python -c "import imas_data_dictionary" >& /dev/null
+"${PY_LOCAL}" -I -c "import imas_data_dictionary" >& /dev/null
 if ( $status != 0 ) then
 
   echo
@@ -560,7 +769,7 @@ if ( $status != 0 ) then
   cd "${IMAS_ROOT}/Data-Dictionary"
   git checkout main
 
-  pip install .
+  "${PY_LOCAL}" -I -m pip $PY_PIP .
 
   echo IMAS-Data-Dictionary successfully installed.
   sleep 1
@@ -578,10 +787,12 @@ endif
 
 # IMAS-Fortran
 
+set FORTRAN_BUILD = 0
 set nonomatch
 set _installed = ( ${IMAS_ROOT}/Fortran/install/lib/libal-fortran* )
+set _al = ( ${IMAS_ROOT}/Fortran/install/lib/libal.* )
 unset nonomatch
-if (! -e "$_installed[1]" ) then
+if (! -e "$_installed[1]" || `grep -c '^# --- IMAS-Fortran ---' ${SETUP_LOCAL}` == 0 ) then
 
   echo
   echo IMAS-Fortran not locally installed.
@@ -589,6 +800,28 @@ if (! -e "$_installed[1]" ) then
   set FORTRAN_INSTALL = $<
   if ( "$FORTRAN_INSTALL" == "" ) set FORTRAN_INSTALL = "y"
   if ( "$FORTRAN_INSTALL" == "y" ) then
+    set FORTRAN_BUILD = 1
+  else
+    set MISSING_DEPENDENCY = 1
+    sleep 1
+  endif
+
+else if ( "$AL_MDSPLUS" == "ON" && ( `grep -l -a -s MdsObjectsCppShr $_al | wc -l` == 0 || ! -e "${IMAS_ROOT}/Fortran/install/models/mdsplus/ids_model.tree" ) ) then
+
+  echo
+  echo IMAS-Fortran is locally installed without the MDSplus backend or its MDSplus models.
+  echo -n "Do you wish to rebuild it with the MDSplus backend? (y/n) [y] "
+  set FORTRAN_INSTALL = $<
+  if ( "$FORTRAN_INSTALL" == "" ) set FORTRAN_INSTALL = "y"
+  if ( "$FORTRAN_INSTALL" == "y" ) set FORTRAN_BUILD = 1
+
+else
+  echo
+  echo IMAS-Fortran already installed.
+  sleep 1
+endif
+
+if ( "$FORTRAN_BUILD" == "1" ) then
 
   set RESTART_SOLPS = 1
 
@@ -600,12 +833,19 @@ if (! -e "$_installed[1]" ) then
   cd "${IMAS_ROOT}/Fortran"
   git checkout main
 
-  cmake -B $PWD/build $CMAKE_COMPILER_FLAGS -D CMAKE_INSTALL_PREFIX=$PWD/install -D AL_BACKEND_HDF5=ON -D AL_BACKEND_MDSPLUS=OFF -D CMAKE_INSTALL_RPATH="$PWD/install/lib" -D CMAKE_BUILD_WITH_INSTALL_RPATH=ON
-  make -C build -j${NJOBS} all
-  cd build
-  make install
+  rm -rf build
+  cmake -B $PWD/build $CMAKE_COMPILER_FLAGS -D CMAKE_INSTALL_PREFIX=$PWD/install -D AL_BACKEND_HDF5=ON -D AL_BACKEND_MDSPLUS=${AL_MDSPLUS} -D CMAKE_INSTALL_RPATH="$PWD/install/lib" -D CMAKE_BUILD_WITH_INSTALL_RPATH=ON -D Python_EXECUTABLE="${PY_LOCAL}" -D Python3_EXECUTABLE="${PY_LOCAL}"
+  make -C build -j${NJOBS} all && \
+  make -C build install
+  if ( $status != 0 ) then
+    echo
+    echo Error: the IMAS-Fortran installation failed.
+    set MISSING_DEPENDENCY = 1
+    sleep 1
+  else
 
   # Register the IMAS-Fortran environment in the SOLPS-ITER local setup file
+  if ( `grep -c '^# --- IMAS-Fortran ---' ${SETUP_LOCAL}` == 0 ) then
 cat >> ${SETUP_LOCAL} << 'IMAS_FORTRAN_ENV'
 
 # --- IMAS-Fortran ---
@@ -619,19 +859,13 @@ if ( -f "${IMAS_BASE}/include/IDSDef.xml" ) then
     setenv AL_VERSION `pkg-config --modversion al-core`
 endif
 'IMAS_FORTRAN_ENV'
+  endif
 
   echo IMAS-Fortran successfully installed.
   sleep 1
 
-  else
-    set MISSING_DEPENDENCY = 1
-    sleep 1
   endif
 
-else
-  echo
-  echo IMAS-Fortran already installed.
-  sleep 1
 endif
 
 if ( -d "${IMAS_ROOT}/Fortran/install" ) then
@@ -643,10 +877,12 @@ endif
 
 # IMAS-Cpp
 
+set CPP_BUILD = 0
 set nonomatch
 set _installed = ( ${IMAS_ROOT}/Cpp/install/lib/libal-cpp* )
+set _al = ( ${IMAS_ROOT}/Cpp/install/lib/libal.* )
 unset nonomatch
-if (! -e "$_installed[1]" ) then
+if (! -e "$_installed[1]" || `grep -c '^# --- IMAS-Cpp ---' ${SETUP_LOCAL}` == 0 ) then
 
   echo
   echo IMAS-Cpp not locally installed.
@@ -654,6 +890,28 @@ if (! -e "$_installed[1]" ) then
   set CPP_INSTALL = $<
   if ( "$CPP_INSTALL" == "" ) set CPP_INSTALL = "y"
   if ( "$CPP_INSTALL" == "y" ) then
+    set CPP_BUILD = 1
+  else
+    set MISSING_DEPENDENCY = 1
+    sleep 1
+  endif
+
+else if ( "$AL_MDSPLUS" == "ON" && ( `grep -l -a -s MdsObjectsCppShr $_al | wc -l` == 0 || ! -e "${IMAS_ROOT}/Cpp/install/models/mdsplus/ids_model.tree" ) ) then
+
+  echo
+  echo IMAS-Cpp is locally installed without the MDSplus backend or its MDSplus models.
+  echo -n "Do you wish to rebuild it with the MDSplus backend? (y/n) [y] "
+  set CPP_INSTALL = $<
+  if ( "$CPP_INSTALL" == "" ) set CPP_INSTALL = "y"
+  if ( "$CPP_INSTALL" == "y" ) set CPP_BUILD = 1
+
+else
+  echo
+  echo IMAS-Cpp already installed.
+  sleep 1
+endif
+
+if ( "$CPP_BUILD" == "1" ) then
 
   set RESTART_SOLPS = 1
 
@@ -665,12 +923,19 @@ if (! -e "$_installed[1]" ) then
   cd "${IMAS_ROOT}/Cpp"
   git checkout main
 
-  cmake -B $PWD/build $CMAKE_COMPILER_FLAGS -D CMAKE_INSTALL_PREFIX=$PWD/install -D AL_BACKEND_HDF5=ON -D AL_BACKEND_MDSPLUS=OFF -D CMAKE_INSTALL_RPATH="$PWD/install/lib" -D CMAKE_BUILD_WITH_INSTALL_RPATH=ON
-  make -C build -j${NJOBS} all
-  cd build
-  make install
+  rm -rf build
+  cmake -B $PWD/build $CMAKE_COMPILER_FLAGS -D CMAKE_INSTALL_PREFIX=$PWD/install -D AL_BACKEND_HDF5=ON -D AL_BACKEND_MDSPLUS=${AL_MDSPLUS} -D CMAKE_INSTALL_RPATH="$PWD/install/lib" -D CMAKE_BUILD_WITH_INSTALL_RPATH=ON -D Python_EXECUTABLE="${PY_LOCAL}" -D Python3_EXECUTABLE="${PY_LOCAL}"
+  make -C build -j${NJOBS} all && \
+  make -C build install
+  if ( $status != 0 ) then
+    echo
+    echo Error: the IMAS-Cpp installation failed.
+    set MISSING_DEPENDENCY = 1
+    sleep 1
+  else
 
   # Register the IMAS-Cpp environment in the SOLPS-ITER local setup file
+  if ( `grep -c '^# --- IMAS-Cpp ---' ${SETUP_LOCAL}` == 0 ) then
 cat >> ${SETUP_LOCAL} << 'IMAS_CPP_ENV'
 
 # --- IMAS-Cpp ---
@@ -684,19 +949,13 @@ if ( -f "${IMAS_BASE}/include/IDSDef.xml" ) then
     setenv AL_VERSION `pkg-config --modversion al-core`
 endif
 'IMAS_CPP_ENV'
+  endif
 
   echo IMAS-Cpp successfully installed.
   sleep 1
 
-  else
-    set MISSING_DEPENDENCY = 1
-    sleep 1
   endif
 
-else
-  echo
-  echo IMAS-Cpp already installed.
-  sleep 1
 endif
 
 if ( -d "${IMAS_ROOT}/Cpp/install" ) then

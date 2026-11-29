@@ -5,7 +5,8 @@
 # every SOLPS-ITER session by SETUP/setup.csh.${HOST_NAME}.${COMPILER}.local. Its Python modules are installed into the local
 # SOLPS-ITER-specific Python installation of install_python; any other Python must have them already.
 # solpsviewer runs with the Python of the SOLPS-ITER session, as the Python graphics of b2plot (the local installation, else
-# $PYTHON, else python3), and needs a B2.5 build with the Python graphics (not USE_NCAR).
+# $PYTHON, else python3), and needs b2pl.exe built with the Python graphics (not USE_NCAR) in the B2.5 build the session uses
+# (gmake b25eirene): checked before solpsviewer is cloned.
 # It is cloned over SSH (an SSH key known to GitHub is needed); SOLPSVIEWER_URL, if set, is the repository cloned instead.
 
 if ( ! $?SOLPSTOP || ! $?HOST_NAME || ! $?COMPILER ) then
@@ -17,6 +18,36 @@ if ( $?USE_NCAR ) then
   echo
   echo Error: solpsviewer needs the Python graphics of b2plot, which a build with USE_NCAR does not have.
   echo Unset USE_NCAR in the SOLPS-ITER setup, rebuild B2.5 and relaunch the install_solpsviewer script.
+  exit 1
+endif
+
+# b2pl.exe with the Python graphics (stamp file .graphics_python) in the B2.5 build that b2plot of this session uses
+# (runs/Makefile.plot): the coupled build, with the suffixes of SOLPS_OPENMP, SOLPS_MPI, USE_IMPGYRO and SOLPS_DEBUG
+
+set SV_BUILD = "${SOLPSTOP}/modules/B2.5/builds/couple_SOLPS-ITER.${HOST_NAME}.${COMPILER}"
+if ( $?SOLPS_OPENMP ) then
+  if ( "$SOLPS_OPENMP" != "" ) set SV_BUILD = "${SV_BUILD}.openmp"
+endif
+if ( $?SOLPS_MPI ) then
+  if ( "$SOLPS_MPI" != "" ) set SV_BUILD = "${SV_BUILD}.mpi"
+endif
+if ( $?USE_IMPGYRO ) then
+  if ( "$USE_IMPGYRO" != "" ) set SV_BUILD = "${SV_BUILD}.ig"
+endif
+if ( $?SOLPS_DEBUG ) then
+  if ( "$SOLPS_DEBUG" != "" ) set SV_BUILD = "${SV_BUILD}.debug"
+endif
+
+if ( ! -x "${SV_BUILD}/b2pl.exe" || ! -e "${SV_BUILD}/.graphics_python" ) then
+  echo
+  if ( -e "${SV_BUILD}/.graphics_ncar" ) then
+    echo Error: b2plot in ${SV_BUILD} is built with the NCAR graphics \(USE_NCAR\), but solpsviewer needs its Python graphics.
+  else if ( -x "${SV_BUILD}/b2pl.exe" ) then
+    echo Error: b2plot in ${SV_BUILD} was built before the Python graphics of b2plot existed \(no stamp file .graphics_python\), but solpsviewer needs them.
+  else
+    echo Error: solpsviewer needs b2plot \(b2pl.exe\) built with its Python graphics in ${SV_BUILD}, which is not there.
+  endif
+  echo Build B2.5 with the Python graphics \(gmake b25eirene from \$\{SOLPSTOP\}, without USE_NCAR\) and relaunch the install_solpsviewer script.
   exit 1
 endif
 
