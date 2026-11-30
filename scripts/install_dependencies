@@ -1944,7 +1944,11 @@ if ( ! -e "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/gli/src/gks/libgks.a" ) then
     rm $SOLPSTOP/lib/${HOST_NAME}.${COMPILER}/gli-4.5.31.tar.gz
     cd gli/src/gks
     sed -i.bak 's/F77="g77" SEGLD="g77"/F77=$(FC) SEGLD=$(FC)/' Makefile
-    make
+    if ("$OSTYPE" == "linux") then
+      make pclinux
+    else
+      make
+    endif
     echo GLI_HOME   = \$\{SOLPSTOP\}/lib/${HOST_NAME}.${COMPILER}/gli/src/gks >> ${SOLPSTOP}/SETUP/config.${HOST_NAME}.${COMPILER}.local
     echo LD_GKS     = -L\$\{SOLPSTOP\}/lib/${HOST_NAME}.${COMPILER}/gli/src/gks -lgks >> ${SOLPSTOP}/SETUP/config.${HOST_NAME}.${COMPILER}.local
     echo GLI_HOME  \?= \$\{SOLPSTOP\}/lib/${HOST_NAME}.${COMPILER}/gli/src/gks >> ${SOLPSTOP}/modules/B2.5/config/config.${HOST_NAME}.${COMPILER}.local
