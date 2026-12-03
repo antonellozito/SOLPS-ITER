@@ -77,3 +77,8 @@ else
     setenv PYTHONPATH "${PARAVIEW_LIB}/site-packages:${PYTHONPATH}"
   endif
 endif
+
+# AUG "Setup SOLPS case" GUI: shared installation on the TOK cluster
+set _aug_case_gui = /tokp/work/azito/SOLPS-ITER
+if ( -x ${_aug_case_gui}/setup_solps_case_AUG ) setenv PATH "${_aug_case_gui}:${PATH}"
+unset _aug_case_gui
