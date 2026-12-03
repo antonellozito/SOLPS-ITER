@@ -116,6 +116,10 @@ SPECS = {
                      "qalf1:r4[nFc] label:i4[nFc]"),
     82: ("FACEFIELD", "name:str nFc:i4 ncol:i4 columns:str[ncol] "
                       "values:r4[nFc*2*ncol]"),
+    83: ("TARGETFACES", "ntgt:i4 target:i4[ntgt] names:str[ntgt] "
+                        "nf:i4[ntgt] ntot:i4 face:i4[ntot] "
+                        "orient:i4[ntot] cv:i4[ntot] cn:i4[ntot] "
+                        "ds:r4[ntot] dst:r4[ntot] dsp:r4[ntot]"),
 }
 
 NAMES = {op: spec[0] for op, spec in SPECS.items()}
