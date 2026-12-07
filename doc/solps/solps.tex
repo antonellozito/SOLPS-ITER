@@ -1849,7 +1849,7 @@ for the definitions of the regions and surfaces)\index{SOLPS\_FLUIDS}\index{NREG
   \item[install\_imas]\index{install\_imas} This script locally downloads and installs all relevant pieces of the IMAS environment (AL core library and its Python interface, data dictionary, data access libraries for Python, C++ and Fortran, GGD library, plus all needed dependencies) needed to fully exploit the \SOLPSITER capabilities within the IMAS environment. The Python modules are installed into the local \SOLPSITERns-specific Python installation (Section~\ref{sec:localpython}), which the script builds first with {\tt install\_python} if it is not present. At the same time, it automatically appends the relevant paths into a {\tt \$\{SOLPSTOP\}/SETUP/setup.csh.\$\{HOST\_NAME\}.\$\{COMPILER\}.local} file, so that the IMAS environment results fully loaded upon entering the \SOLPSITER environment. The script only works on local hosts ({\bf LINUX} and {\bf DARWIN}).
   \item[install\_miniforge]\index{install\_miniforge} This script installs a \SOLPSITER-specific local Conda installation, based on {\tt miniforge}, located in the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}} directory. Such installation is required to obtain some external packages needed by the compilation of the code when the local host is {\bf LINUX}, namely Blas/Lapack, NetCDF and NCARG (with {\tt USE\_NCAR}), using the {\tt install\_dependencies} script.
   \item[install\_python]\index{install\_python} This script builds a local \SOLPSITERns-specific Python installation, located in the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}/python} directory, installs into it the external Python modules needed by the \SOLPSITER Python tools, and activates it in the {\tt \$\{SOLPSTOP\}/SETUP/\allowbreak setup.csh.\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}.local} file (see Section~\ref{sec:localpython}). It is also run by the {\tt install\_dependencies} script and, when no local Python installation is present, by the {\tt install\_imas} script.
-  \item[install\_solpsviewer]\index{install\_solpsviewer} This script installs {\tt solpsviewer}, the graphical interface of the runs, kept in a repository of its own (Section~\ref{sec:solpsviewer}): it clones it onto the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}/solpsviewer} directory (or updates it), installs the external Python modules it needs into the local \SOLPSITERns-specific Python installation of {\tt install\_python}, or checks that any other Python used has them, and puts its {\tt solpsviewer} command in the path of the \SOLPSITER sessions in the {\tt \$\{SOLPSTOP\}/SETUP/\allowbreak setup.csh.\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}.local} file. Devices given as arguments also get their experimental data libraries, installed into the local \SOLPSITERns-specific Python installation with their reduced requirements. Available arguments: {\tt AUG} (for ASDEX Upgrade).
+  \item[install\_solpsviewer]\index{install\_solpsviewer} This script installs {\tt solpsviewer}, the graphical interface of the runs, kept in a repository of its own (Section~\ref{sec:solpsviewer}): it clones it onto the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}/solpsviewer} directory (or updates it), installs the external Python modules it needs into the local \SOLPSITERns-specific Python installation of {\tt install\_python}, or checks that any other Python used has them, builds its Fortran kernels for that Python (with {\tt gfortran}; without it {\tt solpsviewer} uses their slower Python versions), and puts its {\tt solpsviewer} command in the path of the \SOLPSITER sessions in the {\tt \$\{SOLPSTOP\}/SETUP/\allowbreak setup.csh.\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}.local} file. Devices given as arguments also get their experimental data libraries, installed into the local \SOLPSITERns-specific Python installation with their reduced requirements. Available arguments: {\tt AUG} (for ASDEX Upgrade).
   \item[last\_2d]\index{last\_2d} Averaging script for {\tt tracing/*.trc}, {\tt b2time.nc} and {\tt b2tallies.nc} files. Averaging can be perfromed over the last {\tt N} iterations or last {\tt n} seconds. Writes raw output to {\tt last\_2d\_out} and formatted output to {\tt last\_2d\_out\_f}, the latter is governed by the {\tt last\_2d.cmd} file (default example of this file can be found in {\tt \$SOLPSTOP/scripts/commands}). Read the script header for further details.
   \item[lln]\index{lln} Lists the chain of symbolic links leading to a file.
   \item[lndr]\index{lndr} routine to generate shadow trees.
@@ -19630,11 +19630,11 @@ reads the run and computes the quantities; {\tt NCAR} is not needed.
 
 With {\tt USE\_NCAR} set (any value), {\tt B2.5} builds the original
 {\tt NCAR} programs instead; this needs {\tt NCARG\_ROOT}, otherwise
-{\tt make} stops, and {\tt solpsviewer} does not work with them. A change of
+{\tt make} stops. A change of
 {\tt USE\_NCAR} relinks the programs at the next {\tt make}. The build
 folder holds a stamp file ({\tt .graphics\_python} or
-{\tt .graphics\_ncar}) from which {\tt b2plot}, {\tt b2run} and
-{\tt solpsviewer} know which graphics were built. {\tt USE\_NCAR} must be
+{\tt .graphics\_ncar}) from which {\tt b2plot} and {\tt b2run} know
+which graphics were built. {\tt USE\_NCAR} must be
 set before {\tt setup.csh} is sourced (for instance in
 {\tt \$\{SOLPSTOP\}/SETUP/setup.csh.\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}.pre}),
 since the {\bf LINUX} and {\bf DARWIN} setup files define the {\tt NCAR}
@@ -19675,17 +19675,16 @@ runs \btwoplot through {\tt b2plot} and also writes the pages to the
 The graphical interface of the runs, {\tt solpsviewer}, is a separate
 program kept in a repository of its own
 (\href{https://github.com/antonellozito/solpsviewer}{https://github.com/antonellozito/solpsviewer}).
-It runs only inside a \SOLPSITER installation: it imports the Python tools
-of {\tt \$SOLPSTOP/\allowbreak lib/\allowbreak python} and takes all its
-values from {\tt b2pl.exe} through the data channel of
-Section~\ref{sec:b2plotpydata}. The {\tt install\_solpsviewer} script
-installs it in
+It reads the files of a run itself (grid, plasma state, {\tt EIRENE}
+output, run movies, atomic data of the installation) and computes the
+quantities as \btwoplot does; it needs neither {\tt B2.5} nor \btwoplotns.
+The {\tt install\_solpsviewer} script installs it in
 {\tt \$\{SOLPSTOP\}/\allowbreak lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}/\allowbreak solpsviewer},
-with its Python modules, and puts the {\tt solpsviewer} command in the
-path of every \SOLPSITER session; it needs {\tt b2pl.exe} built with
-the Python graphics (not {\tt USE\_NCAR}) in the {\tt B2.5} build that the
-session uses ({\tt gmake b25eirene}), which {\tt install\_solpsviewer}
-checks first. The manual of {\tt solpsviewer} ({\tt docs/manual.md}
+with its Python modules, builds its Fortran kernels for the Python of the
+session (with {\tt gfortran}; without it {\tt solpsviewer} uses their
+Python versions, with the same results but slower) and puts the
+{\tt solpsviewer} command in the path of every \SOLPSITER session. The
+manual of {\tt solpsviewer} ({\tt docs/manual.md}
 of its repository) describes its installation, its start and the
 interface.
 
@@ -21439,8 +21438,7 @@ seven stacks and the label of the top of the matrix stack.
 
 \subsection{Data channel to the Python graphics}\label{sec:b2plotpydata}
 
-These commands send data to {\tt solpsviewer} (\ref{sec:solpsviewer}) as
-binary messages on the named pipe given by {\tt B2PLOT\_PY\_FIFO}. They
+These commands send data to a client of \btwoplot as binary messages on the named pipe given by {\tt B2PLOT\_PY\_FIFO}. They
 exist in every \btwoplot executable; without {\tt B2PLOT\_PY\_FIFO} the
 commands that only send data do nothing, while those that drop fields
 still drop them.
