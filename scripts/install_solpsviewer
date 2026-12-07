@@ -4,9 +4,10 @@
 # cloned into ${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/solpsviewer (updated if it is already there) and put in the PATH of
 # every SOLPS-ITER session by SETUP/setup.csh.${HOST_NAME}.${COMPILER}.local. Its Python modules are installed into the local
 # SOLPS-ITER-specific Python installation of install_python; any other Python must have them already.
-# solpsviewer runs with the Python of the SOLPS-ITER session, as the Python graphics of b2plot (the local installation, else
-# $PYTHON, else python3), and needs b2pl.exe built with the Python graphics (not USE_NCAR) in the B2.5 build the session uses
-# (gmake b25eirene): checked before solpsviewer is cloned.
+# solpsviewer runs with the Python of the SOLPS-ITER session (the local installation, else $PYTHON, else python3) and reads the
+# run files itself: it needs neither B2.5 nor b2plot. Its Fortran kernels (the heavy computations) are built for that Python
+# with gfortran (SOLPSVIEWER_FC names another one), again at every update; without a Fortran compiler solpsviewer uses their
+# Python versions, with the same results but slower.
 # It is cloned over SSH (an SSH key known to GitHub is needed); SOLPSVIEWER_URL, if set, is the repository cloned instead.
 # Arguments name devices whose experimental data libraries are installed alongside (install_solpsviewer AUG): each cloned
 # over SSH into the modules folder of solpsviewer (updated if it is already there) and installed into the local
@@ -36,43 +37,6 @@ foreach SV_DEVICE ( $argv:q )
       exit 1
   endsw
 end
-
-if ( $?USE_NCAR ) then
-  echo
-  echo Error: solpsviewer needs the Python graphics of b2plot, which a build with USE_NCAR does not have.
-  echo Unset USE_NCAR in the SOLPS-ITER setup, rebuild B2.5 and relaunch the install_solpsviewer script.
-  exit 1
-endif
-
-# b2pl.exe with the Python graphics (stamp file .graphics_python) in the B2.5 build that b2plot of this session uses
-# (runs/Makefile.plot): the coupled build, with the suffixes of SOLPS_OPENMP, SOLPS_MPI, USE_IMPGYRO and SOLPS_DEBUG
-
-set SV_BUILD = "${SOLPSTOP}/modules/B2.5/builds/couple_SOLPS-ITER.${HOST_NAME}.${COMPILER}"
-if ( $?SOLPS_OPENMP ) then
-  if ( "$SOLPS_OPENMP" != "" ) set SV_BUILD = "${SV_BUILD}.openmp"
-endif
-if ( $?SOLPS_MPI ) then
-  if ( "$SOLPS_MPI" != "" ) set SV_BUILD = "${SV_BUILD}.mpi"
-endif
-if ( $?USE_IMPGYRO ) then
-  if ( "$USE_IMPGYRO" != "" ) set SV_BUILD = "${SV_BUILD}.ig"
-endif
-if ( $?SOLPS_DEBUG ) then
-  if ( "$SOLPS_DEBUG" != "" ) set SV_BUILD = "${SV_BUILD}.debug"
-endif
-
-if ( ! -x "${SV_BUILD}/b2pl.exe" || ! -e "${SV_BUILD}/.graphics_python" ) then
-  echo
-  if ( -e "${SV_BUILD}/.graphics_ncar" ) then
-    echo Error: b2plot in ${SV_BUILD} is built with the NCAR graphics \(USE_NCAR\), but solpsviewer needs its Python graphics.
-  else if ( -x "${SV_BUILD}/b2pl.exe" ) then
-    echo Error: b2plot in ${SV_BUILD} was built before the Python graphics of b2plot existed \(no stamp file .graphics_python\), but solpsviewer needs them.
-  else
-    echo Error: solpsviewer needs b2plot \(b2pl.exe\) built with its Python graphics in ${SV_BUILD}, which is not there.
-  endif
-  echo Build B2.5 with the Python graphics \(gmake b25eirene from \$\{SOLPSTOP\}, without USE_NCAR\) and relaunch the install_solpsviewer script.
-  exit 1
-endif
 
 if ( $?SOLPSVIEWER_URL ) then
   set SV_URL = "$SOLPSVIEWER_URL"
@@ -179,6 +143,17 @@ else
   echo All Python modules needed by solpsviewer are installed in ${SV_PY}.
 endif
 
+# The Fortran kernels of solpsviewer, built for the Python it runs with (again after an update: kernels older than their
+# sources are not used)
+
+echo
+echo Building the Fortran kernels of solpsviewer for ${SV_PY}.
+"${SV_PY}" -I "${SV_DIR}/solpsviewer" --build-kernels
+if ( $status != 0 ) then
+  echo Warning: Fortran kernels of solpsviewer not built \(see above\): solpsviewer uses their Python versions, with the same results but slower.
+  echo Fix the cause \(a gfortran for this system, or SOLPSVIEWER_FC\) and relaunch install_solpsviewer.
+endif
+
 # The experimental data libraries: cloned into the modules folder of solpsviewer (or brought up to date), installed without
 # their own dependencies (again after an update), then their reduced requirements
 
@@ -254,11 +229,6 @@ if ( $#SV_LIBS != 0 ) then
     echo Warning: experimental data libraries not installed \(see above\): $SV_LIB_FAILED
     echo Fix the cause and relaunch install_solpsviewer with the same arguments.
   endif
-endif
-set B2BUILD = "${SOLPSTOP}/modules/B2.5/builds/couple_SOLPS-ITER.${HOST_NAME}.${COMPILER}"
-if ( ! -e "${B2BUILD}/.graphics_python" || ! -x "${B2BUILD}/b2pl.exe" ) then
-  echo It needs b2pl.exe of a B2.5 build with the Python graphics, which ${B2BUILD} does not have yet:
-  echo build B2.5 \(make in modules/B2.5\) before using solpsviewer.
 endif
 if ( "$RESTART_SOLPS" == "1" ) then
   echo It has been added to the PATH in \$\{SOLPSTOP\}/SETUP/setup.csh.${HOST_NAME}.${COMPILER}.local.
