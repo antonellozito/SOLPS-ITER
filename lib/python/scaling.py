@@ -1,4 +1,4 @@
-"""Windows of the SOLPS-ITER Python tools (DivGeo, AMDS, solpsviewer)
+"""Windows of the SOLPS-ITER Python tools (DivGeo, AMDS)
 whose content scales with their size, as the main window: the
 aspect ratio of the first size is kept and the fonts follow the width;
 the mouse navigation of a small plot (wheel zoom, drag to pan, never

@@ -20,10 +20,6 @@ MAGIC = 1110593607
 # product of field names already decoded.
 SPECS = {
     1: ("HELLO", "magic:i4 producer:str"),
-    2: ("RUNINFO", "nCv:i4 nCi:i4 nFc:i4 nVx:i4 isClassicalGrid:i4 nx:i4 "
-                   "ny:i4 ns:i4 natm:i4 nmol:i4 nion:i4 ntrii:i4 nbnd:i4 "
-                   "with_eirene:i4 time:r8 label:str nsp:i4 "
-                   "species:str[nsp]"),
     3: ("SYNC", "id:i4 depth:i4[7] toplabel:str top_nz:i4"),
     4: ("BYE", ""),
     5: ("CATALOG", None),
@@ -90,36 +86,6 @@ SPECS = {
     60: ("SEG_OPEN", "ib:i4"),
     61: ("SEG_CLOSE", ""),
     62: ("SEG_INSERT", "ib:i4"),
-    70: ("GEOMETRY", "nCv:i4 nVx:i4 isClassicalGrid:i4 vxX:r4[nVx] "
-                     "vxY:r4[nVx] haspsi:i4 psin:r4[nVx] ncell:i4 "
-                     "cells:i4[ncell] nv:i4[ncell] nlist:i4 vlist:i4[nlist] "
-                     "cx:r4[ncell] cy:r4[ncell] reg:i4[ncell] ix:i4[ncell] "
-                     "iy:i4[ncell] nxpt:i4 xpt:r4[nxpt*2]"),
-    71: ("OVERLAY_BEGIN", "role:i4 name:str"),
-    72: ("OVERLAY_END", ""),
-    73: ("TRIMESH", "nknot:i4 x:r4[nknot] y:r4[nknot] ntri:i4 "
-                    "tri:i4[ntri*3]"),
-    74: ("FIELD", "label:str location:i4 n:i4 ncol:i4 columns:str[ncol] "
-                  "values:r4[n*ncol] nvx:i4 vertex:r4[nvx*ncol]"),
-    75: ("VECTOR", "label:str label2:str location:i4 n:i4 ncol:i4 "
-                   "columns:str[ncol] "
-                   "vr:r4[n*ncol] vz:r4[n*ncol] nvx:i4 vxr:r4[nvx*ncol] "
-                   "vxz:r4[nvx*ncol]"),
-    77: ("PSIMAP", "nr:i4 nz:i4 r:r4[nr] z:r4[nz] psin:r4[nr*nz] ro:r4 zo:r4 "
-                   "rs:r4 zs:r4"),
-    78: ("LEVELS", "kind:i4 n:i4 lev:r4[n]"),
-    79: ("MOVIEINFO", "file:i4 path:str nt:i4 times:r8[nt] nvar:i4"),
-    80: ("MOVIEVAR", "file:i4 var:str long:str units:str location:i4 "
-                     "ncol:i4 dim:str"),
-    81: ("FACEGEOM", "nFc:i4 vx1:i4[nFc] vx2:i4[nFc] cv1:i4[nFc] "
-                     "cv2:i4[nFc] area:r4[nFc] qalf0:r4[nFc] "
-                     "qalf1:r4[nFc] label:i4[nFc]"),
-    82: ("FACEFIELD", "name:str nFc:i4 ncol:i4 columns:str[ncol] "
-                      "values:r4[nFc*2*ncol]"),
-    83: ("TARGETFACES", "ntgt:i4 target:i4[ntgt] names:str[ntgt] "
-                        "nf:i4[ntgt] ntot:i4 face:i4[ntot] "
-                        "orient:i4[ntot] cv:i4[ntot] cn:i4[ntot] "
-                        "ds:r4[ntot] dst:r4[ntot] dsp:r4[ntot]"),
 }
 
 NAMES = {op: spec[0] for op, spec in SPECS.items()}
