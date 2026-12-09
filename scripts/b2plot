@@ -39,7 +39,6 @@ argloop:
     echo ' ps : PostScript file b2plot.ps'
     echo ' cgm: NCAR gmeta file (B2.5 built with USE_NCAR only)'
     echo 'or any combination of the above.'
-    echo 'solpsviewer (installed by install_solpsviewer) opens the GUI on the run directory.'
     exit
   endif
   if ("X${1}X" == "X-nX") then

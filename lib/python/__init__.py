@@ -4,5 +4,4 @@ and run_plots (the run plot scripts of scripts/); DivGeo and AMDS have
 their own starts. The modules of this folder are shared by them:
 requirements (the Python they run with), qt (PySide6 and the matplotlib
 Qt canvas), postscript (multipage PostScript), theme and scaling (the
-look of the windows, also of solpsviewer, which imports this package
-from its SOLPS-ITER installation)."""
+look of the windows)."""

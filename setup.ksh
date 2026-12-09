@@ -51,9 +51,6 @@ fi
 # Preserve a site/user value for central run directories; otherwise use the
 # traditional runs directory under SOLPSTOP.
 [ -z "$SOLPSWORK" ] && export SOLPSWORK=${SOLPSTOP}/runs
-# Each source of this script starts a session (solpsviewer lists the runs
-# opened in it)
-export SOLPS_SESSION="$$.`date +%s`"
 
 # Set HOST_NAME and COMPILER, which will determine setup files to be used
 #------------------------------------------------------------------------

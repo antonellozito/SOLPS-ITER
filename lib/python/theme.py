@@ -1,5 +1,5 @@
 """Light and dark theme of the windows of the SOLPS-ITER Python tools
-(DivGeo, AMDS, solpsviewer): the Qt stylesheet, the figure and axes
+(DivGeo, AMDS): the Qt stylesheet, the figure and axes
 backgrounds, and the dark display colour of every plot colour (lines,
 fills, texts, colour maps). The theme is one switch for the whole program
 (set_dark)."""

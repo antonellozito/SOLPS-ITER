@@ -159,8 +159,6 @@ class Scene:
         self.rect = None
         self.segments = {}
         self.recording = None
-        self.gui_data = False
-        self.run = None
         self.catalog = None
         self.last_sync = None
         self._open = None
@@ -168,11 +166,6 @@ class Scene:
     # ------------------------------------------------------------- input
     def feed(self, op, payload):
         """Feed one raw message (opcode and payload bytes)."""
-        if op in (71, 72):              # overlays sent as GUI data (guigeom)
-            self.gui_data = op == 71
-            return
-        if self.gui_data:
-            return
         if self.recording is not None and op not in (61,):
             self.segments[self.recording].append((op, payload))
             return
@@ -212,9 +205,6 @@ class Scene:
                                     np.asarray(ys, np.float32), style))
 
     # ----------------------------------------------------------- handlers
-    def _on_runinfo(self, m):
-        self.run = m.fields
-
     def _on_catalog(self, m):
         self.catalog = m.categories
 
