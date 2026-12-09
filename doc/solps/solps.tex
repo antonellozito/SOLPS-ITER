@@ -19009,8 +19009,8 @@ at the edge of the computational domain.
   \multicolumn{2}{|l|}{\small\it continued on next page} \\
   \hline \endfoot
   \endlastfoot
-    backscae \index{b2plot, backscae}  & Backscattering energy fraction of each incident species (estimated without the wall model, see below) \\
-    backscat \index{b2plot, backscat}  & Backscattering fraction of each incident species (estimated without the wall model, see below) \\
+    backscae \index{b2plot, backscae}  & Backscattering energy fraction \\
+    backscat \index{b2plot, backscat}  & Backscattering fraction \\
     bbdyemis \index{b2plot, bbdyemis}  & Blackbody emissivity \\
     c\_cp\_b1 \index{b2plot, c\_cp\_b1}  & Coating heat capacity $b_1$ factor $(J.kg^{-1}.K^{-1})$ \\
     c\_cp\_b2 \index{b2plot, c\_cp\_b2}  & Coating heat capacity $b_2$ factor $(J.kg^{-1}.K^{-2})$ \\
@@ -19043,17 +19043,7 @@ at the edge of the computational domain.
     erel \index{b2plot, erel}       & Chemical sputtering factor {\em erel} \\
     ero\_ml \index{b2plot, ero\_ml} & Monolayer erosion $(monolayers)$ \\
     erosion \index{b2plot, erosion} & Gross erosion $(particles)$ \\
-    ewlda \index{b2plot, ewlda}     & Incident energy flux of each EIRENE atom species on the EIRENE wall (see below) $(W.m^{-2})$ \\
-    ewldea \index{b2plot, ewldea}   & Energy re-emitted by the backscattered atoms of each species on the EIRENE wall, zero on the additional surfaces before version 20261126 of {\tt fort.44} (see below) $(W.m^{-2})$ \\
-    ewldem \index{b2plot, ewldem}   & Energy re-emitted by the backscattered molecules of each species on the EIRENE wall, zero on the additional surfaces before version 20261126 of {\tt fort.44} (see below) $(W.m^{-2})$ \\
-    ewldk \index{b2plot, ewldk}     & Net kinetic energy load of the neutrals, the kinetic part of {\bf ewldt} (EIRENE {\em wldnek}; on the resolved segments {\em ewldt\_res} $-$ {\em ewldmr\_res}), on the EIRENE wall (see below) $(W.m^{-2})$ \\
-    ewldm \index{b2plot, ewldm}     & Incident energy flux of each EIRENE molecule species on the EIRENE wall (see below) $(W.m^{-2})$ \\
-    ewldp \index{b2plot, ewldp}     & Potential energy of the molecules formed at the wall, the potential part of {\bf ewldt} (EIRENE {\em wldnep}; on the resolved segments {\em ewldmr\_res}), on the EIRENE wall (see below) $(W.m^{-2})$ \\
-    ewldrp \index{b2plot, ewldrp}   & Energy released by backscattered and thermally re-emitted ions (EIRENE {\em wldpeb}) on the EIRENE wall (see below) $(W.m^{-2})$ \\
-    ewldt \index{b2plot, ewldt}     & Net neutral energy load, the kinetic and potential energy brought by the neutrals (EIRENE {\em wldnek} + {\em wldnep}), on the EIRENE wall (see below) $(W.m^{-2})$ \\
-    ewsurf \index{b2plot, ewsurf}   & {\tt Eirene} surface of each element of the EIRENE wall: 1 to {\em nlim} the additional surfaces, {\em nlim}$+i$ the non-default standard surface $i$, 0 none (their type, {\em ILIIN}, in {\em isrftype} of {\tt fort.44}) \\
     ibnd \index{b2plot, ibnd}       & Wall element number \\
-    impdepth \index{b2plot, impdepth}  & Mean implantation depth of each incident species, the first moment of the depth distribution of the TRIM range tables at the incident energy {\bf ei} (see below) $(m)$ \\
     imapx \index{b2plot, imapx}     & Wall element {\em ix} position \\
     imapy \index{b2plot, imapy}     & Wall element {\em iy} position \\
     isweq \index{b2plot, isweq}     & Species index {\em is} equal to \\
@@ -19094,11 +19084,11 @@ at the edge of the computational domain.
     r1 \index{b2plot, r1}        & Start $R$ position of wall element $(m)$ \\
     r2 \index{b2plot, r2}        & End $R$ position of wall element $(m)$ \\
     south \index{b2plot, south}     & Wall elements corresponding to the South boundary \\
-    sput \index{b2plot, sput}      & Physical sputtering yield by each incident species (estimated without the wall model, see below) \\
-    sput2 \index{b2plot, sput2}     & Physical sputtering energy yield by each incident species (estimated without the wall model, see below) \\
-    sputchem \index{b2plot, sputchem}  & Chemical sputtering yield by each incident species (estimated without the wall model, see below) \\
+    sput \index{b2plot, sput}      & Physical sputtering yield \\
+    sput2 \index{b2plot, sput2}     & Physical sputtering energy yield \\
+    sputchem \index{b2plot, sputchem}  & Chemical sputtering yield \\
     sputfrac \index{b2plot, sputfrac}  & Layer fraction \\
-    sputres \index{b2plot, sputres}   & Radiation enhanced sputtering yield by each incident species (estimated without the wall model, see below) \\
+    sputres \index{b2plot, sputres}   & Radiation enhanced sputtering yield \\
     stckcoef \index{b2plot, stckcoef}  & Sticking coefficient \\
     sublheat \index{b2plot, sublheat}  & Heat of sublimation $(J.kg^{-1})$ \\
     tgdns \index{b2plot, tgdns}     & Wall element material density $(kg.m^{-3})$ \\
@@ -19109,57 +19099,18 @@ at the edge of the computational domain.
     vapprs\_b \index{b2plot, vapprs\_b} & Vapor pressure $B$ factor \\
     vaprtemp \index{b2plot, vaprtemp}  & Vaporisation temperature of wall material $(K)$ \\
     wallarea \index{b2plot, wallarea}  & Wall area $(m^2)$ \\
-    walldep \index{b2plot, walldep}  & Net deposited energy flux on the {\tt B2.5} wall elements: {\bf wallhflx} + {\bf wallrad} + {\bf ewldt} $-$ {\bf ewldrp} (see below) $(W.m^{-2})$ \\
     walldist \index{b2plot, walldist}  & Distance along wall $(m)$ \\
     wallflux \index{b2plot, wallflux}  & Wall particle flux $(s^{-1})$ \\
     wallhflx \index{b2plot, wallhflx}  & Wall heat flux $(W.m^{-2})$ \\
     wallngth \index{b2plot, wallngth}  & Wall element length $(m)$ \\
-    wallrad  \index{b2plot, wallrad}  & Wall radiation load: power of the radiation of the B2.5 cells (line radiation and bremsstrahlung, radiation of the EIRENE atoms, molecules and test ions, recombination radiation as for {\bf wlld}) and of the additional sources of the DG model (param.dg) reaching each wall element, in toroidal geometry with the lines of sight shadowed by the wall elements, per element area $(W.m^{-2})$ \\
-    walltemp \index{b2plot, walltemp}  & Wall surface temperature (without the wall model, that of the EIRENE surface, see below) $(K)$ \\
+    walltemp \index{b2plot, walltemp}  & Wall surface temperature $(K)$ \\
     west \index{b2plot, west}      & Wall elements corresponding to the West boundary \\
-    wldna \index{b2plot, wldna}     & Incident flux of each EIRENE atom species on the EIRENE wall (see below) $(m^{-2}.s^{-1})$ \\
-    wldnm \index{b2plot, wldnm}     & Incident flux of each EIRENE molecule species on the EIRENE wall (see below) $(m^{-2}.s^{-1})$ \\
-    wldpa \index{b2plot, wldpa}     & Atoms of each species released by backscattered and thermally re-emitted ions on the EIRENE wall, one value per EIRENE surface before version 20261126 of {\tt fort.44} (see below) $(m^{-2}.s^{-1})$ \\
-    wldpm \index{b2plot, wldpm}     & Molecules of each species released by backscattered and thermally re-emitted ions on the EIRENE wall, one value per EIRENE surface before version 20261126 of {\tt fort.44} (see below) $(m^{-2}.s^{-1})$ \\
-    wldra \index{b2plot, wldra}     & Backscattered flux of each EIRENE atom species on the EIRENE wall, one value per EIRENE surface before version 20261126 of {\tt fort.44} (see below) $(m^{-2}.s^{-1})$ \\
-    wldrm \index{b2plot, wldrm}     & Backscattered flux of each EIRENE molecule species on the EIRENE wall, one value per EIRENE surface before version 20261126 of {\tt fort.44} (see below) $(m^{-2}.s^{-1})$ \\
-    wldspta \index{b2plot, wldspta} & Sputtered atoms of each species on the EIRENE wall (see below) $(m^{-2}.s^{-1})$ \\
-    wldsptm \index{b2plot, wldsptm} & Sputtered molecules of each species on the EIRENE wall (see below) $(m^{-2}.s^{-1})$ \\
-    wstrat \index{b2plot, wstrat}   & With the number of a stratum before it ({\tt 12 wstrat wldna}): the next EIRENE wall quantity of that stratum only ({\bf wldna}, {\bf wldnm}, {\bf wldra}, {\bf wldrm}, {\bf ewlda}, {\bf ewldm}, {\bf ewldt}, {\bf ewldk}, {\bf ewldp}, {\bf ewldrp}, {\bf wldpa}, {\bf wldpm}, {\bf wldspta}, {\bf wldsptm}, and with version 20261126 of {\tt fort.44} or later {\bf ewldea}, {\bf ewldem}, {\bf wlpump}); with version 20261126 of {\tt fort.44} or later the values of the stratum, before on the faces of the B2.5 wall elements that EIRENE resolves the resolved value times the share of the stratum in the total of its surface (of its incident particles for an energy flux without energies by stratum), so that the strata add up to the quantity \\
-    wlpump \index{b2plot, wlpump}   & Pumped flux of each EIRENE atom, molecule and test ion species on the EIRENE wall (see below) $(m^{-2}.s^{-1})$ \\
-    wrad3d \index{b2plot, wrad3d}  & Wall load of the radiation density on top of the matrix stack ($W.m^{-3}$, taken from the stack), each of its columns apart: its power reaching each {\tt B2.5} wall element as for {\bf wallrad} (toroidal geometry, lines of sight shadowed by the wall elements), per element area; {\tt b2ra 0 -1 sumz vol m/ wrad3d} is the line radiation part of {\bf wallrad} $(W.m^{-2})$ \\
-    wradel \index{b2plot, wradel}  & Wall radiation load {\bf wallrad} split by the emitting element: the hydrogen isotopes (H, D, T, DT) and each other element of the species, the EIRENE species of no element, the additional sources of the DG model (param.dg); the columns add up to {\bf wallrad} $(W.m^{-2})$ \\
-    wradreg \index{b2plot, wradreg} & Wall radiation load {\bf wallrad} split by the region of the emitting cells: each volume region of the grid, the private flux region (its cells taken out of their volume regions), the additional sources of the DG model (param.dg); the columns add up to {\bf wallrad} $(W.m^{-2})$ \\
-    wradsrc \index{b2plot, wradsrc} & Wall radiation load {\bf wallrad} split by source: line radiation and bremsstrahlung of the {\tt B2.5} species, radiation of the EIRENE atoms, molecules and test ions, recombination radiation (as for {\bf wlld}), the additional sources of the DG model (param.dg); the columns add up to {\bf wallrad} $(W.m^{-2})$ \\
-    wthclass \index{b2plot, wthclass} & Wall heat (see below): class of each {\tt B2.5} wall element: 1 computed (a material known), 0 not computed (no material) \\
-    wthdir \index{b2plot, wthdir}  & Wall heat: toroidal direction of the tile coordinate of each element ($+1$ anticlockwise seen from above): the direction of the motion along the field into the element \\
-    wthemis \index{b2plot, wthemis} & Wall heat: emissivity of the surface of each computed element (of its layer where it has one; the IR radiance follows from it) \\
-    wthhist \index{b2plot, wthhist} & Wall heat: hottest surface temperature of each computed element at 21 times from the start of the load to the end of the cool-down (columns labelled by the time in $s$; constant in the steady state) $(K)$ \\
-    wthir \index{b2plot, wthir}   & Wall heat: IR radiance of the hottest point of each computed element in the band of the options, a grey body of the emissivity of the surface material $(W.m^{-2}.sr^{-1})$ \\
-    wthirmn \index{b2plot, wthirmn} & Wall heat: IR radiance of each computed element, mean over the top of its tile (that of the element without tiles) $(W.m^{-2}.sr^{-1})$ \\
-    wthirtor \index{b2plot, wthirtor} & Wall heat: IR radiance at 64 positions along the tile period of each computed element (columns labelled by the position, 0 to 1 along the tile coordinate; in the gap, the leading corner of the next tile) $(W.m^{-2}.sr^{-1})$ \\
-    wthlneu \index{b2plot, wthlneu} & Wall heat: neutrals heat load of each {\tt B2.5} wall element, {\bf ewldt} $-$ {\bf ewldrp} $(W.m^{-2})$ \\
-    wthload \index{b2plot, wthload} & Wall heat: heat load of each {\tt B2.5} wall element, {\bf wthlpl} + {\bf wthlrad} + {\bf wthlneu} (as {\bf walldep}) $(W.m^{-2})$ \\
-    wthlpl \index{b2plot, wthlpl}  & Wall heat: plasma heat load of each {\tt B2.5} wall element, {\bf wallhflx} $(W.m^{-2})$ \\
-    wthlrad \index{b2plot, wthlrad} & Wall heat: radiation heat load of each {\tt B2.5} wall element, {\bf wallrad} $(W.m^{-2})$ \\
-    wthmean \index{b2plot, wthmean} & Wall heat: surface temperature of each computed element, mean over the top of its tile (that of the element without tiles) $(K)$ \\
-    wthparts \index{b2plot, wthparts} & Wall heat: heat loads of the parts of the tile of each computed element: leading side, top, trailing side, floor of the gap, per area of the element (they add up to {\bf wthload}; without tiles all on the top) $(W.m^{-2})$ \\
-    wthsect \index{b2plot, wthsect} & Wall heat: number of toroidal tiles of each element ({\em TILE\_SECTORS}, 0 without tiles) \\
-    wthsurf \index{b2plot, wthsurf} & Wall heat: surface temperature of the hottest point of each computed element (not a number on the others) $(K)$ \\
-    wthtor \index{b2plot, wthtor}  & Wall heat: surface temperature at 64 positions along the tile period of each computed element (columns labelled by the position, as {\bf wthirtor}) $(K)$ \\
-    wthupk \index{b2plot, wthupk}  & Wall heat: position of the hottest point along the tile period of each computed element (0 to 1 along the tile coordinate, 0.5 without tiles) \\
     z1 \index{b2plot, z1}        & Start $Z$ position of wall element $(m)$ \\
     z2 \index{b2plot, z2}        & End $Z$ position of wall element $(m)$ \\
   \hline
   \caption{Quantities that can be stored in the "wall" stack.}
   \label{tab:wallquantities}
 \end{longtable}
-
-For a run without the {\tt B2.5} wall model ({\em b2stbr\_sput\_dst} negative), \btwoplot estimates the wall interaction from the plasma of the run, with the data and functions of the wall model: the physical sputtering yield and energy yield ({\bf sput}, {\bf sput2}), the reflection of particles and energy ({\bf backscat}, {\bf backscae}), and, for carbon walls, the chemical sputtering ({\bf sputchem}) and the radiation enhanced sublimation ({\bf sputres}). Every incident species counts with weight one, without prompt redeposition; the incident energy is that of {\bf ei}, the angle of incidence that of the TRIM data column {\em b2stbr\_sput\_phys\_col} (default 3, $30^\circ$ from the normal). The material and the surface temperature ({\bf walltemp}) of each wall element are those of its EIRENE surface ({\tt eirene.input.json} and {\tt fort.35}): the non-default standard surface of its face if that is a wall, otherwise the first wall met along the outward normal of the face. A run with the wall model shows the values it saved. For every run, the mean implantation depth ({\bf impdepth}) is interpolated in the TRIM range tables ({\tt trim.data/range.data}) at the same incident energy and angle, weighted with the constituents of the element; it is zero below the energies of a table, its last value above them, and zero for materials without a table.
-
-The EIRENE wall quantities ({\bf wldna}, {\bf wldnm}, {\bf wldra}, {\bf wldrm}, {\bf ewlda}, {\bf ewldm}, {\bf ewldea}, {\bf ewldem}, {\bf ewldt}, {\bf ewldk}, {\bf ewldp}, {\bf wldpa}, {\bf wldpm}, {\bf ewldrp}, {\bf wldspta}, {\bf wldsptm}, {\bf wlpump}) are the surface tallies of EIRENE ({\tt fort.44}) as flux densities on the elements of the EIRENE wall: the {\tt B2.5} wall elements (the same faces, so that EIRENE and {\tt B2.5} wall quantities match element by element), then the other faces of the non-default standard surfaces of EIRENE (the core boundary), then the additional surfaces of EIRENE (additional surfaces with the same ends share one element, with their totals summed). The {\tt B2.5} wall quantities are given on the first elements only. A face of a standard surface takes the value of its segment in the resolved tallies of EIRENE; the quantities EIRENE resolves only from version 20261126 of {\tt fort.44} on ({\bf wldra}, {\bf wldrm}, {\bf wldpa}, {\bf wldpm}) and the additional surfaces take the total of their EIRENE surface, summed over the strata, over its area. On the additional surfaces, the incident energy fluxes ({\bf ewlda}, {\bf ewldm}) are the sums over the strata of the flux times its mean energy, and the energy re-emitted by backscattered particles ({\bf ewldea}, {\bf ewldem}) is zero before version 20261126 of {\tt fort.44}, which gives it on the surfaces. EIRENE runs every stratum with its full source strength, while {\tt B2.5} keeps the fraction of its recycling coefficient ({\em recyceir} of the stratum, or with {\em eirene\_use\_recyceir} 0 {\em recyc} of the first ion of the element of the species): every value of a stratum is multiplied by it. With version 20261126 of {\tt fort.44} or later every value is the sum over the strata of its values by stratum; before, a resolved segment holds the sum over the strata, split among them by the shares of the strata in the total of its surface, and the quantities without values by stratum ({\bf ewldea}, {\bf ewldem}, {\bf wlpump}) are scaled only if all the strata have the same coefficient. In the net deposited energy flux {\bf walldep}, {\bf wallhflx} is the energy brought by the plasma, {\bf wallrad} that of the radiation, {\bf ewldt} that brought by the neutrals, and {\bf ewldrp} the energy the neutrals released by the recycling ions take back from the wall.
-
-The wall heat quantities ({\bf wthload}, {\bf wthlpl}, {\bf wthlrad}, {\bf wthlneu}, {\bf wthclass}, {\bf wthsurf}, {\bf wthmean}, {\bf wthir}, {\bf wthirmn}, {\bf wthdir}, {\bf wthupk}, {\bf wthsect}, {\bf wthemis}, {\bf wthtor}, {\bf wthirtor}, {\bf wthhist}, {\bf wthparts}) are the plate temperatures of the {\tt B2.5} wall elements under the loads of the final state, computed by \btwoplot with the plate model of the {\tt B2.5} wall model (the material data of its database, the heat diffusion in depth of {\tt heatdiff1D}, the toroidal tiles of the wall namelist in two dimensions), also for a run without the wall model. The wall of this model is the contour of the {\tt B2.5} grid, every boundary face (also where the grid ends in vacuum), so that all the power leaving the grid is accounted for on it: the loads are those of {\bf walldep}, the plasma energy flux {\bf wallhflx}, the radiation {\bf wallrad} (the same computation) and the neutrals {\bf ewldt} $-$ {\bf ewldrp}. The material of an element is that of the wall namelist of the run ({\tt b2.wall\_save.parameters}) when the run has one, else that of its EIRENE surface when that is a wall of the EIRENE input (reflecting, or semi-transparent: a transparency {\em TRANSP} below one from a side, also with {\em ILIIN} 0 or below, although EIRENE itself makes those surfaces transparent), else (no surface, or a transparent one) that of the first such wall along its outward normal (Be, C, Al, Ti, Cu, Mo, W, and stainless steel for Cr, Fe and Ni); elements with a material are computed, the others not (see {\bf wthclass}). The thickness is {\em PLATE\_THICKNESS}, else {\em b2stbr\_plate\_thick}, else 1~cm; the tiles those of the wall namelist ({\em TILE\_SECTORS} toroidal tiles of tilt {\em TILE\_TILT} and gap {\em TILE\_GAP}), else none; every element starts with its backplate at 300~K, cooled inertially (the contact conductance of the inertial cooling, 100~$W.m^{-2}.K^{-1}$); other values are set with {\bf wthset} (an active cooling through the contact conductance given, an insulated back with 0). The depth grid has {\em NDEPTH\_NML} points (41 if fewer than 2). The options: the steady state under the loads (the default), or the loads held for a time (5~s by default) from a start temperature (300~K by default; 0: the backplate temperature of each element), then a cool-down without load (none by default), the temperatures taken at the end of the load or of the cool-down; the band of the IR radiance of {\bf wthir}, {\bf wthirmn}, {\bf wthirtor} (3 to 5~$\mu m$); the ions of the plasma heat flux on their orbits about the field lines on the tiles (electrons along the field lines), with the number of orbits per element (16384), or all along the field lines. The options and the data of the elements are written to a file by {\bf wthget} (section \ref{sec:wthget}) and read back by {\bf wthset}, after which the next wall heat quantity computes the temperatures again.
 
 Note that the {\bf nseg} command requires an integer
 argument $\langle${\tt iseg}$\rangle$. If $\langle${\tt iseg}$\rangle = 0$, the arrays will contain the wall segment
@@ -19250,8 +19201,6 @@ act on the "wall" stack or affect wall graphs.
     wsqrt \index{b2plot, wsqrt}   & 0 & 0 & 0 & 0 & 0 & 1 & 0 & \ref{sec:wsqrt}    & Take square root of wall data \\
     wsumz \index{b2plot, wsumz}   & 2 & 0 & 0 & 0 & 0 & 1 & 0 & \ref{sec:wsumz}    & Sum over species \\
     wswap \index{b2plot, wswap}   & 0 & 0 & 0 & 0 & 0 & 2 & 0 & \ref{sec:wswap}    & Swap top two elements of wall stack \\
-    wthget \index{b2plot, wthget} & 0 & 0 & 1 & 0 & 0 & 0 & 0 & \ref{sec:wthget}   & Write the wall heat settings to a file \\
-    wthset \index{b2plot, wthset} & 0 & 0 & 1 & 0 & 0 & 0 & 0 & \ref{sec:wthset}   & Read the wall heat settings from a file \\
     wtos \index{b2plot, wtos}     & 0 & 0 & 0 & 0 & 0 & 1 & 0 & \ref{sec:wtos}     & Copy wall data onto matrix stack \\
     wtot \index{b2plot, wtot}     & 0 & 0 & 0 & 0 & 0 & 1 & 0 & \ref{sec:wtot}     & Copy wall data onto target stack \\
     wwid \index{b2plot, wwid}     & 0 & 1 & 0 & 0 & 0 & 0 & 0 & \ref{sec:wwid}     & Wall linewidth \\
@@ -19526,7 +19475,7 @@ where the asterisk (*) stands for {\em i} (inner target), {\em iu} (inner upper 
 If J \textgreater 0, then the codes produces a set of {\tt wlld\_*.dat},
 where the asterisk (*) is the name of each "plot zone" defined in the DG model.
 Each such file contains the power loading onto the set of walls defined in that
-plot zone. If LM = 99 and J \textgreater 0, additional diagnostics are produced that indicate the radiation split by isonuclear sequence. If LM = 98 and J \textgreater 0, additional diagnostics are produced that indicate the radiation coming from the core additional sources. The radiation loading is computed in toroidal geometry: each radiating cell is a ring around the symmetry axis and each wall segment a surface of revolution, with the lines of sight shadowed by the wall structure. The radiation of the cells includes the recombination radiation of the EIRENE bulk ions, unless the B2.5 line radiation of that species already contains it ({\em fix\_recomb} and {\em zmax\_recomb}). \\
+plot zone. If LM = 99 and J \textgreater 0, additional diagnostics are produced that indicate the radiation split by isonuclear sequence. If LM = 98 and J \textgreater 0, additional diagnostics are produced that indicate the radiation coming from the core additional sources. Note that the radiation loading is computed using a cylindrical approximation, i.e. neglecting the toroidal curvature. \\
 If the user wants to use the heat transfer model for the monoblock and/or the reflector plates, then plot zones for the inner/outer target, the reflector plates, and/or the dome must be defined in the DG model, using the labels {\tt trg[i-o]}, {\tt [i-o]rp}, and/or {\tt dome}, respectively. The {\tt wlld\_*.dat} files produced should then be postprocessed by either {\tt b2ymb} (see \ref{sec:b2ymb}), {\tt b2yrp} (\ref{sec:b2yrp}), or {\tt b2ydm} (\ref{sec:b2ydm}).
 
 
@@ -21199,12 +21148,6 @@ Writes out a table extracted from the array on the top of the wall stack to $\la
 or (in the \SOLPSfive environment) {\tt b2pl.exe.dir/}$\langle${\tt filename}$\rangle$. A $0$ $0$ pair for the $iw$ value will
 output the entire range.
 
-\subsubsection{$<$filename,{\bf S}$>$ wthget}\index{b2plot, wthget}\label{sec:wthget}
-Writes the options and the data of the elements of the wall heat (see the wall heat quantities in table \ref{tab:wallquantities}) to $\langle${\tt filename}$\rangle$, a text file: a title line, a line of names and the options below it (mode: 0 steady, 1 held; the temperatures at 0 the end of the load, 1 the end of the cool-down; the time of the load and the start temperature, 0 for the backplate temperature; the time of the cool-down; the band of the IR radiance in $\mu m$; 1 for the ions on their orbits on the tiles, 0 along the field lines; the number of orbits per element), a line {\tt elements} with their number, a line of names and one line per element (its index, EIRENE surface, the type of the surface, class, material, thickness in $m$, backplate temperature in $K$, contact conductance of the back in $W.m^{-2}.K^{-1}$, negative for the coefficient of the cooling, 0 for an insulated back, 1 for inertial cooling, the number of tiles, their tilt in degrees and gap in $m$). Once the loads are known, a line {\tt summary} with the powers in $W$ below it: the radiation emitted by the cells and the additional sources of the DG model, the radiation on the wall, the plasma energy on the wall, the neutrals energy on the wall (net: brought less taken back by the recycled ions), the plasma energy into the grid through the core boundary, the additional radiation of the DG model (param.dg), the total on the computed elements. After a computation, a line {\tt peak} with the hottest surface temperature below it, its element and its position along the tile period.
-
-\subsubsection{$<$filename,{\bf S}$>$ wthset}\index{b2plot, wthset}\label{sec:wthset}
-Reads the options and the data of the elements of the wall heat from $\langle${\tt filename}$\rangle$, as {\bf wthget} writes it (the summary lines are not read; a material {\tt none} leaves the element without material, a wall that is not computed). The material data are read again, and the next wall heat quantity computes the temperatures for the new settings.
-
 \subsubsection{$<$filename,{\bf S}$>$ trgprt}\index{b2plot, trgprt}\label{sec:trgprt}
 Writes out the top of the target stack to $\langle${\tt filename}$\rangle$ (in the \SOLPSfour environment)
 or (in the \SOLPSfive environment) {\tt b2pl.exe.dir/}$\langle${\tt filename}$\rangle$.
@@ -22473,6 +22416,7 @@ DBG & b2plot/fill.F \\
 DBG & b2plot/init\_wall.F \\
 DBG & b2plot/ngread.F \\
 DBG & b2plot/plotcontour.F \\
+DBG & b2plot/rlcomp.F \\
 DBG & equations/b2news\_.F \\
 DBG & equations/b2news\_m.F \\
 DBG & equations/b2npco.F \\
