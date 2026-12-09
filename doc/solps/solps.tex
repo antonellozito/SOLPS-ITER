@@ -21702,49 +21702,6 @@ controlled with the {\bf mvsk} command.
 Creates a movie for timeslice $\langle${\tt istart}$\rangle$ to time slice $\langle${\tt iend}$\rangle$ of variable $\langle${\tt varname}$\rangle$ read
 from file $\langle${\tt filename}$\rangle$.
 
-\subsubsection{$<$varname,{\bf S}$>$ $<$file,{\bf I}$>$ $<$k1,{\bf I}$>$ $<$k2,{\bf I}$>$ mvframe}\index{b2plot, mvframe}\label{sec:mvframe}
-Pushes the mean of the frames $\langle${\tt k1}$\rangle$ to
-$\langle${\tt k2}$\rangle$ (one frame if they are equal) of the variable
-$\langle${\tt varname}$\rangle$ of a movie file: file 1 is
-{\tt b2movies.nc}, file 2 {\tt eirenemovies.nc}
-(Chapter~\ref{cha:b2movies}), file 3 {\tt b2tallies.nc}, found as the other input files of
-\btwoplot (the run directory or its baserun) and opened once per
-session. Every variable with the time as last dimension can be read, with
-all its species columns:
-\begin{itemize}
-\item cell variables go on the matrix stack;
-\item face variables are interpolated to the cell centres with the
-  factors {\tt intcellP} (names ending in {\tt x}) or {\tt intcellR}
-  (names ending in {\tt y}) and go on the matrix stack;
-\item {\tt Eirene} variables, stored on the {\tt Eirene} tally cells, are
-  mapped to the triangles as the {\tt fort.46} data and go on the Eirene
-  stack;
-\item {\tt b2tallies.nc} variables of the volume regions go on the matrix
-  stack, each cell with the value of its region ({\tt cvReg}).
-\end{itemize}
-{\bf mvfrstd}\index{b2plot, mvfrstd}, with the same arguments, pushes the
-standard deviation over the frames instead of the mean.
-{\bf mvfrstep}\index{b2plot, mvfrstep}, with a step $n$ after the last
-frame ({\tt 'name' file k1 k2 n mvfrstep}), pushes the mean of the frames
-$k_1$, $k_1+n$, $k_1+2n$, \ldots\ up to $k_2$, read one by one (no
-running sum); the label adds {\tt every $n$}.
-The label is the {\tt long\_name} with the frames and the {\tt units}.
-The mean is a running sum per variable: when the frames change, only the
-frames that enter or leave the range are read, so rolling and block
-means over many frames are cheap. Wrong files, variables or frames give
-a message and push nothing. For example, the frame 5 and the mean of
-frames 1 to 20 of $T_e$, and frame 5 of the atom density:
-\begin{verbatim}
-phys 'te' 1 5 5 mvframe surf
-phys 'te' 1 1 20 mvframe surf
-phys 'pdena' 2 5 5 mvframe esurf
-\end{verbatim}
-
-\subsubsection{$<$xname,{\bf S}$>$ $<$yname,{\bf S}$>$ $<$file,{\bf I}$>$ $<$k1,{\bf I}$>$ $<$k2,{\bf I}$>$ mvframev}\index{b2plot, mvframev}\label{sec:mvframev}
-As {\bf mvframe} for both components of a vector ({\tt fnax} and
-{\tt fnay}, {\tt vxdena} and {\tt vydena}, \ldots), pushed with the
-$y$ component on top; both are pushed or none.
-
 \subsubsection{$<$sonnetfile$>$ sonn}\index{b2plot, sonn}\label{sec:sonn}
 Reads in a new {\tt Sonnet} geometry file.
 
