@@ -443,7 +443,7 @@ foreach relfile (`cat "$adf15_manifest"`)
 end
 
 # ---------------------------------------------------------------------------
-# File list of the adf15 data, read by the b2plot spectrometer (nspe, npec):
+# File list of the adf15 data, read by the b2plot spectrometer (nspe):
 # the filelist.adas.adf15 of the ADAS repository, with the data root of this
 # script and the '93 B files fetched above instead of the '95 ones
 # ---------------------------------------------------------------------------
