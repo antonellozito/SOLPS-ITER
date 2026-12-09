@@ -19152,48 +19152,12 @@ at the edge of the computational domain.
     wallarea \index{b2plot, wallarea}  & Wall area $(m^2)$ \\
     walldep \index{b2plot, walldep}  & Net deposited energy flux on the {\tt B2.5} wall elements: {\bf wallhflx} + {\bf wallrad} + {\bf ewldt} $-$ {\bf ewldrp} (see below) $(W.m^{-2})$ \\
     walldist \index{b2plot, walldist}  & Distance along wall $(m)$ \\
-    wallfch  \index{b2plot, wallfch}  & Wall current density {\em fch}, positive out of the plasma, per face area $(A.m^{-2})$ \\
-    wallfhe  \index{b2plot, wallfhe}  & Wall electron energy flux {\em fhe}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    wallfhi  \index{b2plot, wallfhi}  & Wall ion energy flux {\em fhi}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    wallfhj  \index{b2plot, wallfhj}  & Wall electrostatic energy flux {\em fhj}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    wallfhm  \index{b2plot, wallfhm}  & Wall parallel kinetic energy flux {\em fhm} of each species, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    wallfhn  \index{b2plot, wallfhn}  & Wall fluid neutral energy flux {\em fhn}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    wallfhp  \index{b2plot, wallfhp}  & Wall potential energy flux {\em fhp} of each species, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    wallfkt  \index{b2plot, wallfkt}  & Wall $\exb$ turbulent energy flux {\em fkt}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    wallflux \index{b2plot, wallflux}  & Wall particle flux {\em fna} of each species, positive out of the plasma, per face area $(m^{-2}.s^{-1})$ \\
-    wallfmo  \index{b2plot, wallfmo}  & Wall flux of parallel momentum {\em fmo} of each species, positive out of the plasma, per face area $(N.m^{-2})$ \\
-    wallfne  \index{b2plot, wallfne}  & Wall electron flux {\em fne}, positive out of the plasma, per face area $(m^{-2}.s^{-1})$ \\
-    wallfnt  \index{b2plot, wallfnt}  & Wall pressure work energy flux, as {\em fntx}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    wallhflx \index{b2plot, wallhflx}  & Wall total energy flux {\em fht} without the electrostatic part {\em fhj}, positive out of the plasma, per face area (as {\em ft3d} of b2time.nc over the target area) $(W.m^{-2})$ \\
+    wallflux \index{b2plot, wallflux}  & Wall particle flux $(s^{-1})$ \\
+    wallhflx \index{b2plot, wallhflx}  & Wall heat flux $(W.m^{-2})$ \\
     wallngth \index{b2plot, wallngth}  & Wall element length $(m)$ \\
     wallrad  \index{b2plot, wallrad}  & Wall radiation load: power of the radiation of the B2.5 cells (line radiation and bremsstrahlung, radiation of the EIRENE atoms, molecules and test ions, recombination radiation as for {\bf wlld}) and of the additional sources of the DG model (param.dg) reaching each wall element, in toroidal geometry with the lines of sight shadowed by the wall elements, per element area $(W.m^{-2})$ \\
     walltemp \index{b2plot, walltemp}  & Wall surface temperature (without the wall model, that of the EIRENE surface, see below) $(K)$ \\
-    wchanml \index{b2plot, wchanml} & Wall anomalous current {\em fchanml}, positive out of the plasma, per face area $(A.m^{-2})$ \\
-    wchdia \index{b2plot, wchdia} & Wall diamagnetic current {\em fchdia}, positive out of the plasma, per face area $(A.m^{-2})$ \\
-    wchinrt \index{b2plot, wchinrt} & Wall current of inertia and gyroviscosity {\em fchinert}, positive out of the plasma, per face area $(A.m^{-2})$ \\
-    wchn \index{b2plot, wchn} & Wall current of the neutrals {\em fchin}, positive out of the plasma, per face area $(A.m^{-2})$ \\
-    wchp \index{b2plot, wchp} & Wall parallel current {\em fch\_p}, its poloidal part (as {\bf fchp}), positive out of the plasma, per face area $(A.m^{-2})$ \\
-    wchvisq \index{b2plot, wchvisq} & Wall current of the heat flux viscosity {\em fchvisq}, positive out of the plasma, per face area $(A.m^{-2})$ \\
-    wchvskt \index{b2plot, wchvskt} & Wall current of the Reynolds stress of the kt model {\em fchviskt}, positive out of the plasma, per face area $(A.m^{-2})$ \\
-    wchvspa \index{b2plot, wchvspa} & Wall current of the parallel viscosity {\em fchvispar}, positive out of the plasma, per face area $(A.m^{-2})$ \\
-    wchvspe \index{b2plot, wchvspe} & Wall current of the perpendicular viscosity {\em fchvisper}, positive out of the plasma, per face area $(A.m^{-2})$ \\
     west \index{b2plot, west}      & Wall elements corresponding to the West boundary \\
-    whecond \index{b2plot, whecond} & Wall conductive electron heat flux {\em fhe\_cond}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    wheconv \index{b2plot, wheconv} & Wall convective electron heat flux {\em fhe\_conv}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    whedia \index{b2plot, whedia} & Wall diamagnetic electron heat flux {\em fhe\_dia}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    whestr \index{b2plot, whestr} & Wall anomalous convective electron heat flux {\em fhe\_strange}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    whethj \index{b2plot, whethj} & Wall thermoelectric electron heat flux {\em fhe\_thermj}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    whianml \index{b2plot, whianml} & Wall ion heat flux of the anomalous current {\em fhi\_anml}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    whicond \index{b2plot, whicond} & Wall conductive ion heat flux {\em fhi\_cond}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    whiconv \index{b2plot, whiconv} & Wall convective ion heat flux {\em fhi\_conv}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    whidia \index{b2plot, whidia} & Wall diamagnetic ion heat flux {\em fhi\_dia}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    whiinrt \index{b2plot, whiinrt} & Wall ion heat flux of the inertia current {\em fhi\_inert}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    whistr \index{b2plot, whistr} & Wall anomalous convective ion heat flux {\em fhi\_strange}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    whivisq \index{b2plot, whivisq} & Wall ion heat flux of the q viscosity current {\em fhi\_visq}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    whivskt \index{b2plot, whivskt} & Wall ion heat flux of the kt-model current {\em fhi\_viskt}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    whivspa \index{b2plot, whivspa} & Wall ion heat flux of the parallel viscosity current {\em fhi\_vispar}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    whivspe \index{b2plot, whivspe} & Wall ion heat flux of the perpendicular viscosity current {\em fhi\_visper}, positive out of the plasma, per face area $(W.m^{-2})$ \\
-    whivzh \index{b2plot, whivzh} & Wall Zhdanov viscous ion heat flux {\em fhi\_vzh}, positive out of the plasma, per face area $(W.m^{-2})$ \\
     wldna \index{b2plot, wldna}     & Incident flux of each EIRENE atom species on the EIRENE wall (see below) $(m^{-2}.s^{-1})$ \\
     wldnm \index{b2plot, wldnm}     & Incident flux of each EIRENE molecule species on the EIRENE wall (see below) $(m^{-2}.s^{-1})$ \\
     wldpa \index{b2plot, wldpa}     & Atoms of each species released by backscattered and thermally re-emitted ions on the EIRENE wall, one value per EIRENE surface before version 20261126 of {\tt fort.44} (see below) $(m^{-2}.s^{-1})$ \\
@@ -19204,16 +19168,6 @@ at the edge of the computational domain.
     wldsptm \index{b2plot, wldsptm} & Sputtered molecules of each species on the EIRENE wall (see below) $(m^{-2}.s^{-1})$ \\
     wstrat \index{b2plot, wstrat}   & With the number of a stratum before it ({\tt 12 wstrat wldna}): the next EIRENE wall quantity of that stratum only ({\bf wldna}, {\bf wldnm}, {\bf wldra}, {\bf wldrm}, {\bf ewlda}, {\bf ewldm}, {\bf ewldt}, {\bf ewldk}, {\bf ewldp}, {\bf ewldrp}, {\bf wldpa}, {\bf wldpm}, {\bf wldspta}, {\bf wldsptm}, and with version 20261126 of {\tt fort.44} or later {\bf ewldea}, {\bf ewldem}, {\bf wlpump}); with version 20261126 of {\tt fort.44} or later the values of the stratum, before on the faces of the B2.5 wall elements that EIRENE resolves the resolved value times the share of the stratum in the total of its surface (of its incident particles for an energy flux without energies by stratum), so that the strata add up to the quantity \\
     wlpump \index{b2plot, wlpump}   & Pumped flux of each EIRENE atom, molecule and test ion species on the EIRENE wall (see below) $(m^{-2}.s^{-1})$ \\
-    wmocvsa \index{b2plot, wmocvsa} & Wall viscous momentum flux {\em fmo\_cvsa} of each species, positive out of the plasma, per face area $(N.m^{-2})$ \\
-    wmoflua \index{b2plot, wmoflua} & Wall convected momentum flux {\em fmo\_flua} of each species, positive out of the plasma, per face area $(N.m^{-2})$ \\
-    wmohybr \index{b2plot, wmohybr} & Wall hybrid correction of the momentum flux {\em fmo\_hybr} of each species, positive out of the plasma, per face area $(N.m^{-2})$ \\
-    wnach \index{b2plot, wnach} & Wall particle flux carried by the currents {\em fna\_ch} of each species, positive out of the plasma, per face area $(m^{-2}.s^{-1})$ \\
-    wnadia \index{b2plot, wnadia} & Wall grad-B drift particle flux {\em fna\_dia} of each species, positive out of the plasma, per face area $(m^{-2}.s^{-1})$ \\
-    wnaecrb \index{b2plot, wnaecrb} & Wall $\exb$ drift particle flux {\em fna\_ecrb} of each species, positive out of the plasma, per face area $(m^{-2}.s^{-1})$ \\
-    wnananm \index{b2plot, wnananm} & Wall density diffusion particle flux {\em fna\_nanom} of each species, positive out of the plasma, per face area $(m^{-2}.s^{-1})$ \\
-    wnapanm \index{b2plot, wnapanm} & Wall pressure diffusion particle flux {\em fna\_panom} of each species, positive out of the plasma, per face area $(m^{-2}.s^{-1})$ \\
-    wnapll \index{b2plot, wnapll} & Wall parallel particle flux {\em fna\_pll} of each species, positive out of the plasma, per face area $(m^{-2}.s^{-1})$ \\
-    wnapnch \index{b2plot, wnapnch} & Wall pinch particle flux {\em fna\_pinch} of each species, positive out of the plasma, per face area $(m^{-2}.s^{-1})$ \\
     wrad3d \index{b2plot, wrad3d}  & Wall load of the radiation density on top of the matrix stack ($W.m^{-3}$, taken from the stack), each of its columns apart: its power reaching each {\tt B2.5} wall element as for {\bf wallrad} (toroidal geometry, lines of sight shadowed by the wall elements), per element area; {\tt b2ra 0 -1 sumz vol m/ wrad3d} is the line radiation part of {\bf wallrad} $(W.m^{-2})$ \\
     wradel \index{b2plot, wradel}  & Wall radiation load {\bf wallrad} split by the emitting element: the hydrogen isotopes (H, D, T, DT) and each other element of the species, the EIRENE species of no element, the additional sources of the DG model (param.dg); the columns add up to {\bf wallrad} $(W.m^{-2})$ \\
     wradreg \index{b2plot, wradreg} & Wall radiation load {\bf wallrad} split by the region of the emitting cells: each volume region of the grid, the private flux region (its cells taken out of their volume regions), the additional sources of the DG model (param.dg); the columns add up to {\bf wallrad} $(W.m^{-2})$ \\
