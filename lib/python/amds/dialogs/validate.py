@@ -9,6 +9,7 @@ from ...divgeo.dialogs import vacreate as vc
 from ...divgeo.dialogs.base import FormDialog
 from ..app import menus
 from ..core import api
+from ...divgeo.dialogs.base import open_once
 from .boxes import find_dialog
 from .lists import scrolled_list
 
@@ -40,7 +41,6 @@ class ValidateDialog(FormDialog):
             names = frame.xm_names + ["menu"]
             classes = frame.xm_classes + ["XmRowColumn"]
             m = menus.Menus(w, bar, names, classes)
-            bar.amds_menus = m
             e = m.add(None, "C", name)
             menus.create_particle_menu(w, m, e, None, cascading, activate, 1)
             self.menus.append(m)
@@ -207,10 +207,7 @@ class ValidateDialog(FormDialog):
 
 def open_validate_dlg(w):
     """OpenValidateDlg."""
-    dlg = find_dialog(w, DLG_VALIDATE)
-    if dlg is None:
-        dlg = ValidateDialog(w)
-    else:
-        dlg.popup()
+    dlg = open_once(w, DLG_VALIDATE, lambda: ValidateDialog(w),
+                    find=find_dialog)
     dlg.update_dlg()
     return dlg

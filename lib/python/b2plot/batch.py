@@ -13,6 +13,7 @@ from its toolbar), with ps the pages go to b2plot.ps in the run
 directory; -o writes one more file. A post-processor writes PROGRAM.pdf.
 """
 
+import contextlib
 import os
 import queue
 import sys
@@ -45,6 +46,21 @@ def write_output(figures, path, dpi):
         fig.savefig(name, dpi=dpi)
         names.append(name)
     return names
+
+
+def _record(args):
+    """The file of --record (raw message stream), else a null context."""
+    return (open(args.record, "wb") if args.record
+            else contextlib.nullcontext())
+
+
+def _status(prog, status, bye):
+    """Exit status of the run: 1 when it ended without BYE."""
+    if not bye:
+        print(f"b2plot: {prog}.exe ended without BYE (exit status "
+              f"{status})", file=sys.stderr)
+        return 1
+    return 0 if status == 0 else 1
 
 
 def run_commands(cmd, rundir, lines, record=None, console=sys.stdout,
@@ -126,7 +142,7 @@ def write_files(frames, args):
     dev = options.devices()
     if dev["cgm"]:
         print("b2plot: B2PLOT_DEV cgm: NCAR metafiles (gmeta) need the "
-              "NCAR Graphics build (USE_NCAR), none written",
+              "NCAR b2pl.exe (USE_NCAR), none written",
               file=sys.stderr)
     if frames and dev["ps"] and not args.replay:
         write_frames(frames, os.path.join(args.rundir, "b2plot.ps"),
@@ -154,53 +170,34 @@ def replay(path):
     return sc
 
 
+def _run(args, lines, commands=True):
+    """Run the program of the options on the command lines: its pages,
+    exit status and whether it said BYE."""
+    with _record(args) as record:
+        sc, status, bye = run_commands(backend.command(args), args.rundir,
+                                       lines, record, commands=commands)
+    return sc.pages(), status, bye
+
+
 def main(args):
     """Commands from stdin, for the parsed options (options.py)."""
     if args.replay:
-        sc, status, bye = replay(args.replay), 0, True
+        frames, status, bye = replay(args.replay).pages(), 0, True
     else:
-        lines = sys.stdin.read().splitlines()
-        cmd = backend.command(args)
-        record = open(args.record, "wb") if args.record else None
-        try:
-            sc, status, bye = run_commands(cmd, args.rundir, lines, record)
-        finally:
-            if record is not None:
-                record.close()
-    frames = list(sc.frames)
-    if not sc.current.is_empty():
-        frames.append(sc.current)
+        frames, status, bye = _run(args, sys.stdin.read().splitlines())
     deliver(frames, args)
-    if not bye:
-        print(f"b2plot: b2pl.exe ended without BYE (exit status "
-              f"{status})", file=sys.stderr)
-        return 1
-    return 0 if status == 0 else 1
+    return _status("b2pl", status, bye)
 
 
 def run_program(args):
     """A B2 post-processor: its pages go to PROGRAM.pdf in the run
     directory, or to -o; no windows."""
     prog = options.program(args)
-    cmd = backend.command(args)
-    record = open(args.record, "wb") if args.record else None
-    try:
-        sc, status, bye = run_commands(cmd, args.rundir, [], record,
-                                       commands=False)
-    finally:
-        if record is not None:
-            record.close()
-    frames = list(sc.frames)
-    if not sc.current.is_empty():
-        frames.append(sc.current)
+    frames, status, bye = _run(args, [], commands=False)
     if frames:
         write_frames(frames, args.output or os.path.join(
             args.rundir, prog + ".pdf"), args.dpi)
-    if not bye:
-        print(f"b2plot: {prog}.exe ended without BYE (exit "
-              f"status {status})", file=sys.stderr)
-        return 1
-    return 0 if status == 0 else 1
+    return _status(prog, status, bye)
 
 
 def run_carre(args):
@@ -212,28 +209,24 @@ def run_carre(args):
     if os.path.exists(path):
         os.remove(path)
     sc = scene.Scene()
-    record = open(args.record, "wb") if args.record else None
-    be = backend.Backend(backend.command(args), args.rundir, record,
-                         terminal=True)
     status = None
-    try:
-        be.start()
-        for event in be.iter_events():
-            if event[0] == "message":
-                sc.feed(event[1], event[2])
-            elif event[0] == "error":
-                print(f"carre2: protocol error: {event[1]}")
-            elif event[0] == "exit":
-                status = event[1]
-    except KeyboardInterrupt:
-        status = be.proc.wait() if be.proc is not None else 1
-    finally:
-        be.stop()
-        if record is not None:
-            record.close()
-    frames = list(sc.frames)
-    if not sc.current.is_empty():
-        frames.append(sc.current)
+    with _record(args) as record:
+        be = backend.Backend(backend.command(args), args.rundir, record,
+                             terminal=True)
+        try:
+            be.start()
+            for event in be.iter_events():
+                if event[0] == "message":
+                    sc.feed(event[1], event[2])
+                elif event[0] == "error":
+                    print(f"carre2: protocol error: {event[1]}")
+                elif event[0] == "exit":
+                    status = event[1]
+        except KeyboardInterrupt:
+            status = be.proc.wait() if be.proc is not None else 1
+        finally:
+            be.stop()
+    frames = sc.pages()
     if frames:
         write_frames(frames, path, args.dpi, sys.stdout, "carre2")
     return status if status is not None and status >= 0 else 1
@@ -295,13 +288,27 @@ def interactive(args):
     followed by a numbered sync; with B2PLOT_DEV x11 the pages open in
     windows as b2plot draws them and stay open after quit until closed;
     with ps they go to b2plot.ps at the end."""
-    record = open(args.record, "wb") if args.record else None
     sc = scene.Scene()
-    be = backend.Backend(backend.command(args), args.rundir, record)
-    be.start()
+    with _record(args) as record:
+        be = backend.Backend(backend.command(args), args.rundir, record)
+        be.start()
+        win = _Windows() if options.windows(args) else None
+        try:
+            status, bye = _session(be, sc, win)
+        finally:
+            be.stop()
+    if win is not None:
+        win.update(sc)
+    write_files(sc.pages(), args)
+    if win is not None:
+        win.wait()
+    return _status("b2pl", status, bye)
+
+
+def _session(be, sc, win):
+    """The terminal loop of interactive: exit status and BYE."""
     lines = queue.Queue()
     threading.Thread(target=_terminal, args=(lines,), daemon=True).start()
-    win = _Windows() if options.windows(args) else None
     pending = {"eof", "console_eof", "exit"}
     status, bye, nsync, reading, dirty = None, False, 0, True, False
     try:
@@ -348,20 +355,4 @@ def interactive(args):
                 win.pause()
     except KeyboardInterrupt:
         print("", file=sys.stderr)
-    finally:
-        be.stop()
-        if record is not None:
-            record.close()
-    frames = list(sc.frames)
-    if not sc.current.is_empty():
-        frames.append(sc.current)
-    if win is not None:
-        win.update(sc)
-    write_files(frames, args)
-    if win is not None:
-        win.wait()
-    if not bye:
-        print(f"b2plot: b2pl.exe ended without BYE (exit status "
-              f"{status})", file=sys.stderr)
-        return 1
-    return 0 if status == 0 else 1
+    return status, bye

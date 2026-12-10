@@ -35,18 +35,15 @@ PROTOTYPES = {
     "PyCreateGroup": (P, []),
     "PyFreeGroup": (P, [P]),
     "PyDocReaction": (P, [P, I]),
-    "PyDocEnabled": (P, [P, I]),
     "PyReactionActive": (I, [P, P]),
     "PyIsStartupParticle": (I, [P, P]),
     "PyUndo": (None, [P]),
     "PyRedo": (None, [P]),
-    "PyCancel": (None, [P]),
     "PyVarDefName": (S, [P]),
     "PyVarDefDescr": (S, [P]),
     "SetPyProcs": (None, [NOTIFYPROC, VIEWPROC, VIEWPROC, EXITPROC]),
     "PyCreateXApp": (P, [PI, PS]),
     "PyCreateView": (P, [P, P, P, I, I, I, I, I]),
-    "PyFreeView": (None, [P]),
     "PyCloseView": (None, [P, I]),
     # py_cmds.c
     "PyGetSelectedReactions": (P, [P, PI, I]),
@@ -54,8 +51,7 @@ PROTOTYPES = {
     "PyParticleEntrySensitive": (I, [P, P, I, I, I]),
     "PyForbidEntrySensitive": (I, [P, P, I]),
     "PyTypeEntrySensitive": (I, [P, P]),
-    "PyCbRestrictInput": (None, [P, P, I]),
-    "PyCbRestrictOutput": (None, [P, P, I]),
+    "PyCbRestrict": (None, [P, P, I, I]),
     "PyCbForbidParticle": (None, [P, P, I]),
     "PyCbRestrictType": (None, [P, P]),
     "PyCbEditRedoAll": (None, [P]),
@@ -96,7 +92,6 @@ PROTOTYPES = {
     "ChangeVarDef": (I, [P, P, I, I]),
     "SetVarDefStr": (I, [P, P, S, S]),
     "DelVarDef": (P, [P, P]),
-    "GetVar2": (S, [P, S, S]),
     "CreateDatabase": (P, [S]),
     "CreateDoc": (P, [P]),
     "FreeDoc": (P, [P]),
@@ -129,5 +124,5 @@ VDF_REACTIONS, VDF_PARTICLES, VDF_NOEXPORT = 0x0001, 0x0002, 0x0004
 VDFM_APPLY = VDF_REACTIONS | VDF_PARTICLES
 
 # Notifications (amview.h)
-N_ALT, N_NOW, N_SEL, N_SETVAR = 0x0001, 0x0002, 0x0004, 0x0008
+N_ALT, N_NOW, N_SEL = 0x0001, 0x0002, 0x0004
 N_VARDEFS, N_DEL, N_ENABLE = 0x0010, 0x0020, 0x0040

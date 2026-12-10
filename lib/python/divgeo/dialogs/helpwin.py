@@ -48,14 +48,9 @@ class HelpWindow(QtWidgets.QMainWindow):
         self.resize(500, 400)
         self.managed = False
 
-    def _trace(self, kind):
-        pass
-
     def popup(self):
         if not self.managed:
             self.managed = True
-            self._trace("manage")
-        self._trace("popup")
         self.show()
         self.raise_()
 

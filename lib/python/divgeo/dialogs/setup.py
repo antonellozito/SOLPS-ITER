@@ -8,47 +8,26 @@ import ctypes
 
 from PySide6 import QtWidgets
 
-from ..core import api, lib as corelib
+from ..core import api, lib as corelib, resources
 from . import boxes, files
 from . import vacreate as vc
-from .base import (MessageDialog, TemplateDialog, XmDialog,
-                   create_ok_cancel_dialog, find_dialog)
+from .base import (DialogData, MessageDialog, TemplateDialog, XmDialog,
+                   find_dialog, open_once)
 from .variables import group_list
 
 DG_FNAME_LEN = 256
 
 
-def _str(w, ptr):
-    return w.lib.string_at(ptr)
-
-
-def _strex(dlg, name, cls, fmt, *args):
-    names, classes = dlg.path()
-    return files.resource_string_ex(dlg.window_.application.db, names,
-                                    classes, name, cls, fmt, *args)
-
-
 def _title(dlg, name, descr):
     """The title of a definition dialog: dialogTitleEx with the name and
     the description."""
-    dlg.setWindowTitle(_strex(dlg, "dialogTitleEx", "DialogTitle",
-                              "$(NAME)%s$(DESCR)%s", name, descr))
+    dlg.setWindowTitle(files.widget_string_ex(
+        dlg, "dialogTitleEx", "DialogTitle", "$(NAME)%s$(DESCR)%s", name,
+        descr))
 
 
 def _changes_vardefs(w):
-    from ..app.window import CHF_VARDEFS
-    return w.changes & CHF_VARDEFS
-
-
-def _one_word(s):
-    """sscanf(s, "%s%s", name, name) == 1: the word, else None."""
-    words = s.split()
-    return words[0] if len(words) == 1 else None
-
-
-def _scan_int(s):
-    from .settings import scan_int
-    return scan_int(s)
+    return w.changes & api.CHF_VARDEFS
 
 
 def _find_by_child(window, name, child):
@@ -161,7 +140,8 @@ class VarSetDefListDlg:
         if not vsd:
             return
         if w.dll.IsLocked(vsd):
-            boxes.error_box(self.dlg, _str(w, w.dll.WhyLocked(w.view, vsd)))
+            boxes.error_box(self.dlg, w.lib.string_at(
+                w.dll.WhyLocked(w.view, vsd)))
             return
         open_var_set_def_edit_dlg(w, vsd)
 
@@ -172,7 +152,8 @@ class VarSetDefListDlg:
         if not vsd:
             return
         if w.dll.IsLocked(vsd):
-            boxes.error_box(self.dlg, _str(w, w.dll.WhyLocked(w.view, vsd)))
+            boxes.error_box(self.dlg, w.lib.string_at(
+                w.dll.WhyLocked(w.view, vsd)))
             return
         w.dll.DelVarSetDef(w.app, vsd)
         w.dll.UndoMark(w.app)
@@ -183,28 +164,20 @@ class VarSetDefListDlg:
         w = self.w
         if kind == api.N_ALT and not _changes_vardefs(w):
             return
-        self.list.set_items([_str(w, w.lib.get(v, "VarSetDef.name"))
+        self.list.set_items([w.lib.string_at(w.lib.get(v, "VarSetDef.name"))
                              for v in _var_set_defs(w)])
         self.list.select_pos(1, True)
 
 
 def open_var_set_def_list_dlg(window):
     """OpenVarSetDefListDlg."""
-    dlg = find_dialog(window, "dlgVarSetDefList")
-    if dlg is not None:
-        dlg.popup()
-    else:
-        dlg = VarSetDefListDlg(window).dlg
-    return dlg
+    return open_once(window, "dlgVarSetDefList",
+                     lambda: VarSetDefListDlg(window).dlg)
 
 
-class VarSetDefCreateDlg:
+class VarSetDefCreateDlg(DialogData):
     def __init__(self, window):
-        w = window
-        self.w = w
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgVarSetDefCreate")
-        dlg.callbacks["ok"].append(self.ok)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
+        w, dlg = self.dialog(window, "dlgVarSetDefCreate", self.ok)
         form = vc.Form(dlg, "form")
         dlg.xm_place(form)
         self.r = {}
@@ -219,12 +192,12 @@ class VarSetDefCreateDlg:
     def ok(self):
         """CbVarSetDefCreateOk."""
         w = self.w
-        name = _one_word(vc.text_of(self.r["name"]))
+        name = vc.one_word(vc.text_of(self.r["name"]))
         if name is None:
             boxes.error_box(self.dlg, w.str_(api.ERR_BADNAME))
             return
         for vsd in _var_set_defs(w):
-            if _str(w, w.lib.get(vsd, "VarSetDef.name")) == name:
+            if w.lib.string_at(w.lib.get(vsd, "VarSetDef.name")) == name:
                 boxes.error_box(self.dlg, w.str_(api.ERR_DUPNAME))
                 return
         w.dll.AddVarSetDef(w.app, corelib.cstr(name), b"CLASSIFIED", 0, 1)
@@ -235,24 +208,15 @@ class VarSetDefCreateDlg:
 
 def open_var_set_def_create_dlg(window):
     """OpenVarSetDefCreateDlg."""
-    dlg = find_dialog(window, "dlgVarSetDefCreate")
-    if dlg is not None:
-        dlg.popup()
-    else:
-        dlg = VarSetDefCreateDlg(window).dlg
-    return dlg
+    return open_once(window, "dlgVarSetDefCreate",
+                     lambda: VarSetDefCreateDlg(window).dlg)
 
 
-class VarSetDefEditDlg:
+class VarSetDefEditDlg(DialogData):
     def __init__(self, window, vsd):
-        w = window
-        self.w = w
+        w, dlg = self.dialog(window, "dlgVarSetDefEdit", self.ok)
         self.vsd = vsd
-        name = _str(w, w.lib.get(vsd, "VarSetDef.name"))
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgVarSetDefEdit")
-        dlg.data = self
-        dlg.callbacks["ok"].append(self.ok)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
+        name = w.lib.string_at(w.lib.get(vsd, "VarSetDef.name"))
         form = vc.Form(dlg, "dlgVarSetDefEdit_" + name)
         dlg.xm_place(form)
         form2 = vc.Form(form, "form2")
@@ -281,16 +245,16 @@ class VarSetDefEditDlg:
         """ResetVarSetDefEditDlg."""
         w = self.w
         g = w.lib.get
-        name = _str(w, g(self.vsd, "VarSetDef.name"))
-        descr = _str(w, g(self.vsd, "VarSetDef.descr"))
+        name = w.lib.string_at(g(self.vsd, "VarSetDef.name"))
+        descr = w.lib.string_at(g(self.vsd, "VarSetDef.descr"))
         _title(self.dlg, name, descr)
         vc.set_text(self.r["descr"], descr or "")
         vc.set_text(self.r["min"], "%d" % g(self.vsd, "VarSetDef.minVarSets"))
         vc.set_text(self.r["max"], "%d" % g(self.vsd, "VarSetDef.maxVarSets"))
 
     def dw_edit(self, widget, kind, obj, user=None):
-        """DwVarSetDefEdit: the grid of the variable definitions (a new
-        one after each change; the old one stays, as in Motif)."""
+        """DwVarSetDefEdit: the grid of the variable definitions, made
+        again after each change in place of the old one."""
         w = self.w
         if self.vsd is None:
             return
@@ -310,7 +274,11 @@ class VarSetDefEditDlg:
         cols = max([p[1] + 1 for p in pos] + [0]) + 1
         cols = max(cols, 3)
         rows = max(rows, 3)
-        grid = vc.Form(self.frame, "varDefs")
+        old = getattr(self, "grid", None)
+        if old is not None:
+            old.hide()
+            old.deleteLater()
+        grid = self.grid = vc.Form(self.frame, "varDefs")
         self.frame.xm_place(grid)
         for i in range(rows):
             for j in range(cols):
@@ -319,7 +287,7 @@ class VarSetDefEditDlg:
                 bn = vc.PushButton(grid, "varDef")
                 grid.xm_place(bn, j + 1, i + 1)
                 if vd is not None:
-                    bn.set_label(_str(w, w.lib.get(vd, "VarDef.name")))
+                    bn.set_label(w.lib.string_at(w.lib.get(vd, "VarDef.name")))
                 bn.clicked.connect(lambda checked=False, v=vd, r=i, c=j:
                                    self.edit_var_def(v, r, c))
 
@@ -333,11 +301,11 @@ class VarSetDefEditDlg:
     def ok(self):
         """CbVarSetDefEditOk."""
         w = self.w
-        vs_min = _scan_int(vc.text_of(self.r["min"]))
+        vs_min = resources.leading(vc.text_of(self.r["min"]))[0]
         if vs_min is None:
             boxes.error_box(self.dlg, w.str_(api.ERR_INVNUMBERS))
             return
-        vs_max = _scan_int(vc.text_of(self.r["max"]))
+        vs_max = resources.leading(vc.text_of(self.r["max"]))[0]
         if vs_max is None:
             boxes.error_box(self.dlg, w.str_(api.ERR_INVNUMBERS))
             return
@@ -366,7 +334,7 @@ class VarSetDefEditDlg:
 def open_var_set_def_edit_dlg(window, vsd):
     """OpenVarSetDefEditDlg: one dialog per definition."""
     w = window
-    name = _str(w, w.lib.get(vsd, "VarSetDef.name"))
+    name = w.lib.string_at(w.lib.get(vsd, "VarSetDef.name"))
     dlg = _find_by_child(w, "dlgVarSetDefEdit", "dlgVarSetDefEdit_" + name)
     if dlg is not None:
         dlg.data.reset()
@@ -450,9 +418,9 @@ class VarDefEditDlg:
         g = w.lib.get
         r = self.r
         vd = self.vd
-        _title(self.dlg, _str(w, g(vd, "VarDef.name")),
-               _str(w, g(vd, "VarDef.descr")))
-        vc.set_text(r["descr"], _str(w, g(vd, "VarDef.descr")) or "")
+        _title(self.dlg, w.lib.string_at(g(vd, "VarDef.name")),
+               w.lib.string_at(g(vd, "VarDef.descr")))
+        vc.set_text(r["descr"], w.lib.string_at(g(vd, "VarDef.descr")) or "")
         var_type = g(vd, "VarDef.varType")
         vc.set_option_menu_value(r["type"], var_type)
         flags = g(vd, "VarDef.flags")
@@ -462,8 +430,9 @@ class VarDefEditDlg:
         r["origin"].set_history(r[org])
         r["noExport"].set_state(flags & api.VF_NOEXPORT, False)
         r["layerIndex"].set_state(flags & api.VF_LAYERINDEX, False)
-        vc.set_text(r["def"], "" if var_type & api.VTM_HASGROUP else (_str(
-            w, w.dll.GetVar(g(vd, "VarDef.varSetDef"), vd, None)) or ""))
+        vc.set_text(r["def"], "" if var_type & api.VTM_HASGROUP else (
+            w.lib.string_at(w.dll.GetVar(g(vd, "VarDef.varSetDef"), vd,
+                                         None)) or ""))
         self.sensitive()
 
     def dw_edit(self, widget, kind, obj, user=None):
@@ -531,8 +500,8 @@ class VarDefEditDlg:
                     boxes.error_box(dlg, files.resource_string_ex(
                         w.application.db, names, classes, "errIndex2nd",
                         None, "$(NAME)%s$(DESCR)%s",
-                        _str(w, g(vd, "VarDef.name")),
-                        _str(w, g(vd, "VarDef.descr"))))
+                        w.lib.string_at(g(vd, "VarDef.name")),
+                        w.lib.string_at(g(vd, "VarDef.descr"))))
                     return
         descr = vc.text_of(r["descr"])
         err = w.dll.ChangeVarDef(w.app, self.vd, vsd,
@@ -586,15 +555,10 @@ def open_var_def_edit_dlg(window, vd):
     return dlg
 
 
-class HelpEditDlg:
+class HelpEditDlg(DialogData):
     def __init__(self, window, vd):
-        w = window
-        self.w = w
+        w, dlg = self.dialog(window, "dlgHelpEdit", self.accept)
         self.vd = vd
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgHelpEdit")
-        dlg.data = self
-        dlg.callbacks["ok"].append(self.accept)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
         self.text = vc.ScrolledText(dlg, _pointer_name("dlgHelpEdit", vd))
         dlg.xm_place(self.text)
         self.reset()
@@ -605,8 +569,8 @@ class HelpEditDlg:
     def reset(self):
         """ResetHelpEditDlg."""
         w = self.w
-        self.text.setPlainText(_str(w, w.lib.get(self.vd, "VarDef.help"))
-                               or "")
+        self.text.setPlainText(
+            w.lib.string_at(w.lib.get(self.vd, "VarDef.help")) or "")
 
     def dw_edit(self, widget, kind, obj, user=None):
         """DwHelpEdit: the title from the definition."""
@@ -622,8 +586,8 @@ class HelpEditDlg:
             return
         if kind == api.N_ALT and not _changes_vardefs(w):
             return
-        _title(self.dlg, _str(w, w.lib.get(self.vd, "VarDef.name")),
-               _str(w, w.lib.get(self.vd, "VarDef.descr")))
+        _title(self.dlg, w.lib.string_at(w.lib.get(self.vd, "VarDef.name")),
+               w.lib.string_at(w.lib.get(self.vd, "VarDef.descr")))
 
     def accept(self):
         """CbHelpEditDlgAccept."""
@@ -647,16 +611,11 @@ def open_help_edit_dlg(window, vd):
     return dlg
 
 
-class VarDefCreateDlg:
+class VarDefCreateDlg(DialogData):
     def __init__(self, window, vsd):
-        w = window
-        self.w = w
+        w, dlg = self.dialog(window, "dlgVarDefCreate", self.ok)
         self.vsd = vsd
         self.row = self.col = 0
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgVarDefCreate")
-        dlg.data = self
-        dlg.callbacks["ok"].append(self.ok)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
         form = vc.Form(dlg, _pointer_name("dlgVarDefCreate", vsd))
         dlg.xm_place(form)
         self.r = {}
@@ -684,18 +643,19 @@ class VarDefCreateDlg:
             return
         if kind == api.N_ALT and not _changes_vardefs(w):
             return
-        _title(self.dlg, _str(w, w.lib.get(self.vsd, "VarSetDef.name")),
-               _str(w, w.lib.get(self.vsd, "VarSetDef.descr")))
+        _title(self.dlg,
+               w.lib.string_at(w.lib.get(self.vsd, "VarSetDef.name")),
+               w.lib.string_at(w.lib.get(self.vsd, "VarSetDef.descr")))
 
     def ok(self):
         """CbVarDefCreateOk."""
         w = self.w
-        name = _one_word(vc.text_of(self.r["name"]))
+        name = vc.one_word(vc.text_of(self.r["name"]))
         if name is None:
             boxes.error_box(self.dlg, w.str_(api.ERR_BADNAME))
             return
         for vd in group_list(w, w.lib.get(self.vsd, "VarSetDef.varDefs")):
-            if _str(w, w.lib.get(vd, "VarDef.name")) == name:
+            if w.lib.string_at(w.lib.get(vd, "VarDef.name")) == name:
                 boxes.error_box(self.dlg, w.str_(api.ERR_DUPNAME))
                 return
         vd = w.dll.AddVarDef(w.app, self.vsd, corelib.cstr(name),
@@ -740,8 +700,8 @@ def open_save_config_dlg(window):
     buf = ctypes.create_string_buffer(DG_FNAME_LEN)
     w.dll.PyConfigFileName(w.view, buf)
     dlg.user = buf.value.decode("latin-1")
-    dlg.set_message(_strex(dlg, "messageStringEx", "MessageString",
-                           "$(FILENAME)%s", dlg.user))
+    dlg.set_message(files.widget_string_ex(
+        dlg, "messageStringEx", "MessageString", "$(FILENAME)%s", dlg.user))
     dlg.manage()
     dlg.popup()
     return dlg

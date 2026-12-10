@@ -8,24 +8,9 @@ import ctypes
 from ..core import api, lib as corelib
 from . import boxes
 from . import vacreate as vc
-from .base import MessageDialog, find_dialog
+from .base import MessageDialog, find_dialog, open_once
 
 SZ_NEWPTR = -4
-
-
-def _str(w, ptr):
-    return w.lib.string_at(ptr)
-
-
-def _sensitive(widget, state):
-    """SetSensitiveEx."""
-    if widget.isEnabled() != bool(state):
-        widget.setEnabled(bool(state))
-
-
-def _one_word(s):
-    words = s.split()
-    return words[0] if len(words) == 1 else None
 
 
 class TopologyDlg:
@@ -118,7 +103,7 @@ class TopologyDlg:
             "#:nameForm",
             "l#:topoNameLabel", 1, 6,
             "x#?T:topoName", 2, 6, "tnName",
-            lambda wg, d: _sensitive(self.r["tnSetBtn"], True), None,
+            lambda wg, d: vc.sensitive(self.r["tnSetBtn"], True), None,
             "b#?A:topoNameBtn", 3, 6, "tnSetBtn",
             lambda wg, d: self.name_btn(), None,
             "-#:",
@@ -171,8 +156,8 @@ class TopologyDlg:
         """TopoDlg_NotifyExamine."""
         w = self.w
         r = self.r
-        _sensitive(r["xptLevelBtn"], False)
-        _sensitive(r["xSegRevertBtn"], False)
+        vc.sensitive(r["xptLevelBtn"], False)
+        vc.sensitive(r["xSegRevertBtn"], False)
         if not obj:
             return
         level, zone, flags = ctypes.c_double(), ctypes.c_int(), \
@@ -184,19 +169,19 @@ class TopologyDlg:
         if t == api.T_XPOINTTEST:
             r["swXPoints"].set_state(True, True)
             vc.set_text(r["xptLevel"], "%g" % level.value)
-            _sensitive(r["xptLevelBtn"], True)
+            vc.sensitive(r["xptLevelBtn"], True)
             self.cur = obj
         elif t == api.T_XPOINTSEG:
             if r["swXPoints"].isChecked():
                 r["swSections"].set_state(True, True)
             vc.set_text(r["xSegId"], "%d" % zone.value)
-            vc.set_text(r["xSegName"], _str(w, short.value) or "")
-            vc.set_text(r["xSegDescr"], _str(w, long_.value) or "")
-            _sensitive(r["xSegBtn"], True)
+            vc.set_text(r["xSegName"], w.lib.string_at(short.value) or "")
+            vc.set_text(r["xSegDescr"], w.lib.string_at(long_.value) or "")
+            vc.sensitive(r["xSegBtn"], True)
             r["xSegUsed"].set_state(flags.value & api.GPSF_USED, False)
             r["xSegTargetCW"].set_state(flags.value & api.GPSF_TARGET_CW,
                                         False)
-            _sensitive(r["xSegRevertBtn"], True)
+            vc.sensitive(r["xSegRevertBtn"], True)
             self.cur = obj
 
     def xpt_level(self):
@@ -207,7 +192,7 @@ class TopologyDlg:
         w.pump()
         if self._error(err):
             return
-        _sensitive(self.r["xptLevelBtn"], False)
+        vc.sensitive(self.r["xptLevelBtn"], False)
         self._msg("msgXptLevelAdjusted")
 
     def xseg(self):
@@ -222,7 +207,7 @@ class TopologyDlg:
         w.pump()
         if self._error(err):
             return
-        _sensitive(r["xSegBtn"], False)
+        vc.sensitive(r["xSegBtn"], False)
         self._msg("msgXSegChanged")
 
     def xseg_revert(self):
@@ -264,7 +249,7 @@ class TopologyDlg:
         w = self.w
         w.dll.SetActiveView(w.view)
         w.pump()
-        name = _one_word(vc.text_of(self.r["tnName"]))
+        name = vc.one_word(vc.text_of(self.r["tnName"]))
         if name is None:
             boxes.error_box(self.dlg, vc.resource_string(self.dlg,
                                                          "errBadTopoName"))
@@ -303,8 +288,8 @@ class TopologyDlg:
                                pos - 1)
             self.cur = sz
             self.init_sz(sz)
-        _sensitive(r["szSetBtn"], pos >= 0)
-        _sensitive(r["szDeleteBtn"], pos > 0)
+        vc.sensitive(r["szSetBtn"], pos >= 0)
+        vc.sensitive(r["szDeleteBtn"], pos > 0)
 
     def init_sz(self, sz):
         """InitSZFromZone (the toggle Has O point from bit 1 of the
@@ -323,8 +308,8 @@ class TopologyDlg:
                              ctypes.byref(gps2), ctypes.byref(orient),
                              ctypes.byref(flags))
         vc.set_text(r["szId"], "%d" % zone.value)
-        vc.set_text(r["szName"], _str(w, short.value) or "")
-        vc.set_text(r["szDescr"], _str(w, long_.value) or "")
+        vc.set_text(r["szName"], w.lib.string_at(short.value) or "")
+        vc.set_text(r["szDescr"], w.lib.string_at(long_.value) or "")
         vc.set_text(r["szGps1"], "%d" % gps1.value)
         vc.set_text(r["szGps2"], "" if gps2.value < 0 else
                     "%d" % gps2.value)
@@ -333,14 +318,13 @@ class TopologyDlg:
 
     def dw_topo(self, widget=None, kind=api.N_NOW, obj=None, user=None):
         """DwTopoDlg."""
-        from ..app.window import CHF_TOPOLOGY
         w = self.w
         if kind != api.N_NOW and not self.dlg.isVisible():
             return
-        vc.set_text(self.r["tnName"], _str(w, w.dll.GetTopologyName(w.app))
-                    or "")
-        _sensitive(self.r["tnSetBtn"], False)
-        if kind == api.N_ALT and not w.changes & CHF_TOPOLOGY:
+        vc.set_text(self.r["tnName"],
+                    w.lib.string_at(w.dll.GetTopologyName(w.app)) or "")
+        vc.sensitive(self.r["tnSetBtn"], False)
+        if kind == api.N_ALT and not w.changes & api.CHF_TOPOLOGY:
             return
         self.update_list()
 
@@ -350,12 +334,9 @@ def open_topology_dlg(window):
     w = window
     w.dll.SetActiveView(w.view)
     w.pump()
-    dlg = find_dialog(w, "dlgTopology")
-    if dlg is None:
-        dlg = TopologyDlg(w).dlg
-    else:
-        dlg.data.dw_topo(None, api.N_NOW)
-        dlg.popup()
+    dlg = open_once(w, "dlgTopology",
+                    lambda: TopologyDlg(w).dlg,
+                    lambda dlg: dlg.data.dw_topo(None, api.N_NOW))
     w.dll.SetViewEditTopology(w.view, 1)
     w.pump()
     notify_examine(w, None)

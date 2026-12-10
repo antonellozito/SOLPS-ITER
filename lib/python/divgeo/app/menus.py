@@ -18,10 +18,11 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from ..core import api
 
-# Object types of the user data and enable rules (view.h)
-T_ELEM, T_NODE, T_EQUIL, T_TEMPLATE = 1, 2, 3, 7
-T_SONNET, T_SEPARATOR, T_SOURCE, T_CHORD, T_MESH = 18, 19, 21, 22, 26
-T_GRIDPOINTEX, T_SURFACEEX = 32, 34
+from ..core.api import (T_CHORD, T_ELEM, T_EQUIL, T_GRIDPOINTEX, T_MESH,
+                        T_NODE, T_SEPARATOR, T_SOURCE, T_SURFACEEX,
+                        T_TEMPLATE)
+
+# Object types of the enable rules only (view.h)
 T_EMPTYNODE, T_MARKING, T_DEL_VSURFACE = 10001, 10004, 10005
 
 DW_MASK = api.N_NOW | api.N_ALT | api.N_NEWAPP
@@ -95,13 +96,13 @@ MENUS = (
         S(),
         B("quit", "cb_quit"))),
     C("edit", "editMenu", (
-        B("undo", "cb_undo", dw=("undo", 0)),
-        B("redo", "cb_redo", dw=("undo", 1)),
-        B("redoAll", "cb_redo_all", dw=("undo", 1)),
+        B("undo", "PyCbUndo", dw=("undo", 0)),
+        B("redo", "PyCbRedo", dw=("undo", 1)),
+        B("redoAll", "PyCbRedoAll", dw=("undo", 1)),
         S(),
-        B("selAll", "cb_mark_all"),
-        B("selAllCh", "cb_mark_all_chords"),
-        B("unSelAll", "cb_unmark_all"),
+        B("selAll", "PyCbMarkAll"),
+        B("selAllCh", "PyCbMarkAllChords"),
+        B("unSelAll", "PyCbUnmarkAll"),
         S(),
         C("create", "createMenu", (
             B("node", "cb_cm_create_at", user=T_NODE),
@@ -129,7 +130,7 @@ MENUS = (
               dw=_exists(T_SURFACEEX)),
             B("gridPoints", "cb_cm_del_objects", user=T_GRIDPOINTEX,
               dw=_exists(T_GRIDPOINTEX)),
-            B("separators", "cb_cm_remove_separators",
+            B("separators", "PyCbCmRemoveSeparators",
               dw=_exists(T_SEPARATOR)),
             S(),
             B("equil", "cb_cm_del_objects", user=T_EQUIL,
@@ -139,34 +140,34 @@ MENUS = (
             B("sonnet", "cb_cm_del_objects", user=T_MESH,
               dw=_exists(T_MESH)))),
         S(),
-        B("extChords", "cb_cm_ext_chords"),
+        B("extChords", "PyCbCmExtChords"),
         S(),
         B("rotMove", "cb_cm_rot_move"))),
     C("view", "viewMenu", (
-        B("refresh", "cb_view_refresh", store="cm_refresh", unmanaged=True),
+        B("refresh", "PyCbViewRefresh", store="cm_refresh", unmanaged=True),
         S(store="sep_refresh", unmanaged=True),
-        B("zoomIn", "cb_zoom_in"),
-        B("zoomOut", "cb_zoom_out"),
-        B("showPicture", "cb_show_picture"),
-        B("showSelection", "cb_show_selection"),
+        B("zoomIn", "PyCbZoomIn"),
+        B("zoomOut", "PyCbZoomOut"),
+        B("showPicture", "PyCbShowPicture"),
+        B("showSelection", "PyCbShowSelection"),
         S(),
         C("rotate", "rotateMenu", (
-            B("incAngle", "cb_inc_angle"),
-            B("decAngle", "cb_dec_angle"),
+            B("incAngle", "PyCbIncAngle"),
+            B("decAngle", "PyCbDecAngle"),
             B("setAngle", "cb_cm_set_angle"),
-            B("rectify", "cb_reset_angle"))),
+            B("rectify", "PyCbResetAngle"))),
         C("stretch", "stretchMenu", (
-            B("stretchX", "cb_stretch_x", dw=("showflags", 0)),
-            B("stretchY", "cb_stretch_y", dw=("showflags", 0)),
-            B("shrinkX", "cb_shrink_x", dw=("showflags", 0)),
-            B("shrinkY", "cb_shrink_y", dw=("showflags", 0)),
+            B("stretchX", "PyCbStretchX", dw=("showflags", 0)),
+            B("stretchY", "PyCbStretchY", dw=("showflags", 0)),
+            B("shrinkX", "PyCbShrinkX", dw=("showflags", 0)),
+            B("shrinkY", "PyCbShrinkY", dw=("showflags", 0)),
             B("stretch", "cb_cm_stretch", dw=("showflags", 0)),
-            B("justify", "cb_reset_aspect_ratio", dw=("showflags", 0))),
+            B("justify", "PyCbResetAspectRatio", dw=("showflags", 0))),
           dw=("showflags", 0)),
         S(),
-        B("prevView", "cm_prev_zoom", dw=("undo", 2)),
+        B("prevView", "PyCmPrevZoom", dw=("undo", 2)),
         S(),
-        B("removeLabels", "cm_remove_labels"),
+        B("removeLabels", "PyCmRemoveLabels"),
         S(),
         C("viewopt", "viewoptMenu", (
             _display("stretch", "sh_stretch"),
@@ -198,11 +199,11 @@ MENUS = (
         B("meshHeader", "cm_view_mesh_header", dw=_exists(T_MESH)))),
     C("commands", "commandsMenu", (
         C("convert", "convertMenu", (
-            B("appendTempl", "cb_cm_append_template",
+            B("appendTempl", "PyCbCmAppendTemplate",
               dw=_exists(T_TEMPLATE)),
-            B("elemsToChords", "cm_convert_elems_to_chords",
+            B("elemsToChords", "PyCmConvertElemsToChords",
               dw=_exists(T_ELEM)),
-            B("chordsToElems", "cm_convert_chords_to_elems",
+            B("chordsToElems", "PyCmConvertChordsToElems",
               dw=_exists(T_CHORD)))),
         C("simplify", "simplifyMenu", (
             B("gluePoints", "cb_glue_points", dw=_exists(T_ELEM)),
@@ -211,9 +212,9 @@ MENUS = (
                 B("glueMarkedNormals", "cb_group_normals", user=1)),
               dw=_exists(T_ELEM)),
             B("glueElements", "cb_reduce_elements", dw=_exists(T_ELEM)))),
-        B("renumber", "cb_cm_renumber"),
+        B("renumber", "PyCbCmRenumber"),
         B("invalidVars", "cb_cm_show_invalid_vars"),
-        B("rebuildCarre", "cm_rebuild_carre_info", dw=("rebuildCarre",)),
+        B("rebuildCarre", "PyCmRebuildCarreInfo", dw=("rebuildCarre",)),
         S(),
         B("editTopology", "cm_edit_topology", dw=_exists(T_EQUIL)))),
     C("vars", "varsMenu", (
@@ -265,7 +266,6 @@ class Entry:
         self.classes = classes
         self.pulldown = pulldown
         self.user = None
-        self.callback = None
 
 
 class Pulldown:
@@ -429,14 +429,16 @@ class Builder:
             setattr(w, e.store, action)
         if e.kind == "T":
             action.setCheckable(True)
+        handler = None
         if e.cb:
-            handler = getattr(w.commands, e.cb)
+            handler = (w.commands.library(e.cb) if e.cb.startswith("Py")
+                       else getattr(w.commands, e.cb))
             w.bind(action, handler, entry)
         if e.init is not None:
             changed = action.isChecked() != e.init
             action.setChecked(e.init)
-            if e.init_notify and changed and e.cb:
-                getattr(w.commands, e.cb)(entry)
+            if e.init_notify and changed and handler:
+                handler(entry)
         if e.dw:
             w.add_dependent_rule(action, e.dw)
         if e.unmanaged:

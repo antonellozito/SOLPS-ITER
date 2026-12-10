@@ -94,9 +94,9 @@ class ToolBox(XmDialog):
             elif name == "menu":
                 b.clicked.connect(c.options_menu_toggle)
             elif name == "undo":
-                b.clicked.connect(lambda: c.cb_undo(None))
+                b.clicked.connect(c.library("PyCbUndo"))
             elif name == "redo":
-                b.clicked.connect(lambda: c.cb_redo(None))
+                b.clicked.connect(c.library("PyCbRedo"))
         window.add_dependent_rule(self.buttons["undo"], ("undo", 0))
         window.add_dependent_rule(self.buttons["redo"], ("undo", 1))
         window.add_dependent(form, api.N_NOW | api.N_NEWTOOL, None,

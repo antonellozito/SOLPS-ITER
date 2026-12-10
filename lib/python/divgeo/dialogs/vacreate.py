@@ -3,10 +3,9 @@
 "x#?:name" (type, flags, name) followed by the arguments of the flags, so
 that the dialogs keep the code of their Motif callbacks. Widgets carry
 the Motif names, classes and resource paths; forms are laid out as tables
-(the # positions) or rows. Also the readers of text fields (strtod and
-sscanf as the C library) and the option menus."""
+(the # positions) or rows. Also the readers of text fields (plain
+decimal numbers) and the option menus."""
 
-import re
 import sys
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -15,79 +14,35 @@ from ..core import resources
 
 MAXDOUBLE = sys.float_info.max
 MAXINT = 2147483647
-_INT_MIN = -2147483648
-
-# strtod of the C library: decimal, hexadecimal, inf and nan, after spaces
-_SPACES = " \t\n\v\f\r"
-_NUMBER = re.compile(
-    r"[+-]?(?:0[xX](?:[0-9a-fA-F]+\.?[0-9a-fA-F]*|\.[0-9a-fA-F]+)"
-    r"(?:[pP][+-]?[0-9]+)?|(?:[0-9]+\.?[0-9]*|\.[0-9]+)"
-    r"(?:[eE][+-]?[0-9]+)?|[iI][nN][fF](?:[iI][nN][iI][tT][yY])?"
-    r"|[nN][aA][nN](?:\([0-9A-Za-z_]*\))?)")
-
-
-def strtod(s):
-    """(value, rest) as strtod; rest is s when nothing is converted."""
-    t = s.lstrip(_SPACES)
-    m = _NUMBER.match(t)
-    if m is None:
-        return 0.0, s
-    text = m.group(0)
-    body = text.lstrip("+-")
-    sign = -1.0 if text.startswith("-") else 1.0
-    if body[:2] in ("0x", "0X"):
-        b = body
-        if "p" not in b.lower():
-            b += "p0"
-        if b[2:3] == ".":
-            b = b[:2] + "0" + b[2:]
-        value = sign * float.fromhex(b)
-    elif body[:1] in "nN":
-        value = float("nan")
-    else:
-        value = sign * float(body.split("(")[0])
-    return value, t[m.end():]
 
 
 def scan_double(s):
     """sscanf(s, "%lf%s", ...): the number of fields converted (0, 1 or
     2: something after the number) and the number."""
-    value, rest = strtod(s)
-    if rest is s:
+    value, rest = resources.leading(s, float)
+    if value is None:
         return 0, 0.0
-    return (2 if rest.strip(_SPACES) else 1), value
-
-
-def _trunc(s):
-    return s.strip(_SPACES)
+    return (2 if rest.strip() else 1), value
 
 
 def is_text_empty(w):
     """IsXmTextEmpty."""
-    return not _trunc(text_of(w))
+    return not text_of(w).strip()
 
 
 def get_text_double(w):
     """GetXmTextDouble: MAXDOUBLE when the text is not a number."""
-    s1 = _trunc(text_of(w))
-    value, rest = strtod(s1)
-    if not s1 or rest:
-        return MAXDOUBLE
-    return value
+    value, rest = resources.leading(text_of(w).strip(), float)
+    return MAXDOUBLE if value is None or rest else value
 
 
 def get_text_int(w):
-    """GetXmTextInt: (int)strtod, MAXINT when the text is not a number."""
-    s1 = _trunc(text_of(w))
-    value, rest = strtod(s1)
-    if not s1 or rest:
+    """GetXmTextInt: the integer part, MAXINT when the text is not a
+    number or out of range."""
+    value, rest = resources.leading(text_of(w).strip(), float)
+    if value is None or rest or abs(value) > MAXINT:
         return MAXINT
-    if value != value:
-        return 0
-    # the conversion of the machine: saturated
-    return int(max(_INT_MIN, min(MAXINT, int(value) if abs(value) <
-                                 1e300 else (MAXINT if value > 0
-                                             else _INT_MIN))))
+    return int(value)
 
 
 def text_of(w):
@@ -105,6 +60,24 @@ def set_text(w, s):
 
 
 # Resources ###############################################################
+
+def sensitive(widget, state):
+    """SetSensitiveEx."""
+    if widget.isEnabled() != bool(state):
+        widget.setEnabled(bool(state))
+
+
+def set_view_flags(w, flags):
+    """The show flags of the view w with flags added."""
+    w.dll.SetViewFlags(w.view, w.lib.get(w.view, "View.showFlags") | flags)
+    w.pump()
+
+
+def one_word(s):
+    """sscanf(s, "%s%s", name, name) == 1: the word, else None."""
+    words = s.split()
+    return words[0] if len(words) == 1 else None
+
 
 def path_of(widget):
     """The resource path (names, classes) of a widget of a dialog."""
@@ -553,19 +526,6 @@ class Pulldown(QtCore.QObject):
         return act
 
 
-class _Choice:
-    """An item of an option menu for the user: chosen, then its activate
-    callbacks."""
-
-    def __init__(self, menu, action):
-        self.name = action.objectName()
-        self.action = action
-        self.menu = menu
-
-    def callback(self):
-        self.action.trigger()
-
-
 class OptionMenu(QtWidgets.QWidget):
     """XmCreateOptionMenu: OptionLabel and OptionButton (gadgets); the
     chosen item is the menu history."""
@@ -628,11 +588,6 @@ class OptionMenu(QtWidgets.QWidget):
         """XmNmenuHistory."""
         self._history = act
         self.button.setText(act.text() if act is not None else "")
-
-    @property
-    def entries(self):
-        return [_Choice(self, a) for a in self.pulldown.items
-                if a.isVisible()]
 
 
 def get_option_menu_value(om):

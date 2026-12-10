@@ -37,6 +37,11 @@ class Commands:
         self.w.pump()
         return result
 
+    def library(self, name):
+        """The handler of a menu entry or button that only runs the library
+        command name (PyCb..., PyCm..., named in the menu table)."""
+        return lambda entry=None: self._core(name)
+
     # File menu
 
     def cb_file_new(self, entry):
@@ -129,24 +134,6 @@ class Commands:
 
     # Edit menu
 
-    def cb_undo(self, entry):
-        self._core("PyCbUndo")
-
-    def cb_redo(self, entry):
-        self._core("PyCbRedo")
-
-    def cb_redo_all(self, entry):
-        self._core("PyCbRedoAll")
-
-    def cb_mark_all(self, entry):
-        self._core("PyCbMarkAll")
-
-    def cb_mark_all_chords(self, entry):
-        self._core("PyCbMarkAllChords")
-
-    def cb_unmark_all(self, entry):
-        self._core("PyCbUnmarkAll")
-
     def cb_cm_create_at(self, entry):
         creobj.cb_cm_create_at(self.w, entry.user)
 
@@ -171,52 +158,7 @@ class Commands:
     def cb_cm_del_objects(self, entry):
         self._core("PyCbCmDelObjects", entry.user)
 
-    def cb_cm_remove_separators(self, entry):
-        self._core("PyCbCmRemoveSeparators")
-
-    def cb_cm_ext_chords(self, entry):
-        self._core("PyCbCmExtChords")
-
     # View menu
-
-    def cb_view_refresh(self, entry=None):
-        self._core("PyCbViewRefresh")
-
-    def cb_zoom_in(self, entry):
-        self._core("PyCbZoomIn")
-
-    def cb_zoom_out(self, entry):
-        self._core("PyCbZoomOut")
-
-    def cb_show_picture(self, entry):
-        self._core("PyCbShowPicture")
-
-    def cb_show_selection(self, entry):
-        self._core("PyCbShowSelection")
-
-    def cb_inc_angle(self, entry):
-        self._core("PyCbIncAngle")
-
-    def cb_dec_angle(self, entry):
-        self._core("PyCbDecAngle")
-
-    def cb_reset_angle(self, entry):
-        self._core("PyCbResetAngle")
-
-    def cb_stretch_x(self, entry):
-        self._core("PyCbStretchX")
-
-    def cb_stretch_y(self, entry):
-        self._core("PyCbStretchY")
-
-    def cb_shrink_x(self, entry):
-        self._core("PyCbShrinkX")
-
-    def cb_shrink_y(self, entry):
-        self._core("PyCbShrinkY")
-
-    def cb_reset_aspect_ratio(self, entry):
-        self._core("PyCbResetAspectRatio")
 
     def cb_cm_set_angle(self, entry):
         """CbCmSetAngle."""
@@ -239,12 +181,6 @@ class Commands:
             return
         info.open_edit_mesh_header_dlg(w, mesh)
 
-    def cm_prev_zoom(self, entry):
-        self._core("PyCmPrevZoom")
-
-    def cm_remove_labels(self, entry):
-        self._core("PyCmRemoveLabels")
-
     def cb_change_flags(self, entry):
         """CbChangeFlags: the flags of the view with those of the toggles
         (ProcessXViewShowFlags)."""
@@ -259,25 +195,10 @@ class Commands:
 
     # Commands menu
 
-    def cb_cm_append_template(self, entry):
-        self._core("PyCbCmAppendTemplate")
-
-    def cm_convert_elems_to_chords(self, entry):
-        self._core("PyCmConvertElemsToChords")
-
-    def cm_convert_chords_to_elems(self, entry):
-        self._core("PyCmConvertChordsToElems")
-
-    def cb_cm_renumber(self, entry):
-        self._core("PyCbCmRenumber")
-
     def cb_cm_show_invalid_vars(self, entry):
         """CbCmShowInvalidVars."""
         if self._core("PyCbCmShowInvalidVars"):
             varsdlg.open_invalid_vars_dlg(self.w)
-
-    def cm_rebuild_carre_info(self, entry):
-        self._core("PyCmRebuildCarreInfo")
 
     def cb_glue_points(self, entry):
         rotmov.open_glue_points_dlg(self.w)
@@ -414,7 +335,7 @@ class Commands:
         else:
             w.cm_refresh.setVisible(False)
             w.sep_refresh.setVisible(False)
-            self.cb_view_refresh()
+            self._core("PyCbViewRefresh")
 
     # Window menu
 

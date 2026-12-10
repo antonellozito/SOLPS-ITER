@@ -25,13 +25,10 @@ def build_dir(standalone, debug):
                                         env.get("COMPILER", ""), ext))
 
 
-def graphics(build):
-    """Graphics of a B2.5 build from its stamp file (modules/B2.5/Makefile):
-    "python", "ncar" or None (not built since the stamp exists)."""
-    for kind in ("python", "ncar"):
-        if os.path.isfile(os.path.join(build, ".graphics_" + kind)):
-            return kind
-    return None
+def python_exe(build, prog):
+    """Python graphics variant of a B2.5 program, built into python/ of the
+    build folder (modules/B2.5/Makefile)."""
+    return os.path.join(build, "python", prog + ".exe")
 
 
 def environment_problems(standalone, debug, programs, built=True,
@@ -49,19 +46,11 @@ def environment_problems(standalone, debug, programs, built=True,
     if not built:
         return found
     build = build_dir(standalone, debug)
-    kind = graphics(build)
-    if kind == "ncar":
-        return found + ["%s was built with NCAR Graphics (USE_NCAR): the "
-                        "Python graphics need a build without USE_NCAR"
-                        % build]
     for prog in programs:
-        exe = os.path.join(build, prog + ".exe")
+        exe = python_exe(build, prog)
         if not os.path.isfile(exe):
             found.append("%s.exe not built: run make in modules/B2.5 "
                          "(no %s)" % (prog, exe))
-    if kind is None and not found:
-        found.append("%s has no Python graphics yet: run make in "
-                     "modules/B2.5" % build)
     return found
 
 

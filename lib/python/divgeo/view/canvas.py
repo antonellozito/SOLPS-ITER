@@ -11,11 +11,11 @@ click the right one, as under XQuartz."""
 
 import sys
 
-import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from ..core import api
 from . import raster, scaled
+from .records import PYF_CLIPPED, PYF_HIDDEN, PYF_HLMODE
 
 # Renderers (resource DivGeo*draw.renderer): "x" the pixels of the X
 # server, one pixel per pixel of the window; "hidpi" the same drawing at
@@ -24,9 +24,10 @@ from . import raster, scaled
 # "auto"
 # (default) hidpi on high-resolution screens (HIDPI_RATIO device pixels per
 # pixel of the window or more), smooth on the others, chosen again when
-# the window moves to another screen
-RENDERERS = ("auto", "x", "hidpi", "smooth")
+# the window moves to another screen (modes.RENDERERS)
 HIDPI_RATIO = 1.5
+# the event of a new device pixel ratio (Qt 6.6 and later; None before)
+DPR_CHANGE = getattr(QtCore.QEvent, "DevicePixelRatioChange", None)
 
 
 class Canvas(QtWidgets.QWidget):
@@ -64,7 +65,6 @@ class Canvas(QtWidgets.QWidget):
         self.update_timer.timeout.connect(self.update_tick)
         self.setMouseTracking(True)
         self.setAttribute(QtCore.Qt.WA_OpaquePaintEvent)
-        self.setFocusPolicy(QtCore.Qt.ClickFocus)
         self.setMinimumSize(1, 1)
 
     # Picture
@@ -88,15 +88,14 @@ class Canvas(QtWidgets.QWidget):
             r = raster.Raster(self.res, width, height, squares)
         else:
             r = scaled.Scaled(self.res, width, height, squares, dpr, ss)
-        if self.window_.has_elem_segments():
-            r.fill_source = self.window_.elem_segments
+        r.fill_source = self.window_.elem_segments
         return r
 
     def event(self, event):
         """Another screen or another resolution: the renderer of the new
         screen, the picture made again after an exposure (the graphics
         context is kept, as that of the X window)."""
-        if event.type() in (QtCore.QEvent.DevicePixelRatioChange,
+        if event.type() in (DPR_CHANGE,
                             QtCore.QEvent.ScreenChangeInternal) \
                 and self._choice() != self.chosen:
             old = self.raster
@@ -168,10 +167,6 @@ class Canvas(QtWidgets.QWidget):
             self.preview = None
             self.preview_pending = False
             self.update()
-
-    def snapshot(self):
-        """The picture as 0xRRGGBB values (numpy array)."""
-        return self.raster.img & np.uint32(0xFFFFFF)
 
     # Size and exposure (CbResizeView, CbExposeView, CbViewExposeTimer)
 
@@ -320,5 +315,3 @@ class Canvas(QtWidgets.QWidget):
             pos = self.mapFromGlobal(QtGui.QCursor.pos())
             self.window_.use_tool("leave", None, pos.x(), pos.y())
 
-
-PYF_HIDDEN, PYF_CLIPPED, PYF_HLMODE = 1, 2, 4

@@ -27,10 +27,10 @@ def C(name, pulldown=None, items=(), kind="cascade"):
     return ("C", name, pulldown, items, kind)
 
 
-UNDO = [B("undo", "cb_edit_undo", 0), B("redo", "cb_edit_redo", 1),
-        B("redoAll", "cb_edit_redo_all", 1)]
-CLIP = [B("cut", "cb_cut"), B("copy", "cb_copy"), B("crop", "cb_crop"),
-        B("paste", "cb_paste_or")]
+UNDO = [B("undo", "PyUndo", 0), B("redo", "PyRedo", 1),
+        B("redoAll", "PyCbEditRedoAll", 1)]
+CLIP = [B("cut", "PyCbCut"), B("copy", "PyCbCopy"), B("crop", "PyCbCrop"),
+        B("paste", "PyCbPasteOr")]
 GOTO = C("goto", "gotoMenu", (), "goto")
 
 MAIN = [
@@ -39,7 +39,7 @@ MAIN = [
         B("saveAs", "cb_file_save"), SEP, B("output", "cb_file_output"),
         SEP, B("newSubset", "cb_new_view"),
         B("cloneSubset", "cb_clone_view"), SEP, B("close", "cb_close_view"),
-        SEP, B("quit", "cb_file_quit")]),
+        SEP, B("quit", "PyCbFileQuit")]),
     C("edit", "editMenu", UNDO + [SEP] + CLIP + [SEP, GOTO]),
     C("reaction", "reactionMenu", [
         B("displayText", "cb_show_reaction_text"),
@@ -52,8 +52,8 @@ MAIN = [
 SUBSET = [
     C("subset", "subsetMenu", [B("cloneSubset", "cb_clone_view"),
                                B("close", "cb_close_view")]),
-    C("edit", "editMenu", UNDO + [SEP, B("enable", "cb_activate"),
-                                  B("disable", "cb_deactivate"), SEP]
+    C("edit", "editMenu", UNDO + [SEP, B("enable", "PyCbActivate"),
+                                  B("disable", "PyCbDeactivate"), SEP]
       + CLIP + [SEP, GOTO]),
     C("restrict", "restrictMenu", [
         C("restrictInput", kind="input"), C("restrictOutput", kind="output"),
@@ -111,10 +111,8 @@ class Menus:
         self.bar = bar
         self.names = names
         self.classes = classes
-        self.bar_entries = []
         self.shells = {}
         self.entries = {}
-        self.created = []
 
     def label(self, names, classes, default):
         get = self.db.get
@@ -139,7 +137,6 @@ class Menus:
                       shell)
         pd.level = level
         parent_entry.pulldown = pd
-        self.created.append(pd)
         qmenu.aboutToShow.connect(lambda e=parent_entry: self.cascade(e))
         return pd
 
@@ -175,9 +172,7 @@ class Menus:
         action.setObjectName(name)
         e = Entry(kind, name, action, names, classes, user)
         e.parent = pd
-        if pd is None:
-            self.bar_entries.append(e)
-        else:
+        if pd is not None:
             pd.entries.append(e)
         if callback is not None and kind == "B":
             action.triggered.connect(lambda checked=False, ee=e: callback(ee))
@@ -232,7 +227,8 @@ def _cascade(m, pd, spec, level, cmd):
             _cascade(m, sub, item, level + 1, cmd)
         else:
             _, iname, cb, undo = item
-            entry = m.add(sub, "B", iname, getattr(cmd, cb))
+            entry = m.add(sub, "B", iname, cmd.library(cb)
+                          if cb.startswith("Py") else getattr(cmd, cb))
             m.entries.setdefault(iname, entry)
             if undo is not None:
                 w.add_dependent(entry.action, api.N_NOW | api.N_ALT,

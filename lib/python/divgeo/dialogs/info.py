@@ -5,8 +5,8 @@ import ctypes
 from ..core import api, lib as corelib
 from . import boxes, files
 from . import vacreate as vc
-from .base import (MessageDialog, TemplateDialog, create_ok_cancel_dialog,
-                   find_dialog)
+from .base import (DialogData, MessageDialog, TemplateDialog, find_dialog,
+                   open_once)
 
 
 # About ####################################################################
@@ -21,7 +21,7 @@ def open_about_dlg(window):
         dlg.set_message(files.resource_string_ex(
             w.application.db, names, classes, "messageStringEx",
             "MessageStringEx", "$(VERSION)%s",
-            w.lib.string_at(w.dll.GetVersionStr(api.DG_VERSION))))
+            w.lib.string_at(w.dll.GetVersionStr(w.dll.GetPyVersion()))))
         dlg.cancel.hide()
         dlg.help.hide()
         dlg.manage()
@@ -106,15 +106,10 @@ def open_info_dlg(window):
 
 # Mesh header ##############################################################
 
-class MeshHeaderDlg:
+class MeshHeaderDlg(DialogData):
     def __init__(self, window, mesh):
-        w = window
-        self.w = w
+        w, dlg = self.dialog(window, "dlgEditMeshHeader", self.accept)
         self.mesh = mesh
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgEditMeshHeader")
-        dlg.data = self
-        dlg.callbacks["ok"].append(self.accept)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
         self.text = vc.ScrolledText(dlg, "text")
         dlg.xm_place(self.text)
         self.text.textChanged.connect(self.input)
@@ -160,10 +155,6 @@ class MeshHeaderDlg:
 
 def open_edit_mesh_header_dlg(window, mesh):
     """OpenEditMeshHeaderDlg."""
-    dlg = find_dialog(window, "dlgEditMeshHeader")
-    if dlg is not None:
-        dlg.data.reset()
-        dlg.popup()
-    else:
-        dlg = MeshHeaderDlg(window, mesh).dlg
-    return dlg
+    return open_once(window, "dlgEditMeshHeader",
+                     lambda: MeshHeaderDlg(window, mesh).dlg,
+                     lambda dlg: dlg.data.reset())

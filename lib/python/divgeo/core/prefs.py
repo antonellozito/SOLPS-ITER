@@ -45,11 +45,17 @@ def _fgets_lines(data):
         k += len(piece)
 
 
-def get_string(lib, key):
-    """GetUserPrefsString ("" when not found)."""
+def _file(lib):
+    """file_name(); the fatal error of the core when $HOME is not set."""
     fn = file_name()
     if fn is False:
         lib.dll.PyFatalError(b"The $HOME variable cannot be read")
+    return fn
+
+
+def get_string(lib, key):
+    """GetUserPrefsString ("" when not found)."""
+    fn = _file(lib)
     if fn is None:
         return ""
     try:
@@ -70,9 +76,7 @@ def set_string(lib, key, value):
     """SetUserPrefsString: 0, or the error code of the core."""
     if value is None:
         value = ""
-    fn = file_name()
-    if fn is False:
-        lib.dll.PyFatalError(b"The $HOME variable cannot be read")
+    fn = _file(lib)
     if fn is None:
         return api.ERR_NOPREFS
     try:
@@ -96,16 +100,8 @@ def set_string(lib, key, value):
 
 
 def get_int(lib, key):
-    """GetUserPrefsInt (atol)."""
-    s = get_string(lib, key).lstrip(" \t\n\r\f\v")
-    sign = 1
-    if s[:1] in ("+", "-"):
-        sign = -1 if s[0] == "-" else 1
-        s = s[1:]
-    n = 0
-    while n < len(s) and s[n] in "0123456789":
-        n += 1
-    return sign * int(s[:n]) if n else 0
+    """GetUserPrefsInt (0 when not a number)."""
+    return resources.leading(get_string(lib, key))[0] or 0
 
 
 def set_int(lib, key, value):

@@ -11,16 +11,17 @@ fi
 CARRE2_PATH=${SOLPSTOP}/modules/Carre2/builds/$HOST_NAME.$COMPILER${EXT_DEBUG}
 /bin/echo -e "CARRE2_PATH : $CARRE2_PATH"
 
-# Carre2 built with the Python graphics: carre.exe runs through them and
-# its pictures go to carre.pdf
+# carre.exe with the Python graphics (pictures in carre.pdf) or the legacy
+# one (NCAR Graphics or none), as use_python_graphics chooses
 CARRE2_PY=
-if [ -e ${CARRE2_PATH}/.graphics_python ]; then
-    py=`command -v ${PYTHON:-python3}`
-    if [ -n "$py" ]; then
-        CARRE2_PY="$py ${SOLPSTOP}/lib/python --exec"
-    else
-        echo "Warning: no Python found, Carre2 runs without pictures. install_python installs the SOLPS-ITER Python for them."
-    fi
+CARRE2_EXE=${CARRE2_PATH}/carre.exe
+if [ -x ${CARRE2_PATH}/python/carre.exe ]; then
+    ${SOLPSTOP}/scripts/use_python_graphics carre2 ${CARRE2_EXE} USE_NCAR
+    case $? in
+        0) CARRE2_PY="${PYTHON:-python3} ${SOLPSTOP}/lib/python --exec"
+           CARRE2_EXE=${CARRE2_PATH}/python/carre.exe ;;
+        2) exit 2 ;;
+    esac
 fi
 
 #check whether carre2 is available
@@ -44,7 +45,7 @@ for inputfile in $inputfiles; do
     rm -f $logfile
 
     # execute main carre2 program
-    ${CARRE2_PY} ${CARRE2_PATH}/carre.exe >>$logfile 2>&1
+    ${CARRE2_PY} ${CARRE2_EXE} >>$logfile 2>&1
     if [ $? -ne 0 -o ! -f carre.out ]; then
         echo "Testcase $dir: CARRE2 failed"
 	continue

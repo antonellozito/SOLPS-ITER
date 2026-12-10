@@ -20,16 +20,10 @@ MAGIC = 1110593607
 # product of field names already decoded.
 SPECS = {
     1: ("HELLO", "magic:i4 producer:str"),
-    3: ("SYNC", "id:i4 depth:i4[7] toplabel:str top_nz:i4"),
+    3: ("SYNC", "id:i4"),
     4: ("BYE", ""),
-    5: ("CATALOG", None),
-    6: ("MESSAGE", "level:i4 text:str"),
     10: ("FRAME", ""),
-    11: ("PAGE_META", "title:str xlabel:str ylabel:str extralabel:str "
-                      "globalheader:str linlog:i4 physical:i4 aspect:i4 "
-                      "colorbar:i4 ix_page:i4 iy_page:i4 nx_page:i4 "
-                      "ny_page:i4 xwidth:r4 yheight:r4 xlo:r4 xhi:r4 "
-                      "ylo:r4 yhi:r4"),
+    11: ("PAGE_META", "title:str xwidth:r4 yheight:r4"),
     12: ("SET", "vl:r4 vr:r4 vb:r4 vt:r4 wl:r4 wr:r4 wb:r4 wt:r4 lf:i4"),
     20: ("COLOR_REP", "ci:i4 r:r4 g:r4 b:r4"),
     21: ("PLCI", "ci:i4"),
@@ -52,8 +46,7 @@ SPECS = {
     40: ("LINE", "xa:r4 ya:r4 xb:r4 yb:r4"),
     41: ("POLYLINE", "n:i4 x:r4[n] y:r4[n]"),
     42: ("LASTD", ""),
-    43: ("FILL", "n:i4 x:r4[n] y:r4[n] ci:i4 tagkind:i4 tagindex:i4 "
-                 "tagvalue:r8"),
+    43: ("FILL", "n:i4 x:r4[n] y:r4[n] ci:i4"),
     44: ("MARKERS", "n:i4 x:r4[n] y:r4[n]"),
     45: ("TEXT", "x:r4 y:r4 size:r4 angd:r4 cntr:r4 chrs:str"),
     46: ("GKSTEXT", "x:r4 y:r4 chrs:str"),
@@ -113,8 +106,7 @@ def _parse(spec):
     return fields
 
 
-FIELDS = {op: (_parse(s) if s is not None else None)
-          for op, (_, s) in SPECS.items()}
+FIELDS = {op: _parse(s) for op, (_, s) in SPECS.items()}
 
 
 @dataclass
@@ -176,33 +168,19 @@ def _count(expr, values):
     return n
 
 
-def _decode_catalog(rd):
-    categories = []
-    for _ in range(rd.i4()):
-        name = rd.str()
-        entries = []
-        for _ in range(rd.i4()):
-            entries.append((rd.str(), rd.str(), rd.i4()))
-        categories.append((name, entries))
-    return {"categories": categories}
-
-
 def decode(op, payload):
     """Decode one payload into a Message (unknown opcodes keep their size)."""
     if op not in SPECS:
         return Message(op, "UNKNOWN", {"nbytes": len(payload)})
     rd = Reader(payload)
-    if FIELDS[op] is None:
-        values = _decode_catalog(rd)
-    else:
-        values = {}
-        for name, kind, count in FIELDS[op]:
-            if count is None:
-                values[name] = getattr(rd, kind)()
-            elif kind == "str":
-                values[name] = [rd.str() for _ in range(_count(count, values))]
-            else:
-                values[name] = rd.array(kind, _count(count, values))
+    values = {}
+    for name, kind, count in FIELDS[op]:
+        if count is None:
+            values[name] = getattr(rd, kind)()
+        elif kind == "str":
+            values[name] = [rd.str() for _ in range(_count(count, values))]
+        else:
+            values[name] = rd.array(kind, _count(count, values))
     msg = Message(op, NAMES[op], values, rd.remaining())
     if op == 1:
         if msg.magic != MAGIC:

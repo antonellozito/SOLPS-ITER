@@ -1,9 +1,8 @@
-"""CLI renderer: draw scene frames as NCAR-like matplotlib figures.
+"""Draw scene frames as NCAR-like matplotlib figures (used by batch.py).
 
-Used by the CLI parity mode (batch.py). Every value and coordinate comes
-from the message stream; this module only maps NCAR primitives onto
-matplotlib artists, so that the pages look as close as possible to the
-PostScript of the NCAR b2plot.
+Every value and coordinate comes from the message stream; this module only
+maps NCAR primitives onto matplotlib artists, so that the pages look as
+close as possible to the PostScript of the NCAR b2plot.
 """
 
 import re

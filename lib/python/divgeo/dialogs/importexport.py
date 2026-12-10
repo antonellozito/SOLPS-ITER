@@ -48,11 +48,6 @@ def _reopen(dlg):
     dlg.popup()
 
 
-def _set_view_flags(w, flags):
-    w.dll.SetViewFlags(w.view, w.lib.get(w.view, "View.showFlags") | flags)
-    w.pump()
-
-
 def _file_name(w, which):
     return w.lib.string_at(w.dll.PyAppFileName(w.app, which))
 
@@ -82,7 +77,7 @@ def _load(w, dlg, call, flags, msg_id):
         boxes.error_box(dlg, w.str_(i))
         return
     dlg.popdown()
-    _set_view_flags(w, flags)
+    vc.set_view_flags(w, flags)
     w.dll.PyViewMsgId(w.view, msg_id)
     w.pump()
     w.dll.UndoMark(w.app)
@@ -98,7 +93,7 @@ def _open_import(w, name, mask_ids, ok, which, flags):
     fname = _file_name(w, which)
     if fname is not None:
         dlg.text.setText(fname)
-    _set_view_flags(w, flags)
+    vc.set_view_flags(w, flags)
     w.dll.UndoMark(w.app)
     w.pump()
     return dlg

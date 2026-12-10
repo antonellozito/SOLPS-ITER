@@ -39,16 +39,13 @@ TOOL_ITEMS = (
     ("extChord", "TlExtChord", None), ("adjChord", "TlAdjustChord", None),
 )
 
-# Object types (view.h) and change flags of NotifyXmView
-T_ELEM, T_NODE, T_EQUIL, T_TEMPLATE, T_VARSETDEF, T_VARDEF, T_VARSET, \
-    T_VAR = 1, 2, 3, 7, 8, 9, 10, 11
-T_APP, T_VIEW, T_SONNET, T_SEPARATOR, T_SOURCE, T_CHORD = (14, 16, 18, 19,
-                                                           21, 22)
-T_XPOINTTEST, T_XPOINTSEG, T_MESH, T_MESHCELL, T_MESHPOINT, \
-    T_MESHELEMENT = 23, 24, 26, 27, 28, 29
-T_GRIDPOINTSEG, T_GRIDPOINTEX, T_SURFACEZONE, T_SURFACEEX = 31, 32, 33, 34
-CHF_GEOMETRY, CHF_FILES, CHF_VARS, CHF_VARDEFS, CHF_VARSMENU, CHF_APPVIEW, \
-    CHF_TOPOLOGY, CHF_MESH, CHF_APP, CHF_MARK = (1 << k for k in range(10))
+from ..core.api import (
+    CHF_APP, CHF_APPVIEW, CHF_FILES, CHF_GEOMETRY, CHF_MARK, CHF_MESH,
+    CHF_TOPOLOGY, CHF_VARDEFS, CHF_VARS, CHF_VARSMENU, T_APP, T_CHORD,
+    T_ELEM, T_EQUIL, T_GRIDPOINTEX, T_GRIDPOINTSEG, T_MESH, T_MESHCELL,
+    T_MESHELEMENT, T_MESHPOINT, T_NODE, T_SEPARATOR, T_SONNET, T_SOURCE,
+    T_SURFACEEX, T_SURFACEZONE, T_TEMPLATE, T_VAR, T_VARDEF, T_VARSET,
+    T_VARSETDEF, T_VIEW, T_XPOINTSEG, T_XPOINTTEST)
 _CHANGE_OF_TYPE = {}
 for _t in (T_ELEM, T_NODE, T_SEPARATOR, T_SOURCE, T_CHORD, T_GRIDPOINTEX,
            T_SURFACEEX):
@@ -223,8 +220,6 @@ class ViewWindow(QtWidgets.QMainWindow):
         self.canvas = canvas.Canvas(
             self, themes.draw_res(self.res, self.application.theme),
             self.res["renderer"])
-        if getattr(self, "canvas_size", None):
-            self.canvas.setFixedSize(*self.canvas_size)
         lay.addWidget(self.canvas, 1)
         lay.addWidget(form)
         self.menu_on = QtWidgets.QPushButton(self._res(
@@ -253,15 +248,9 @@ class ViewWindow(QtWidgets.QMainWindow):
         dll.SetPyViewSize(self.view, size.width(), size.height())
 
         self.canvas.start_update_timer()
-        # wheel zoom and key pan: each step drawn at once (PySetViewStep,
-        # libraries that have it), the movement recorded once when the
-        # steps stop (else the view changed once then)
-        try:
-            dll.PySetViewStep
-            self.view_steps = True
-        except AttributeError:
-            self.view_steps = False
-        self.canvas.preview_timer.setInterval(0 if self.view_steps else 120)
+        # wheel zoom and key pan: each step drawn at once (PySetViewStep),
+        # the movement recorded once when the steps stop
+        self.canvas.preview_timer.setInterval(0)
         self._view_mark = QtCore.QTimer(self)
         self._view_mark.setSingleShot(True)
         self._view_mark.setInterval(400)
@@ -334,13 +323,6 @@ class ViewWindow(QtWidgets.QMainWindow):
         self.dll.RepaintView(self.view)
         self.pump()
 
-    def has_elem_segments(self):
-        try:
-            self.dll.PyElemSegments
-            return True
-        except AttributeError:
-            return False
-
     def elem_segments(self):
         """The elements of the model as screen segments (PyElemSegments)
         for the fill of their closed parts, when the view shows elements;
@@ -374,9 +356,6 @@ class ViewWindow(QtWidgets.QMainWindow):
         """SetXmViewMsg."""
         self.msg.setText(text or "")
         self.msg_type = "M"
-
-    def flush(self):
-        pass
 
     def unconfigured(self):
         """The end of the view (UnconfigureXmView): timers and dependent
@@ -627,13 +606,12 @@ class ViewWindow(QtWidgets.QMainWindow):
         Previous view), one undo mark."""
         if not self.app:
             return
-        if self.view_steps:
-            get, v = self.lib.get, self.view
-            self.dll.SetActiveView(v)
-            self.dll.SetViewFactor(v, get(v, "View.centerX"),
-                                   get(v, "View.centerY"),
-                                   get(v, "View.zoomX"), get(v, "View.zoomY"))
-            self.pump()
+        get, v = self.lib.get, self.view
+        self.dll.SetActiveView(v)
+        self.dll.SetViewFactor(v, get(v, "View.centerX"),
+                               get(v, "View.centerY"),
+                               get(v, "View.zoomX"), get(v, "View.zoomY"))
+        self.pump()
         self.dll.UndoMark(self.app)
         self.pump()
 
@@ -652,11 +630,7 @@ class ViewWindow(QtWidgets.QMainWindow):
         get = self.lib.get
         zx = get(self.view, "View.zoomX") * f
         zy = get(self.view, "View.zoomY") * f
-        if self.view_steps:
-            self.dll.PySetViewStep(self.view, cx, cy, zx, zy)
-        else:
-            self.dll.SetActiveView(self.view)
-            self.dll.SetViewFactor(self.view, cx, cy, zx, zy)
+        self.dll.PySetViewStep(self.view, cx, cy, zx, zy)
         self.pump()
         self._view_mark.start()
 
@@ -753,8 +727,7 @@ class ViewWindow(QtWidgets.QMainWindow):
 
     def bind(self, action, handler, entry):
         """The callback of an entry: used with arm and disarm (activate)
-        when the user triggers it; kept on the action as entry.callback."""
-        entry.callback = lambda: handler(entry)
+        when the user triggers it."""
         self.entry_of[action] = entry
         action.triggered.connect(
             lambda checked=False: self.activate(handler, entry))

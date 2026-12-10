@@ -6,6 +6,7 @@ of the scripts comes first on PATH, since they call each other by name.
 """
 
 import os
+import re
 import subprocess
 
 from .. import requirements
@@ -40,7 +41,7 @@ def shell(command):
     return done.stdout
 
 
-def _nonempty(path):
+def nonempty(path):
     return os.path.isfile(path) and os.path.getsize(path) > 0
 
 
@@ -53,7 +54,7 @@ def nreg_file():
     """First number of the NREG file found by climb_and_look_for, or
     None (no run.log reading)."""
     path = run("climb_and_look_for", ["NREG"]).strip()
-    return _first_field(path) if _nonempty(path) else None
+    return _first_field(path) if nonempty(path) else None
 
 
 def nreg(check=True):
@@ -63,9 +64,9 @@ def nreg(check=True):
     file."""
     path = run("climb_and_look_for", ["NREG"]).strip()
     log = []
-    if check or not _nonempty(path):
+    if check or not nonempty(path):
         log = shell("pipe_run.log | grep -a ^nnreg | head -1").split()
-    if _nonempty(path):
+    if nonempty(path):
         value, where = _first_field(path), path
     else:
         value, where = (log[1] if len(log) > 1 else "4"), "log file"
@@ -85,7 +86,7 @@ def solps_fluids(message=False):
     """Species names: the SOLPS_FLUIDS file found by climb_and_look_for,
     else get_solps_fluids (run.log); message as resco prints it."""
     path = run("climb_and_look_for", ["SOLPS_FLUIDS"]).strip()
-    if _nonempty(path):
+    if nonempty(path):
         with open(path, encoding="latin-1") as stream:
             names, where = stream.read().split(), path
     else:
@@ -115,3 +116,34 @@ def chop_pwd(width=60):
 def resopt(text, args):
     """The residual records filtered by resopt with the options args."""
     return run("resopt", args, stdin=text)
+
+
+def species_groups(run, coupled, fluid, neutral, present):
+    """The species names of one location (fluid and neutral: the variable
+    names without the species index), grouped as groups_species does:
+    EIRENE atoms (neutral) in coupled runs, fluid neutrals (fluid, when
+    present) otherwise."""
+    data, names, k = run.data, [], -1
+    ns = len(data.dimensions["ns"]) if "ns" in data.dimensions else \
+        len(run.fluids)
+    for i in range(min(ns, len(run.fluids))):
+        if coupled and run.fluids[i] in run.neutrals:
+            k += 1
+            names.append("%s%d" % (neutral, k))
+        elif present:
+            names.append("%s%d" % (fluid, i))
+    groups, start = [], 0
+    for count in groups_species():
+        groups.append(names[start:start + count])
+        start += count
+    return [g for g in groups if g]
+
+
+def element(group, run):
+    """Element of a species group (D for D0 D+1): the species of its last
+    name, an index into the species (fluid names) or the neutrals (dab
+    names)."""
+    m = re.match(r"^(.*?)([0-9]+)$", group[-1])
+    pool = run.neutrals if m.group(1).startswith("dab") else run.fluids
+    index = int(m.group(2))
+    return re.sub(r"[+0-9].*$", "", pool[index]) if index < len(pool) else ""

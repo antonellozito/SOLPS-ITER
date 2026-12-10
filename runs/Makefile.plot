@@ -47,15 +47,27 @@ else
 fort_lc = ftn
 endif
 
-# B2.5 built with the Python graphics (its stamp file): the graphical
-# programs run through lib/python, which writes b2plot.ps and b2yX.pdf
-ifneq ($(wildcard ${B2OBJ}/.graphics_python),)
+# Graphics of b2pl and b2yX, chosen only when a goal runs one of them:
+# Python (${B2OBJ}/python, through lib/python, which writes b2plot.ps and
+# b2yX.pdf) or the NCAR programs, by scripts/use_python_graphics
+PLT = plt
+GOALS = $(or ${MAKECMDGOALS},default)
+ifneq ($(filter all prt b2pl.prt b2pl.dbx b2plot.ps default b2yi.prt b2yi.plt b2yi.pdf b2yn.prt b2yn.plt b2yn.pdf,${GOALS}),)
+ifdef B2PLOT_PY_FIFO
+PYCHOICE = 0
+else
+PYCHOICE := $(shell ${SOLPSTOP}/scripts/use_python_graphics b2plot ${B2OBJ}/b2pl.exe USE_NCAR $(if $(and $(filter b2pl.prt b2pl.dbx b2plot.ps default,${GOALS}),$(findstring x11,${B2PLOT_DEV})),windows); echo $$?)
+endif
+ifeq (${PYCHOICE},2)
+$(error b2pl and b2yX cannot run: see the message above)
+endif
+ifeq (${PYCHOICE},0)
+PYSUB = /python
+PLT = pdf
 ifndef B2PLOT_PY_FIFO
 B2PY = $(if ${PYTHON},${PYTHON},python3) ${SOLPSTOP}/lib/python --exec
 endif
-PLT = pdf
-else
-PLT = plt
+endif
 endif
 
 prints = b2uf.prt b2fu.prt b2pl.prt b2yi.prt b2yn.prt b2md.prt b2rd.prt b2yi_gnuplot.prt
@@ -68,7 +80,7 @@ target_pl = b2pl.prt
 OPTIONAL_PL = $(wildcard b2fplasma b2ftrack)
 # b2fstate; empty or absent (B2.5 writes b2fplasma when an error stops
 # the run): b2fstati for the species, the plasma of b2fplasma (b2fplasmf)
-STATE_UF = $(if $(shell [ -s b2fstate ] || echo y),$(wildcard b2fstate) b2fstati,b2fstate)
+STATE_UF := $(if $(shell [ -s b2fstate ] || echo y),$(wildcard b2fstate) b2fstati,b2fstate)
 STATE_PL = $(if $(wildcard b2fplasma),$(STATE_UF),b2fstate)
 target_pl.dbx = b2pl.dbx
 target_yi = b2yi.prt b2yi.${PLT}
@@ -149,7 +161,7 @@ ifeq (${NCAR_VERSION},3)
 	cd b2pl.exe.dir ; ln -s ../HYDHEL ../METHANE ../SPUTER ../H2VIBR ../AMMONX ../${fort_lc}21 ../${fort_lc}22 ../${fort_lc}1 . ; ${TIME} ${B2OBJ}/b2pl.exe ${RUN_OPTIONS} ; ( [ -e gmeta ] && mv -f gmeta .. ) ; rm -f $(target_pl) $(notdir $^) .quit param.dg >& /dev/null
 else
 	rm -f $(target_pl) b2plot.ps
-	cd b2pl.exe.dir ; ln -s ../HYDHEL ../METHANE ../SPUTER ../H2VIBR ../AMMONX ../${fort_lc}21 ../${fort_lc}22 ../${fort_lc}1 . ; ${B2PY} ${TIME} ${B2OBJ}/b2pl.exe ${RUN_OPTIONS} ; ( [ -e b2plot.ps ] && mv -f b2plot.ps .. ) ; rm -f $(target_pl) $(notdir $^) .quit param.dg >& /dev/null
+	cd b2pl.exe.dir ; ln -s ../HYDHEL ../METHANE ../SPUTER ../H2VIBR ../AMMONX ../${fort_lc}21 ../${fort_lc}22 ../${fort_lc}1 . ; ${B2PY} ${TIME} ${B2OBJ}${PYSUB}/b2pl.exe ${RUN_OPTIONS} ; ( [ -e b2plot.ps ] && mv -f b2plot.ps .. ) ; rm -f $(target_pl) $(notdir $^) .quit param.dg >& /dev/null
 endif
 ifndef STAND_ALONE
 	-rm b2pl.exe.dir/${fort_lc}44 b2pl.exe.dir/${fort_lc}46 b2pl.exe.dir/${fort_lc}85
@@ -173,7 +185,7 @@ ifeq (${NCAR_VERSION},3)
 	cd b2pl.exe.dir ; ln -s ../HYDHEL ../METHANE ../SPUTER ../H2VIBR ../AMMONX ../${fort_lc}21 ../${fort_lc}22 ../${fort_lc}1 . ; ${DBX} ${INC} ${DBGOBJ}/b2pl.exe ${RUN_OPTIONS} ; ( [ -e gmeta ] && mv -f gmeta .. ) ; rm -f $(target_pl) $(notdir $^) .quit param.dg >& /dev/null
 else
 	rm -f $(target_pl) b2plot.ps
-	cd b2pl.exe.dir ; ln -s ../HYDHEL ../METHANE ../SPUTER ../H2VIBR ../AMMONX ../${fort_lc}21 ../${fort_lc}22 ../${fort_lc}1 . ; ${B2PY} ${DBX} ${INC} ${DBGOBJ}/b2pl.exe ${RUN_OPTIONS} ; ( [ -e b2plot.ps ] && mv -f b2plot.ps .. ) ; rm -f $(target_pl) $(notdir $^) .quit param.dg >& /dev/null
+	cd b2pl.exe.dir ; ln -s ../HYDHEL ../METHANE ../SPUTER ../H2VIBR ../AMMONX ../${fort_lc}21 ../${fort_lc}22 ../${fort_lc}1 . ; ${B2PY} ${DBX} ${INC} ${DBGOBJ}${PYSUB}/b2pl.exe ${RUN_OPTIONS} ; ( [ -e b2plot.ps ] && mv -f b2plot.ps .. ) ; rm -f $(target_pl) $(notdir $^) .quit param.dg >& /dev/null
 endif
 ifndef STAND_ALONE
 	-rm b2pl.exe.dir/${fort_lc}44 b2pl.exe.dir/${fort_lc}46 b2pl.exe.dir/${fort_lc}85
@@ -229,7 +241,7 @@ $(target_yi) : b2yi.dat b2mn.dat b2fstate b2frates b2fgmtry
 	rm -rf b2yi.exe.dir >& /dev/null ; mkdir b2yi.exe.dir ; cp $^ b2yi.exe.dir
 	rm -f $(target_yi)
 	NCARG_GKS_OUTPUT=b2yi.plt ; export NCARG_GKS_OUTPUT ;\
-	cd b2yi.exe.dir ; ${B2PY} ${TIME} ${B2OBJ}/b2yi.exe ${RUN_OPTIONS} ; mv $(target_yi) .. ; rm -f $(notdir $^) >& /dev/null
+	cd b2yi.exe.dir ; ${B2PY} ${TIME} ${B2OBJ}${PYSUB}/b2yi.exe ${RUN_OPTIONS} ; mv $(target_yi) .. ; rm -f $(notdir $^) >& /dev/null
 	-rmdir b2yi.exe.dir
 
 $(target_yi_gnuplot) : b2mn.dat b2fstate b2frates b2fgmtry
@@ -242,7 +254,7 @@ $(target_yn) : b2yn.dat b2mn.dat b2ftrack b2frates b2fstate
 	rm -rf b2yn.exe.dir >& /dev/null ; mkdir b2yn.exe.dir ; cp $^ b2yn.exe.dir
 	rm -f $(target_yn)
 	NCARG_GKS_OUTPUT=b2yn.plt ; export NCARG_GKS_OUTPUT ;\
-	cd b2yn.exe.dir ; ${B2PY} ${TIME} ${B2OBJ}/b2yn.exe ${RUN_OPTIONS} ; mv $(target_yn) .. ; rm -f $(notdir $^) >& /dev/null
+	cd b2yn.exe.dir ; ${B2PY} ${TIME} ${B2OBJ}${PYSUB}/b2yn.exe ${RUN_OPTIONS} ; mv $(target_yn) .. ; rm -f $(notdir $^) >& /dev/null
 	-rmdir b2yn.exe.dir
 
 $(target_ymb) : b2ymb.dat wlld_trgi.dat wlld_trgo.dat wlly_trgi.dat wlly_trgo.dat

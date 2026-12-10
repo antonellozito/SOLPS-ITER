@@ -8,33 +8,18 @@ import ctypes
 from ..core import api, lib as corelib
 from . import boxes
 from . import vacreate as vc
-from .base import create_ok_cancel_dialog, find_dialog
+from .base import DialogData, open_once
 from .distrgraph import DistrGraph
 
 
 def _topology_changed(w):
     """A change of the topology since the last N_ALT (w->x->changes)."""
-    from ..app.window import CHF_TOPOLOGY
-    return w.changes & CHF_TOPOLOGY
-
-
-def _set_view_flags(w, flags):
-    w.dll.SetViewFlags(w.view, w.lib.get(w.view, "View.showFlags") | flags)
-    w.pump()
+    return w.changes & api.CHF_TOPOLOGY
 
 
 def _undo_mark(w):
     w.dll.UndoMark(w.app)
     w.pump()
-
-
-def _box(w, parent, text, kind=boxes.error_box):
-    w.pump()
-    kind(parent, text)
-
-
-def _string(w, ptr):
-    return w.lib.string_at(ptr)
 
 
 def cb_cm_create_at(window, obj_type):
@@ -53,14 +38,10 @@ def cb_cm_create_at(window, obj_type):
 
 # Point and source #########################################################
 
-class _XYDlg:
+class _XYDlg(DialogData):
     def __init__(self, window, name, create):
-        w = window
-        self.w = w
+        w, dlg = self.dialog(window, name, self.ok)
         self.create = create
-        self.dlg = dlg = create_ok_cancel_dialog(w, name)
-        dlg.callbacks["ok"].append(self.ok)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
         form = vc.Form(dlg, "form")
         dlg.xm_place(form)
         self.r = {}
@@ -84,22 +65,18 @@ class _XYDlg:
         nx, x = vc.scan_double(vc.text_of(self.r["x"]))
         ny, y = vc.scan_double(vc.text_of(self.r["y"]))
         if nx < 1 or ny < 1:
-            _box(w, w, w.str_(api.ERR_INVNUMBERS))
+            boxes.show_box(w, w, w.str_(api.ERR_INVNUMBERS))
             return
         err = getattr(w.dll, self.create)(w.view, x, y)
         w.pump()
         if err:
-            _box(w, w, _string(w, err))
+            boxes.show_box(w, w, w.lib.string_at(err))
 
 
 def _open_xy_dlg(window, name, create, flags):
     w = window
-    dlg = find_dialog(w, name)
-    if dlg is None:
-        dlg = _XYDlg(w, name, create).dlg
-    else:
-        dlg.popup()
-    _set_view_flags(w, flags)
+    dlg = open_once(w, name, lambda: _XYDlg(w, name, create).dlg)
+    vc.set_view_flags(w, flags)
     _undo_mark(w)
     return dlg
 
@@ -124,13 +101,9 @@ def _toggle_managed(frame):
     return lambda wg, d: vc.manage(frame, wg.isChecked())
 
 
-class CreateChordDlg:
+class CreateChordDlg(DialogData):
     def __init__(self, window):
-        w = window
-        self.w = w
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgCreateChord")
-        dlg.callbacks["ok"].append(self.ok)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
+        w, dlg = self.dialog(window, "dlgCreateChord", self.ok)
         form = vc.Form(dlg, "form")
         dlg.xm_place(form)
         r = self.r = {}
@@ -204,25 +177,21 @@ class CreateChordDlg:
         for name in names:
             n, v = vc.scan_double(vc.text_of(r[name]))
             if n < 1:
-                _box(w, w, w.str_(api.ERR_INVNUMBERS))
+                boxes.show_box(w, w, w.str_(api.ERR_INVNUMBERS))
                 return
             values.append(v)
         x1, y1, x2, y2, z1, z2 = values
         err = w.dll.PyCreateChord(w.view, cartes, x1, y1, z1, x2, y2, z2)
         w.pump()
         if err:
-            _box(w, w, _string(w, err))
+            boxes.show_box(w, w, w.lib.string_at(err))
 
 
 def open_create_chord_dlg(window):
     """OpenCreateChordDlg."""
     w = window
-    dlg = find_dialog(w, "dlgCreateChord")
-    if dlg is None:
-        dlg = CreateChordDlg(w).dlg
-    else:
-        dlg.popup()
-    _set_view_flags(w, api.SHW_CHORDS)
+    dlg = open_once(w, "dlgCreateChord", lambda: CreateChordDlg(w).dlg)
+    vc.set_view_flags(w, api.SHW_CHORDS)
     _undo_mark(w)
     return dlg
 
@@ -237,22 +206,11 @@ def _items(w, func):
     return out
 
 
-def _sensitive(widget, state):
-    """SetSensitiveEx."""
-    if widget.isEnabled() != bool(state):
-        widget.setEnabled(bool(state))
-
-
-class CreateSurfaceDlg:
+class CreateSurfaceDlg(DialogData):
     def __init__(self, window):
-        w = window
-        self.w = w
+        w, dlg = self.dialog(window, "dlgCreateSurface", self.ok)
         self.old_creator_id = ""
         self.old_output_mode = -1
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgCreateSurface")
-        dlg.data = self
-        dlg.callbacks["ok"].append(self.ok)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
         r = self.r = {}
         vc.create_widget_system(
             dlg,
@@ -338,7 +296,7 @@ class CreateSurfaceDlg:
             refs=r)
         r["byLevel"].set_state(True, True)
         r["multiple"].set_state(True, True)
-        _sensitive(r["swRemoveOld"], False)
+        vc.sensitive(r["swRemoveOld"], False)
         for sw, frame in (("single", "frameSingle"),
                           ("multiple", "frameMulti"),
                           ("byLevel", "frameLevel"),
@@ -367,25 +325,25 @@ class CreateSurfaceDlg:
         if not app or not w.lib.get(app, "App.equil"):
             return
         if w.lib.get(app, "App.outputMode") == api.OUTPUTMODE_CARRE:
-            _box(w, self.dlg, w.str_(api.ERR_CARRE_INHIBITS))
+            boxes.show_box(w, self.dlg, w.str_(api.ERR_CARRE_INHIBITS))
             return
         if r["byLevel"].isChecked():
             area = vc.get_option_menu_value(r["area"])
             level = vc.get_text_double(r["level"])
             if level == vc.MAXDOUBLE:
-                _box(w, self.dlg, w.str_(api.ERR_INVNUMBERS))
+                boxes.show_box(w, self.dlg, w.str_(api.ERR_INVNUMBERS))
                 return
             err = w.dll.PyCreateSurfaceByLevel(w.view, area, level)
         else:
             x = vc.get_text_double(r["x"])
             y = vc.get_text_double(r["y"])
             if x == vc.MAXDOUBLE or y == vc.MAXDOUBLE:
-                _box(w, self.dlg, w.str_(api.ERR_INVNUMBERS))
+                boxes.show_box(w, self.dlg, w.str_(api.ERR_INVNUMBERS))
                 return
             err = w.dll.PyCreateSurfaceByXY(w.view, x, y)
         w.pump()
         if err:
-            _box(w, self.dlg, _string(w, err))
+            boxes.show_box(w, self.dlg, w.lib.string_at(err))
 
     def create_multiple(self):
         """CSD_CreateMultiple."""
@@ -403,17 +361,17 @@ class CreateSurfaceDlg:
             level1 = vc.get_text_double(r["mLevel1"])
             level2 = vc.get_text_double(r["mLevel2"])
             if level1 == vc.MAXDOUBLE or level2 == vc.MAXDOUBLE:
-                _box(w, dlg, w.str_(api.ERR_INVNUMBERS))
+                boxes.show_box(w, dlg, w.str_(api.ERR_INVNUMBERS))
                 return
         else:
             if dg.law != api.DGLAW_DELTA:
-                _box(w, dlg, vc.resource_string(r["mLaw"],
+                boxes.show_box(w, dlg, vc.resource_string(r["mLaw"],
                                                 "errWrongCarreLaw"))
                 return
             level1 = 0.0
             level2 = 1.0
         if level1 == level2:
-            _box(w, dlg, vc.resource_string(dlg, "errEqualLevels"))
+            boxes.show_box(w, dlg, vc.resource_string(dlg, "errEqualLevels"))
             return
         if carre_mode:
             r["swRemoveOld"].set_state(True, False)
@@ -424,12 +382,13 @@ class CreateSurfaceDlg:
                 w.pump()
                 if not i:
                     w.dll.Cancel(app)
-                    _box(w, dlg, vc.resource_string(
+                    boxes.show_box(w, dlg, vc.resource_string(
                         dlg, "errOldSurfacesNotFound"))
                     return
         elif carre_mode:
             w.dll.Cancel(app)
-            _box(w, dlg, vc.resource_string(dlg, "errCarreOldSurfaces"))
+            boxes.show_box(w, dlg, vc.resource_string(
+                dlg, "errCarreOldSurfaces"))
             return
         creator = ctypes.c_void_p()
         rc = w.dll.DistributeSurfaces(app, area, dg.count, dg.alpha[0],
@@ -438,13 +397,13 @@ class CreateSurfaceDlg:
         w.pump()
         if rc:
             w.dll.Cancel(app)
-            _box(w, dlg, w.str_(rc), boxes.message_box)
+            boxes.show_box(w, dlg, w.str_(rc), boxes.message_box)
             return
-        self.old_creator_id = _string(w, creator.value) or ""
+        self.old_creator_id = w.lib.string_at(creator.value) or ""
         if not carre_mode:
-            _sensitive(r["swRemoveOld"], bool(dg.count))
+            vc.sensitive(r["swRemoveOld"], bool(dg.count))
             r["swRemoveOld"].set_state(bool(dg.count), True)
-        _set_view_flags(w, api.SHW_SURFACES)
+        vc.set_view_flags(w, api.SHW_SURFACES)
         _undo_mark(w)
 
     def ok(self):
@@ -467,11 +426,11 @@ class CreateSurfaceDlg:
         if not w.dll.PyExaminedSurfaceEx(w.view, ctypes.byref(zone),
                                          ctypes.byref(level),
                                          ctypes.byref(cid)):
-            _box(w, self.dlg, vc.resource_string(
+            boxes.show_box(w, self.dlg, vc.resource_string(
                 self.dlg, "errNoRememberedSurface"))
             return
         if zone.value < 0:
-            _box(w, self.dlg, w.str_(api.ERR_NOSURFZONE))
+            boxes.show_box(w, self.dlg, w.str_(api.ERR_NOSURFZONE))
             return
         vc.set_option_menu_value(r["mArea"], zone.value)
         s = "%g" % level.value
@@ -488,7 +447,7 @@ class CreateSurfaceDlg:
         if not w.dll.PyExaminedSurfaceEx(w.view, ctypes.byref(zone),
                                          ctypes.byref(level),
                                          ctypes.byref(cid)):
-            _box(w, self.dlg, vc.resource_string(
+            boxes.show_box(w, self.dlg, vc.resource_string(
                 self.dlg, "errNoRememberedSurface"))
             return
         area, count, law, carre = (ctypes.c_int() for _ in range(4))
@@ -498,13 +457,13 @@ class CreateSurfaceDlg:
                                        ctypes.byref(a2), ctypes.byref(law),
                                        ctypes.byref(l1), ctypes.byref(l2),
                                        ctypes.byref(carre)):
-            _box(w, self.dlg, vc.resource_string(self.dlg,
+            boxes.show_box(w, self.dlg, vc.resource_string(self.dlg,
                                                  "errBadCreatorId"))
             return
         carre_mode = w.lib.get(w.app, "App.outputMode") == \
             api.OUTPUTMODE_CARRE
         if carre_mode and not carre.value:
-            _box(w, self.dlg, vc.resource_string(self.dlg,
+            boxes.show_box(w, self.dlg, vc.resource_string(self.dlg,
                                                  "errNonCarreMode"))
             return
         vc.set_option_menu_value(r["mArea"], area.value)
@@ -515,17 +474,17 @@ class CreateSurfaceDlg:
         vc.set_text(dg.w_alpha[0], "%g" % a1.value)
         vc.set_text(dg.w_alpha[1], "%g" % a2.value)
         vc.set_option_menu_value(dg.w_law, law.value)
-        self.old_creator_id = _string(w, cid.value) or ""
+        self.old_creator_id = w.lib.string_at(cid.value) or ""
         dg.numbers_changed(None)
         if not carre_mode:
-            _sensitive(r["swRemoveOld"], True)
+            vc.sensitive(r["swRemoveOld"], True)
             r["swRemoveOld"].set_state(True, True)
 
     def select_area(self, wg, data):
         """CbCSD_SelectArea."""
         w = self.w
         if w.lib.get(w.app, "App.outputMode") != api.OUTPUTMODE_CARRE:
-            _sensitive(self.r["swRemoveOld"], False)
+            vc.sensitive(self.r["swRemoveOld"], False)
             self.r["swRemoveOld"].set_state(False, True)
 
     def mark_bounding_elem(self):
@@ -556,42 +515,34 @@ class CreateSurfaceDlg:
             for name in ("mLevel1", "mLevel1Label", "mLevel1Pick",
                          "mLevel2", "mLevel2Label", "mLevel2Pick",
                          "swRemoveOld"):
-                _sensitive(r[name], not b)
-            _sensitive(r["mBoundingElem"], b)
+                vc.sensitive(r[name], not b)
+            vc.sensitive(r["mBoundingElem"], b)
             r["swRemoveOld"].set_state(b, True)
             if b:
                 vc.set_text(r["mLevel1"], "")
                 vc.set_text(r["mLevel2"], "")
                 vc.set_option_menu_value(r["mLaw"], api.DGLAW_DELTA)
-                _sensitive(r["swRemoveOld"], False)
+                vc.sensitive(r["swRemoveOld"], False)
                 self.dg.numbers_changed(None)
 
 
 def open_create_surface_dlg(window):
     """OpenCreateSurfaceDlg."""
     w = window
-    dlg = find_dialog(w, "dlgCreateSurface")
-    if dlg is None:
-        dlg = CreateSurfaceDlg(w).dlg
-    else:
-        dlg.data.dw_csd(None, api.N_NOW)
-        dlg.popup()
-    _set_view_flags(w, api.SHW_SURFACES)
+    dlg = open_once(w, "dlgCreateSurface",
+                    lambda: CreateSurfaceDlg(w).dlg,
+                    lambda dlg: dlg.data.dw_csd(None, api.N_NOW))
+    vc.set_view_flags(w, api.SHW_SURFACES)
     _undo_mark(w)
     return dlg
 
 
 # Grid point(s) ############################################################
 
-class CreateGridPointDlg:
+class CreateGridPointDlg(DialogData):
     def __init__(self, window):
-        w = window
-        self.w = w
+        w, dlg = self.dialog(window, "dlgCreateGridPoint", self.ok)
         self.old_output_mode = -1
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgCreateGridPoint")
-        dlg.data = self
-        dlg.callbacks["ok"].append(self.ok)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
         r = self.r = {}
         vc.create_widget_system(
             dlg,
@@ -671,20 +622,20 @@ class CreateGridPointDlg:
         if not app:
             return
         if w.lib.get(app, "App.outputMode") == api.OUTPUTMODE_CARRE:
-            _box(w, self.dlg, w.str_(api.ERR_CARRE_INHIBITS))
+            boxes.show_box(w, self.dlg, w.str_(api.ERR_CARRE_INHIBITS))
             return
         area = vc.get_option_menu_value(r["area"])
         value = vc.get_text_double(r["value"])
         if value == vc.MAXDOUBLE:
-            _box(w, self.dlg, w.str_(api.ERR_INVNUMBERS))
+            boxes.show_box(w, self.dlg, w.str_(api.ERR_INVNUMBERS))
             return
         if value < 0 or value > 1:
-            _box(w, self.dlg, w.str_(api.ERR_INVAREA))
+            boxes.show_box(w, self.dlg, w.str_(api.ERR_INVAREA))
             return
         err = w.dll.PyCreateGridPoint(w.view, area, value)
         w.pump()
         if err:
-            _box(w, self.dlg, _string(w, err))
+            boxes.show_box(w, self.dlg, w.lib.string_at(err))
 
     def create_multiple(self):
         """CGPD_CreateMultiple."""
@@ -697,7 +648,7 @@ class CreateGridPointDlg:
         carre_mode = w.lib.get(app, "App.outputMode") == \
             api.OUTPUTMODE_CARRE
         if carre_mode and dg.law != api.DGLAW_DELTA:
-            _box(w, self.dlg, vc.resource_string(self.r["mLaw"],
+            boxes.show_box(w, self.dlg, vc.resource_string(self.r["mLaw"],
                                                  "errWrongCarreLaw"))
             return
         w.dll.PyDelGridPointsOfZone(w.view, zone)
@@ -707,9 +658,9 @@ class CreateGridPointDlg:
         w.pump()
         if rc:
             w.dll.Cancel(app)
-            _box(w, self.dlg, w.str_(rc))
+            boxes.show_box(w, self.dlg, w.str_(rc))
             return
-        _set_view_flags(w, api.SHW_GRIDPOINTS)
+        vc.set_view_flags(w, api.SHW_GRIDPOINTS)
         _undo_mark(w)
 
     def ok(self):
@@ -725,7 +676,7 @@ class CreateGridPointDlg:
         dg = self.dg
         cid = ctypes.c_void_p()
         if not w.dll.PyExaminedGridPointEx(w.view, ctypes.byref(cid)):
-            _box(w, self.dlg, vc.resource_string(
+            boxes.show_box(w, self.dlg, vc.resource_string(
                 self.dlg, "errNoRememberedGridPoint"))
             return
         area, count, law, carre = (ctypes.c_int() for _ in range(4))
@@ -735,12 +686,12 @@ class CreateGridPointDlg:
                                          ctypes.byref(a1), ctypes.byref(a2),
                                          ctypes.byref(law),
                                          ctypes.byref(carre)):
-            _box(w, self.dlg, vc.resource_string(self.dlg,
+            boxes.show_box(w, self.dlg, vc.resource_string(self.dlg,
                                                  "errBadCreatorId"))
             return
         if w.lib.get(w.app, "App.outputMode") == api.OUTPUTMODE_CARRE \
                 and not carre.value:
-            _box(w, self.dlg, vc.resource_string(self.dlg,
+            boxes.show_box(w, self.dlg, vc.resource_string(self.dlg,
                                                  "errNonCarreMode"))
             return
         vc.set_option_menu_value(self.r["mZone"], area.value)
@@ -772,12 +723,9 @@ class CreateGridPointDlg:
 def open_create_grid_point_dlg(window):
     """OpenCreateGridPointDlg."""
     w = window
-    dlg = find_dialog(w, "dlgCreateGridPoint")
-    if dlg is None:
-        dlg = CreateGridPointDlg(w).dlg
-    else:
-        dlg.data.dw_cgpd(None, api.N_NOW)
-        dlg.popup()
-    _set_view_flags(w, api.SHW_GRIDPOINTS)
+    dlg = open_once(w, "dlgCreateGridPoint",
+                    lambda: CreateGridPointDlg(w).dlg,
+                    lambda dlg: dlg.data.dw_cgpd(None, api.N_NOW))
+    vc.set_view_flags(w, api.SHW_GRIDPOINTS)
     _undo_mark(w)
     return dlg

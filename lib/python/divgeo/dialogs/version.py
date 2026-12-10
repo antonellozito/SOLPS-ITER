@@ -3,10 +3,9 @@ signature and the version last used in the preferences file, a message
 dialog when either is new."""
 
 import os
-import re
 import sys
 
-from ..core import prefs
+from ..core import prefs, resources
 from . import files, helpwin
 from .base import MessageDialog, create_dialog_ex
 
@@ -17,10 +16,8 @@ PVAL_PREFSPRESENT = "XDivGeo"
 
 def _set_message(dlg, fmt, *args):
     """SetMessageString with GetResourceStringEx of messageStringEx."""
-    names, classes = dlg.path()
-    dlg.set_message(files.resource_string_ex(
-        dlg.window_.application.db, names, classes, "messageStringEx", None,
-        fmt, *args))
+    dlg.set_message(files.widget_string_ex(dlg, "messageStringEx", None,
+                                           fmt, *args))
 
 
 def open_new_prefs_file_dlg(window, use_prefs_file):
@@ -63,8 +60,7 @@ def open_new_version_dlg(window, only_if_needed):
             sys.stderr.flush()
         buf = "%d" % new
         s = prefs.get_string(lib, PSTR_DGVERSION)
-        m = re.match(r"\s*([+-]?\d+)", s)
-        last = int(m.group(1)) if m else 0
+        last = resources.leading(s)[0] or 0
         prefs.set_string(lib, PSTR_DGVERSION, buf)
         if s == buf:
             return None

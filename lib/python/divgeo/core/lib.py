@@ -19,38 +19,28 @@ _CTYPES = {("i", 4): ctypes.c_int, ("u", 8): ctypes.c_ulong,
            ("p", 8): ctypes.c_void_p, ("p", 4): ctypes.c_void_p}
 
 
-def build_folder():
-    """The DivGeo build folder of this SOLPS-ITER session (as the Makefile
-    names it)."""
+def default_path(module="DivGeo", name="divgeo"):
+    """The library lib<name> of the build of modules/<module> of this
+    SOLPS-ITER session (the build folder as the Makefile names it), in the
+    folder of the Python flavour."""
     env = os.environ
     folder = "%s.%s%s" % (env.get("HOST_NAME", ""), env.get("COMPILER", ""),
                           ".debug" if env.get("SOLPS_DEBUG") else "")
-    return os.path.join(env.get("SOLPSTOP", ""), "modules", "DivGeo",
-                        "builds", folder)
+    lib = "lib%s.%s" % (name, "dylib" if sys.platform == "darwin" else "so")
+    return os.path.join(env.get("SOLPSTOP", ""), "modules", module,
+                        "builds", folder, "python", lib)
 
 
-def default_path():
-    """The library of the DivGeo build of this SOLPS-ITER session, in the
-    folder of the Python flavour."""
-    name = "libdivgeo.dylib" if sys.platform == "darwin" else "libdivgeo.so"
-    return os.path.join(build_folder(), "python", name)
-
-
-def build_problems(path):
-    """Why the library of this session cannot be loaded (empty if it can):
-    environment, a build made with Motif last (stamp of the Makefile), a
-    library not built."""
+def build_problems(path, name="divgeo"):
+    """Why the library lib<name> of this session cannot be loaded (empty
+    if it can): environment, library not built."""
     missing = [v for v in ("SOLPSTOP", "HOST_NAME", "COMPILER")
                if not os.environ.get(v)]
     if missing:
         return [", ".join(missing) + " not set: source setup.csh first"]
-    build = build_folder()
-    if os.path.isfile(os.path.join(build, ".gui_motif")):
-        return ["%s was built with Motif (USE_MOTIF): the Python interface "
-                "needs a build without USE_MOTIF" % build]
     if not os.path.isfile(path):
-        return ["libdivgeo not built: run gmake divgeo in $SOLPSTOP "
-                "(no %s)" % path]
+        return ["lib%s not built: run gmake %s in $SOLPSTOP (no %s)"
+                % (name, name, path)]
     return []
 
 
@@ -64,11 +54,17 @@ def cstr(value):
     return None if value is None else value.encode("latin-1")
 
 
-class Library:
+class Fields:
+    """A core library (DivGeo, AMDS): its functions declared (API), the
+    fields of its structures, the resources compiled into it
+    (RESOURCES)."""
+    API = api
+    RESOURCES = "dgResources"
+
     def __init__(self, path):
         self.path = path
         self.dll = ctypes.CDLL(path)
-        api.declare(self.dll)
+        self.API.declare(self.dll)
         self.fields = {}
         k = 0
         while True:
@@ -81,12 +77,6 @@ class Library:
             kind = self.dll.GetPyLayoutType(k).decode()
             self.fields[name.value.decode()] = (offset.value, size, kind)
             k += 1
-        self.rec_size = self.dll.GetPyRecSize()
-        self.rec_dtype = self._rec_dtype()
-        self.tools = dict(
-            (name, ctypes.cast(getattr(self.dll, name), ctypes.c_void_p).value)
-            for name in api.TOOLS)
-        self.tool_names = dict((v, k) for k, v in self.tools.items())
 
     # Fields of the core structures
 
@@ -107,6 +97,29 @@ class Library:
     def set(self, ptr, name, value):
         offset, ctype = self._ctype(name)
         ctype.from_address(ptr + offset).value = value
+
+    def resources(self):
+        """The resource lines compiled into the library (x_~fbr.c)."""
+        arr = ctypes.cast(ctypes.addressof(
+            ctypes.c_char_p.in_dll(self.dll, self.RESOURCES)),
+            ctypes.POINTER(ctypes.c_char_p))
+        lines = []
+        k = 0
+        while arr[k] is not None:
+            lines.append(arr[k].decode("latin-1"))
+            k += 1
+        return lines
+
+
+class Library(Fields):
+    def __init__(self, path):
+        super().__init__(path)
+        self.rec_size = self.dll.GetPyRecSize()
+        self.rec_dtype = self._rec_dtype()
+        self.tools = dict(
+            (name, ctypes.cast(getattr(self.dll, name), ctypes.c_void_p).value)
+            for name in api.TOOLS)
+        self.tool_names = dict((v, k) for k, v in self.tools.items())
 
     def obj_type(self, ptr):
         """Type code of a core object (its first int, GetObjType)."""
@@ -149,15 +162,3 @@ class Library:
         arr = np.frombuffer(raw, dtype=self.rec_dtype, count=n)[first:].copy()
         text = ctypes.string_at(txt.value, ntext.value) if ntext.value else b""
         return arr, text
-
-    def resources(self):
-        """The resource lines compiled into the library (x_~fbr.c)."""
-        arr = ctypes.cast(ctypes.addressof(
-            ctypes.c_char_p.in_dll(self.dll, "dgResources")),
-            ctypes.POINTER(ctypes.c_char_p))
-        lines = []
-        k = 0
-        while arr[k] is not None:
-            lines.append(arr[k].decode("latin-1"))
-            k += 1
-        return lines

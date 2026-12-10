@@ -122,25 +122,3 @@ def _comps(name, spec):
     """The entry of an option: the program name as one component (it may
     contain dots, as dg.exe), then the specifier of the option table."""
     return ((True, name),) + resources._parse_spec(spec)
-
-
-def strtol(text):
-    """The integer of a text as C strtol with base 0 reads it (0 when there
-    is none)."""
-    t = text.lstrip(" \t\n\r\f\v")
-    sign = 1
-    if t[:1] in ("+", "-"):
-        sign = -1 if t[0] == "-" else 1
-        t = t[1:]
-    if t[:2].lower() == "0x" and t[2:3].lower() in "0123456789abcdef" \
-            and t[2:3]:
-        digits, base = t[2:], 16
-    elif t[:1] == "0":
-        digits, base = t, 8
-    else:
-        digits, base = t, 10
-    valid = "0123456789abcdef"[:base]
-    n = 0
-    while n < len(digits) and digits[n].lower() in valid:
-        n += 1
-    return sign * int(digits[:n], base) if n else 0

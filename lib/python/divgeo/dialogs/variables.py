@@ -12,7 +12,7 @@ from PySide6 import QtCore, QtWidgets
 from ..core import api, lib as corelib
 from . import boxes, files, helpwin
 from . import vacreate as vc
-from .base import FormDialog, create_ok_cancel_dialog, find_dialog
+from .base import DialogData, FormDialog, find_dialog, open_once
 from .files import FileSelectionDialog
 
 # What ResetVarsDlgField updates
@@ -33,16 +33,6 @@ def group_list(w, group):
     return [items[k] for k in range(n)]
 
 
-def _str(w, ptr):
-    return w.lib.string_at(ptr)
-
-
-def _strex(widget, name, cls, fmt, *args):
-    names, classes = vc.path_of(widget)
-    return files.resource_string_ex(vc._db(widget), names, classes, name,
-                                    cls, fmt, *args)
-
-
 class VarsEditField:
     """A variable of the dialog: its definition and its widgets."""
 
@@ -53,8 +43,8 @@ class VarsEditField:
         self.var_type = lib.get(vd, "VarDef.varType")
         self.flags = lib.get(vd, "VarDef.flags")
         self.def_type = lib.get(vd, "VarDef.type")
-        self.descr = _str(dlg.w, lib.get(vd, "VarDef.descr")) or ""
-        self.help = _str(dlg.w, lib.get(vd, "VarDef.help"))
+        self.descr = dlg.w.lib.string_at(lib.get(vd, "VarDef.descr")) or ""
+        self.help = dlg.w.lib.string_at(lib.get(vd, "VarDef.help"))
         self.row = lib.get(vd, "VarDef.row")
         self.col = lib.get(vd, "VarDef.col")
         self.new_value = None
@@ -76,7 +66,8 @@ class VarsEditDlg:
         self.dlg = dlg = FormDialog(w, "dlgVarsEdit")
         dlg.data = self
         dlg.wm_close = self.close
-        dlg.setWindowTitle(_str(w, w.dll.GetObjDescription(w.view, obj)))
+        dlg.setWindowTitle(
+            w.lib.string_at(w.dll.GetObjDescription(w.view, obj)))
         self.vsd = w.lib.get(obj, "VarSet.def")
         row = vc.row_column(dlg, "rowcol")
         dlg.xm_place(row)
@@ -227,10 +218,10 @@ class VarsEditDlg:
         p = dll.GetVarEx(w.app, self.obj, f.vd)
         kind = dll.PyVarValueKind(p)
         if flags & (RF_NEWVAL | RF_OLDVAL):
-            s = _str(w, dll.PyVarValueDescr(w.view, p, f.vd)) or ""
-            s = _strex(self.dlg, "strOldVal" if flags & RF_OLDVAL
-                       else "strNewVal", "StrVal", "$(VAR)%s$(VALUE)%s",
-                       f.descr, s)
+            s = w.lib.string_at(dll.PyVarValueDescr(w.view, p, f.vd)) or ""
+            s = files.widget_string_ex(
+                self.dlg, "strOldVal" if flags & RF_OLDVAL else "strNewVal",
+                "StrVal", "$(VAR)%s$(VALUE)%s", f.descr, s)
             if self.message.xm_user == XT_COMP:
                 self.message.xm_user = None
             else:
@@ -244,7 +235,8 @@ class VarsEditDlg:
         if flags & RF_VALUE:
             self.keep_hold += 1
             if f.new_value is not None:
-                vc.set_text(f.new_value, "" if kind else (_str(w, p) or ""))
+                vc.set_text(f.new_value,
+                            "" if kind else (w.lib.string_at(p) or ""))
             self.keep_hold -= 1
         if flags & RF_SEL:
             if f.var_type & api.VTM_HASGROUP:
@@ -260,7 +252,7 @@ class VarsEditDlg:
                 elif kind == 2:
                     b = int(bool(s))
                 else:
-                    b = int((_str(w, p) or "") != s)
+                    b = int((w.lib.string_at(p) or "") != s)
             elif f.var_type & api.VTM_HASGROUP and f.bn_set is not None:
                 b = 1
             if b >= 0:
@@ -270,11 +262,11 @@ class VarsEditDlg:
                 if flags & RF_HOLD and self.sw_hold is not None:
                     if not self.n_sensitive:
                         self.sw_hold.set_state(False, False)
-                _sensitive(f.bn_set, f.sensitive)
+                vc.sensitive(f.bn_set, f.sensitive)
                 if self.bn_accept_all is not None:
-                    _sensitive(self.bn_accept_all, self.n_sensitive)
+                    vc.sensitive(self.bn_accept_all, self.n_sensitive)
                 if self.bn_reset_all is not None:
-                    _sensitive(self.bn_reset_all, self.n_sensitive or (
+                    vc.sensitive(self.bn_reset_all, self.n_sensitive or (
                         self.sw_hold is not None and
                         self.sw_hold.isChecked()))
 
@@ -291,7 +283,7 @@ class VarsEditDlg:
         w = self.w
         if i != api.ERR_USEDBY:
             return w.str_(i)
-        return _str(w, w.dll.WhyLockedEx(w.view, self.obj, f.vd))
+        return w.lib.string_at(w.dll.WhyLockedEx(w.view, self.obj, f.vd))
 
     def is_empty_field(self, f):
         """IsEmptyField (the test of the object type, never a group, kept
@@ -399,8 +391,8 @@ class VarsEditDlg:
             boxes.error_box(self.dlg, vc.resource_string(self.dlg,
                                                          "errBadNumber"))
             return
-        self.message.set_label(_strex(self.dlg, "msgObjectsMatching", None,
-                                      "$(COUNT)%d", n))
+        self.message.set_label(files.widget_string_ex(
+            self.dlg, "msgObjectsMatching", None, "$(COUNT)%d", n))
         self.message.xm_user = XT_COMP
 
     def display(self):
@@ -450,7 +442,6 @@ class VarsEditDlg:
 
     def dw_notify(self, widget, kind, obj, user=None):
         """DwNotifyVarsDlg."""
-        from ..app.window import CHF_MARK, CHF_VARDEFS, CHF_VARS
         w = self.w
         if kind == api.N_DESTROYVIEW:
             self.view_destroyed = True
@@ -461,15 +452,15 @@ class VarsEditDlg:
             self.destroy()
             return
         if kind == api.N_ALT:
-            if w.changes & CHF_VARDEFS:
+            if w.changes & api.CHF_VARDEFS:
                 self.destroy()
                 return
             if not self.dlg.isVisible():
                 return
-        if w.changes & CHF_VARS or kind == api.N_USER:
-            self.dlg.setWindowTitle(_str(w, w.dll.GetObjDescription(
+        if w.changes & api.CHF_VARS or kind == api.N_USER:
+            self.dlg.setWindowTitle(w.lib.string_at(w.dll.GetObjDescription(
                 w.view, self.obj)))
-        if w.changes & (CHF_VARS | CHF_MARK) or kind == api.N_USER:
+        if w.changes & (api.CHF_VARS | api.CHF_MARK) or kind == api.N_USER:
             hold = self.sw_hold is not None and self.sw_hold.isChecked()
             for f in list(self.fields):
                 self.reset_field(f, RF_SENS | (0 if hold else RF_VALUE))
@@ -484,12 +475,6 @@ class VarsEditDlg:
         if not w.app:
             return
         open_vars_file_set_dlg(w, f)
-
-
-def _sensitive(widget, state):
-    """SetSensitiveEx."""
-    if widget.isEnabled() != bool(state):
-        widget.setEnabled(bool(state))
 
 
 class _FieldEvents(QtCore.QObject):
@@ -559,14 +544,9 @@ def _vars_file_set(w, dlg, f):
 
 # Invalid variables ########################################################
 
-class InvalidVarsDlg:
+class InvalidVarsDlg(DialogData):
     def __init__(self, window):
-        w = window
-        self.w = w
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgInvalidVars")
-        dlg.data = self
-        dlg.callbacks["ok"].append(self.where)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
+        w, dlg = self.dialog(window, "dlgInvalidVars", self.where)
         self.list = vc.ScrolledList(dlg, "list")
         dlg.xm_place(self.list)
         self.list.default_callbacks.append(self.where)
@@ -615,10 +595,6 @@ class InvalidVarsDlg:
 
 def open_invalid_vars_dlg(window):
     """OpenInvalidVarsDlg."""
-    dlg = find_dialog(window, "dlgInvalidVars")
-    if dlg is not None:
-        dlg.data.reset()
-        dlg.popup()
-    else:
-        dlg = InvalidVarsDlg(window).dlg
-    return dlg
+    return open_once(window, "dlgInvalidVars",
+                     lambda: InvalidVarsDlg(window).dlg,
+                     lambda dlg: dlg.data.reset())

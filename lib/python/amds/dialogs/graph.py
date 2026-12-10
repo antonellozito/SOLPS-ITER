@@ -23,6 +23,7 @@ from ...divgeo.view import themes
 from ..app.application import out
 from ..core import api, lib as corelib
 from . import boxes
+from ...divgeo.dialogs.base import open_once
 from .boxes import find_dialog
 
 DLG_GRAPH = "dlgGraph"
@@ -128,7 +129,6 @@ class GraphDialog(FormDialog):
         GRAPHS[self.gid] = self
         self.mode = 0
         self.realized = False
-        self.exposes = 0
         self.calc_proc = None
         self.calc_file = None
         self.update_timer = QtCore.QTimer(self)
@@ -143,7 +143,6 @@ class GraphDialog(FormDialog):
         self.adjustSize()
         self.manage()
         self.realize_view()
-        self.opened()
         w.add_dependent(self, api.N_NOW | api.N_SEL | api.N_ALT,
                         lambda *a: self.input())
 
@@ -216,9 +215,6 @@ class GraphDialog(FormDialog):
         self.tm_repaint = resources.to_int(res("repaintInterval",
                                                "RepaintInterval", "500"))
 
-    def opened(self):
-        """The dialog is made and shown (a hook of the identity tests)."""
-
     # The view (the calls of py_graph.c)
 
     def realize_view(self):
@@ -250,7 +246,7 @@ class GraphDialog(FormDialog):
         (classic and light), the plotting colours of the dark theme."""
         pixel = self.pixels.get(mode, 0)
         if themes.current == "dark":
-            if MODES[mode] is _BG:
+            if MODES.get(mode) is _BG:
                 pixel = themes.BACKGROUND["dark"]
             else:
                 pixel = themes.colour(pixel, "dark")
@@ -308,12 +304,10 @@ class GraphDialog(FormDialog):
             self._queue_expose()
 
     def _queue_expose(self):
-        self.exposes += 1
         QtCore.QTimer.singleShot(0, self.expose)
 
     def expose(self):
         """CbGraphDlgExpose."""
-        self.exposes -= 1
         if not self.destroyed_ and self.g is not None:
             self.dll.PyGraphExpose(self.g)
 
@@ -332,9 +326,9 @@ class GraphDialog(FormDialog):
     def input(self):
         """CbGraphDlgInput, DwGraphDlg."""
         if self.is_mapped():
-            self.update()
+            self.update_dlg()
 
-    def update(self):
+    def update_dlg(self):
         dll = self.dll
         if self.calc_proc is not None:
             return
@@ -372,15 +366,12 @@ class GraphDialog(FormDialog):
             cmd_str = app.app_string("graphCmd", "GraphCmd",
                                      "./calc_atomic_data")
         ss = self.w.subset
-        names = []
         lines = []
         for vd in lib.group(lib.get(ss, "Doc.varDefs")):
             name = corelib.text(dll.PyVarDefName(vd))
-            names.append(name + "\n")
             if lib.get(vd, "VarDef.flags") & api.VDF_REACTIONS:
                 lines.append("%s\n%s\n" % (name, corelib.text(
                     dll.GetParticleVar(ss, r, None, vd))))
-        out(1, "".join(names))
         try:
             inp = tempfile.TemporaryFile(prefix="amds_", dir="/tmp")
         except OSError:
@@ -418,14 +409,9 @@ class GraphDialog(FormDialog):
             return
         if self.calc_proc.poll() is not None:
             self.calc_proc = None
-            self.update()
+            self.update_dlg()
             return
         self.calc_timer.start(self.tm_kill)
-
-    def busy(self):
-        """A calculation, a repaint or an exposure to come (the tests)."""
-        return (self.calc_proc is not None or self.update_timer.isActive()
-                or self.exposes > 0)
 
     # Buttons
 
@@ -463,12 +449,8 @@ class _Ended:
 
 def open_graph_dlg(w):
     """OpenGraphDlg."""
-    dlg = find_dialog(w, DLG_GRAPH)
-    if dlg is None:
-        dlg = GraphDialog(w)
-    else:
-        dlg.popup()
-    dlg.update()
+    dlg = open_once(w, DLG_GRAPH, lambda: GraphDialog(w), find=find_dialog)
+    dlg.update_dlg()
     return dlg
 
 
@@ -486,7 +468,6 @@ class PrintDialog(MessageDialog):
         form = vc.Form(self, "form")
         self.xm_place(form)
         pd = vc.Pulldown(form, "cmdTypeMenu")
-        out(2, "Warning - CreateWidgetSystem() - 'O:' is obsolete\n")
         self.cmd_type = vc.OptionMenu(form, "cmdType", pd)
         self.cmd_type.xm_user = 0x0101
         form.xm_place(self.cmd_type)
@@ -557,9 +538,5 @@ class PrintDialog(MessageDialog):
 
 def open_print_dlg(gdlg):
     """OpenPrintDlg."""
-    dlg = find_dialog(gdlg, DLG_PRINT)
-    if dlg is None:
-        dlg = PrintDialog(gdlg)
-    else:
-        dlg.popup()
-    return dlg
+    return open_once(gdlg, DLG_PRINT, lambda: PrintDialog(gdlg),
+                     find=find_dialog)
