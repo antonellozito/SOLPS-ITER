@@ -3,6 +3,10 @@ the library (src/py/py_cmds.c), the dialogs here."""
 
 from ..dialogs import boxes, files, text
 
+# the library functions of the menus that take the selected positions
+SELECTION = ("PyCbActivate", "PyCbDeactivate", "PyCbCut", "PyCbCopy",
+             "PyCbCrop")
+
 
 class Commands:
     def __init__(self, window):
@@ -12,6 +16,20 @@ class Commands:
 
     def _positions(self):
         return self.lib.positions(self.w.list.positions())
+
+    def library(self, name):
+        """The handler of a menu entry that only calls the library function
+        name with the view (the subset for PyUndo and PyRedo, the view and
+        the selected positions for those of SELECTION)."""
+        def handler(entry=None):
+            w = self.w
+            if name in ("PyUndo", "PyRedo"):
+                getattr(self.dll, name)(w.subset)
+            elif name in SELECTION:
+                getattr(self.dll, name)(w.view, *self._positions())
+            else:
+                getattr(self.dll, name)(w.view)
+        return handler
 
     # File
 
@@ -26,9 +44,6 @@ class Commands:
 
     def cb_file_output(self, entry=None):
         files.open_file_output_dlg(self.w)
-
-    def cb_file_quit(self, entry=None):
-        self.dll.PyCbFileQuit(self.w.view)
 
     def cb_new_view(self, entry=None):
         """CbNewView: a subset of all reactions."""
@@ -55,13 +70,13 @@ class Commands:
 
     def cb_restrict_input(self, entry):
         if entry.user:
-            self.dll.PyCbRestrictInput(self.w.view, entry.user,
-                                       int(entry.name == "__all__"))
+            self.dll.PyCbRestrict(self.w.view, entry.user, 1,
+                                  int(entry.name == "__all__"))
 
     def cb_restrict_output(self, entry):
         if entry.user:
-            self.dll.PyCbRestrictOutput(self.w.view, entry.user,
-                                        int(entry.name == "__all__"))
+            self.dll.PyCbRestrict(self.w.view, entry.user, 0,
+                                  int(entry.name == "__all__"))
 
     def cb_forbid_particle(self, entry):
         if entry.user:
@@ -72,33 +87,6 @@ class Commands:
         self.dll.PyCbRestrictType(self.w.view, entry.user)
 
     # Edit
-
-    def cb_edit_undo(self, entry=None):
-        self.dll.PyUndo(self.w.subset)
-
-    def cb_edit_redo(self, entry=None):
-        self.dll.PyRedo(self.w.subset)
-
-    def cb_edit_redo_all(self, entry=None):
-        self.dll.PyCbEditRedoAll(self.w.view)
-
-    def cb_activate(self, entry=None):
-        self.dll.PyCbActivate(self.w.view, *self._positions())
-
-    def cb_deactivate(self, entry=None):
-        self.dll.PyCbDeactivate(self.w.view, *self._positions())
-
-    def cb_cut(self, entry=None):
-        self.dll.PyCbCut(self.w.view, *self._positions())
-
-    def cb_copy(self, entry=None):
-        self.dll.PyCbCopy(self.w.view, *self._positions())
-
-    def cb_crop(self, entry=None):
-        self.dll.PyCbCrop(self.w.view, *self._positions())
-
-    def cb_paste_or(self, entry=None):
-        self.dll.PyCbPasteOr(self.w.view)
 
     def cb_goto(self, entry):
         """CbGoto: the reaction shown at the top of the list."""

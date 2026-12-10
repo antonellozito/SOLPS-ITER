@@ -41,11 +41,7 @@ def info(args):
         build = b2build.build_dir(args.standalone,
                                        args.debugger is not None)
         rows.append(("Build", build))
-        kind = b2build.graphics(build)
-        rows.append(("Graphics", {"python": "Python", "ncar":
-                                  "NCAR Graphics (USE_NCAR)"}.get(
-                                      kind, "unknown (no stamp file)")))
-        exe = os.path.join(build, prog + ".exe")
+        exe = b2build.python_exe(build, prog)
         rows.append((prog + ".exe", "found" if os.path.isfile(exe)
                      else "not built (run make in modules/B2.5)"))
     rows.append(("Run directory", os.path.abspath(args.rundir)))

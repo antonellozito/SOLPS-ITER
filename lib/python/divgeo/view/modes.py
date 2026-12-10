@@ -8,6 +8,8 @@ DivGeo, main window main, drawing area draw)."""
 from ..core import resources
 
 PATH_NAMES = ["DivGeo", "main", "draw"]
+# the renderers of the drawing area (described in canvas.py)
+RENDERERS = ("auto", "x", "hidpi", "smooth")
 PATH_CLASSES = ["DivGeo", "XmMainWindow", "XmDrawingArea"]
 
 # viewExtRes: (field, resource name, class, default)
@@ -134,10 +136,9 @@ def read_view_resources(db):
     value = get("useSquares", "UseSquares")
     flag = resources.to_bool(value) if value is not None else None
     out["bUseSquares"] = 1 if flag else 0
-    # the renderer of the Python interface (canvas.RENDERERS)
+    # the renderer of the Python interface
     value = (get("renderer", "Renderer") or "").strip().lower()
-    out["renderer"] = (value if value in ("auto", "x", "hidpi", "smooth")
-                       else "auto")
+    out["renderer"] = value if value in RENDERERS else "auto"
     return out
 
 

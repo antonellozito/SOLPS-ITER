@@ -8,6 +8,7 @@ from ...divgeo.dialogs import vacreate as vc
 from ...divgeo.dialogs.base import FormDialog
 from ...divgeo.dialogs.files import resource_string_ex
 from ..core import api, lib as corelib
+from ...divgeo.dialogs.base import open_once
 from .boxes import find_dialog
 from .graph import set_value
 from .lists import scrolled_list
@@ -251,9 +252,5 @@ class VarsEditDialog(FormDialog):
 
 def open_vars_edit_dlg(w, particles):
     """OpenVarsEditDlg."""
-    dlg = find_dialog(w, DLG_PVARSEDIT if particles else DLG_RVARSEDIT)
-    if dlg is None:
-        dlg = VarsEditDialog(w, particles)
-    else:
-        dlg.popup()
-    return dlg
+    return open_once(w, DLG_PVARSEDIT if particles else DLG_RVARSEDIT,
+                     lambda: VarsEditDialog(w, particles), find=find_dialog)

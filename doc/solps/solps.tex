@@ -341,8 +341,8 @@ To best use the \SOLPSITER code suite, the user will need, locally installed:
 \item[MPI] Parallelization framework (optional)
 \item[NAG]\index{NAG} mathematical library (optional) (available from \href{http://www.nag.com/content/nag-library}{http://www.nag.com/content/nag-library})
 \item[BLAS/LAPACK] mathematical libraries (available from \href{http://www.netlib.org/}{http://www.netlib.org/})
-\item[NCAR] plotting library (optional, only for the NCAR Graphics versions of the {\tt B2.5} graphical programs and of {\tt Carre2}, built with {\tt USE\_NCAR}, see Section~\ref{sec:b2plotpy}; available from \href{https://www.ncl.ucar.edu/Download/}{https://www.ncl.ucar.edu/Download/})
-\item[Motif] user interface library, with {\tt libXp} and {\tt libXpm} (optional, only for the Motif version of {\tt DivGeo} and for {\tt AMDS}, built with {\tt USE\_MOTIF}, see Section~\ref{sec:dgpython})
+\item[NCAR] plotting library (optional, only for the NCAR Graphics versions of the {\tt B2.5} graphical programs and of {\tt Carre2}, built where it is found and used with {\tt USE\_NCAR}, see Section~\ref{sec:b2plotpy}; available from \href{https://www.ncl.ucar.edu/Download/}{https://www.ncl.ucar.edu/Download/})
+\item[Motif] user interface library, with {\tt libXp} and {\tt libXpm} (optional, only for the Motif versions of {\tt DivGeo} and {\tt AMDS}, built where it is found and used with {\tt USE\_MOTIF}, see Section~\ref{sec:dgpython})
 \item[GR] plotting library (optional, developed at FZ-J{\"u}lich, available as an open-source package at \href{https://github.com/iterorganization/GR-Software}{https://github.com/iterorganization/GR-Software})
 \item[GKS] graphical kernel library (available from \href{http://ngwww.ucar.edu}{http://ngwww.ucar.edu})
 \item[HDF5] data storage library (available from \href{http://support.hdfgroup.org/HDF5/}{http://support.hdfgroup.org/HDF5/}). {\bf Note:} Do not use HDF5 version 1.14.3 as it contains a bug that will conflict with NetCDF file usage.
@@ -383,7 +383,7 @@ it is possible to automatically obtain several libraries which might be not alre
 
 \begin{sloppypar}
 \index{Python, local installation}\index{install\_dependencies}\index{install\_python}\label{sec:localpython}
-The {\tt install\_dependencies} script offers to build a local \SOLPSITERns-specific Python installation, a step which can also be run alone with the {\tt install\_python} script. This is useful even if another Python installation already exists on the system, since it guarantees that the Python version and the external Python modules needed by the \SOLPSITER Python tools, the graphics of \btwoplot (Section~\ref{sec:b2plotpy}) and the graphical interface of {\tt DivGeo} (Section~\ref{sec:dgpython}) included, are all present, in suitable versions. It is not needed to compile \SOLPSITERns. The Python source code is downloaded from \href{https://www.python.org/ftp/python/}{https://www.python.org/ftp/python/}, compiled and installed in the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}/python} directory. The latest released micro version of the 3.13 Python series set is currently used. The external Python modules listed in the script (currently {\tt numpy}, {\tt matplotlib}, {\tt PySide6-Essentials} and {\tt netCDF4}) are then installed into it with {\tt pip}. The modules of the graphical interface {\tt solpsviewer} are added by the {\tt install\_solpsviewer} script (Section~\ref{sec:solpsviewer}), the Python modules of a local IMAS installation by the {\tt install\_imas} script, which builds this Python installation first if it is not present; if the Python installation is built again later, {\tt install\_python} offers to install the IMAS Python modules again.
+The {\tt install\_dependencies} script offers to build a local \SOLPSITERns-specific Python installation, a step which can also be run alone with the {\tt install\_python} script. This is useful even if another Python installation already exists on the system, since it guarantees that the Python version and the external Python modules needed by the \SOLPSITER Python tools, the graphics of \btwoplot (Section~\ref{sec:b2plotpy}) and the graphical interface of {\tt DivGeo} (Section~\ref{sec:dgpython}) included, are all present, in suitable versions. It is not needed to compile \SOLPSITERns. The Python source code is downloaded from \href{https://www.python.org/ftp/python/}{https://www.python.org/ftp/python/}, compiled and installed in the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}/python} directory. The latest released micro version of the 3.13 Python series is currently used. The external Python modules listed in the script (currently {\tt numpy}, {\tt matplotlib}, {\tt PySide6-Essentials} and {\tt netCDF4}) are then installed into it with {\tt pip}. The Python modules of a local IMAS installation are added by the {\tt install\_imas} script, which builds this Python installation first if it is not present; if the Python installation is built again later, {\tt install\_python} offers to install the IMAS Python modules again.
 If this is done, at every initialization of a \SOLPSITER session, the \SOLPSITERns-specific Python environment takes precedence over any other Python installation that may have been already active before in the system; the commands {\tt python}, {\tt python3}, {\tt pip} and {\tt pip3} will all refer to it.
 \end{sloppypar}
 
@@ -934,8 +934,8 @@ The {\tt setup.csh} file and its subsidiaries {\tt \$\{SOLPSTOP\}/SETUP/setup.cs
 \item {\tt NCDIR}\index{NCDIR}, the root of the {\tt NetCDF} tree, and {\tt LD\_NETCDF}, the appropriate loader instruction to load {\tt NetCDF}
 \item {\tt PERFMON}\index{PERFMON}, an environment variable used by the compiler to know whether to enable the performance monitoring libraries
 \item {\tt SOLPS\_CPP}\index{SOLPS\_CPP}, an environment variable containing the global "defines" to use during compilation of {\tt SOLPS} code components
-\item {\tt USE\_NCAR}\index{USE\_NCAR}, if set, builds the {\tt B2.5} graphical programs and {\tt Carre2} with {\tt NCAR} Graphics instead of the Python graphics (Section~\ref{sec:b2plotpy}); it must be set before {\tt setup.csh} is sourced
-\item {\tt USE\_MOTIF}\index{USE\_MOTIF}, if set, builds the Motif version of {\tt DivGeo} instead of its Python interface, and builds {\tt AMDS} (Section~\ref{sec:dgpython}); it must be set before {\tt setup.csh} is sourced
+\item {\tt USE\_NCAR}\index{USE\_NCAR}, if set, runs the {\tt NCAR} Graphics versions of the {\tt B2.5} graphical programs and of {\tt Carre2} instead of the Python graphics, where they are built (Section~\ref{sec:b2plotpy})
+\item {\tt USE\_MOTIF}\index{USE\_MOTIF}, if set, runs the Motif versions of {\tt DivGeo} and {\tt AMDS} instead of their Python interfaces, where they are built (Section~\ref{sec:dgpython})
 \item some aliases to move around the tree ({\tt sbb}, {\tt sei}, {\it etc.})
 \item some aliases for plotting ({\tt xyplot}, etc...)
 \item two aliases to swap between the debug and no\_debug versions of the code ({\tt set\_debug} and {\tt unset\_debug})
@@ -1377,7 +1377,9 @@ Allows for the provision of chemistry set files to be used by {\tt Eirene}, thro
 pre-processing by {\tt Uinp}. See the dedicated manual {\tt \$\{SOLPSTOP\}/modules/amds/doc/manual.pdf} for full
 details.
 
-The {\tt AMDS} program can be called by use of the {\tt amds} script.
+The {\tt AMDS} program can be called by use of the {\tt amds} script. Its
+Python interface and its Motif version are built and chosen as those of
+{\tt DG} (Section~\ref{sec:dgpython}).
 
 Several {\tt AMDS} files are provided by default as part of the \SOLPSITER distribution. Users are encouraged to browse through those files to see which ones could fit their needs on a case-by-case basis. Of particular note is the {\tt Uinp\_defaults.amd} file, which provides the same set of reactions as the {\tt Uinp} default recommended set.
 
@@ -1850,7 +1852,7 @@ for the definitions of the regions and surfaces)\index{SOLPS\_FLUIDS}\index{NREG
   \item[install\_imas]\index{install\_imas} This script locally downloads and installs all relevant pieces of the IMAS environment (AL core library and its Python interface, data dictionary, data access libraries for Python, C++ and Fortran, GGD library, plus all needed dependencies) needed to fully exploit the \SOLPSITER capabilities within the IMAS environment. The Python modules are installed into the local \SOLPSITERns-specific Python installation (Section~\ref{sec:localpython}), which the script builds first with {\tt install\_python} if it is not present. At the same time, it automatically appends the relevant paths into a {\tt \$\{SOLPSTOP\}/SETUP/setup.csh.\$\{HOST\_NAME\}.\$\{COMPILER\}.local} file, so that the IMAS environment results fully loaded upon entering the \SOLPSITER environment. The script only works on local hosts ({\bf LINUX} and {\bf DARWIN}).
   \item[install\_miniforge]\index{install\_miniforge} This script installs a \SOLPSITER-specific local Conda installation, based on {\tt miniforge}, located in the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}} directory. Such installation is required to obtain some external packages needed by the compilation of the code when the local host is {\bf LINUX}, namely Blas/Lapack, NetCDF and NCARG (with {\tt USE\_NCAR}), using the {\tt install\_dependencies} script.
   \item[install\_python]\index{install\_python} This script builds a local \SOLPSITERns-specific Python installation, located in the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}/python} directory, installs into it the external Python modules needed by the \SOLPSITER Python tools, and activates it in the {\tt \$\{SOLPSTOP\}/SETUP/\allowbreak setup.csh.\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}.local} file (see Section~\ref{sec:localpython}). It is also run by the {\tt install\_dependencies} script and, when no local Python installation is present, by the {\tt install\_imas} script.
-  \item[install\_solpsviewer]\index{install\_solpsviewer} This script installs {\tt solpsviewer}, the graphical interface of the runs, kept in a repository of its own (Section~\ref{sec:solpsviewer}): it clones it onto the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}/solpsviewer} directory (or updates it), installs the external Python modules it needs into the local \SOLPSITERns-specific Python installation of {\tt install\_python}, or checks that any other Python used has them, builds its Fortran kernels for that Python (with {\tt gfortran}; without it {\tt solpsviewer} uses their slower Python versions), and puts its {\tt solpsviewer} command in the path of the \SOLPSITER sessions in the {\tt \$\{SOLPSTOP\}/SETUP/\allowbreak setup.csh.\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}.local} file. Devices given as arguments also get their experimental data libraries, installed into the local \SOLPSITERns-specific Python installation with their reduced requirements. Available arguments: {\tt AUG} (for ASDEX Upgrade).
+  \item[install\_solpsviewer]\index{install\_solpsviewer} This script installs {\tt solpsviewer}, a graphical interface of the runs kept in a repository of its own.
   \item[last\_2d]\index{last\_2d} Averaging script for {\tt tracing/*.trc}, {\tt b2time.nc} and {\tt b2tallies.nc} files. Averaging can be perfromed over the last {\tt N} iterations or last {\tt n} seconds. Writes raw output to {\tt last\_2d\_out} and formatted output to {\tt last\_2d\_out\_f}, the latter is governed by the {\tt last\_2d.cmd} file (default example of this file can be found in {\tt \$SOLPSTOP/scripts/commands}). Read the script header for further details.
   \item[lln]\index{lln} Lists the chain of symbolic links leading to a file.
   \item[lndr]\index{lndr} routine to generate shadow trees.
@@ -3867,7 +3869,7 @@ The file can be converted into a PostScript file by means of the command:
 \begin{verbatim}
   ctrans -d ps.mono b2yg.plt > b2yg.ps
 \end{verbatim}
-With the Python graphics of {\tt B2.5} (the default build, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yg.pdf} instead (make target of the same name); the {\tt b2yg.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
+With the Python graphics of {\tt B2.5} (the default, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yg.pdf} instead (make target of the same name); the {\tt b2yg.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
 
 The input file {\tt b2yg.dat} looks like:
 \VerbatimInput[fontsize=\footnotesize]{b2yg.dat}
@@ -3981,7 +3983,7 @@ The files can be converted into PostScript by means of the commands:
   ctrans -d ps.mono b2yi.plt > b2yi.ps
   ctrans -d ps.mono b2yp.plt > b2yp.ps
 \end{verbatim}
-With the Python graphics of {\tt B2.5} (the default build, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yi.pdf} and {\tt b2yp.pdf} instead (make targets of the same names); the {\tt b2yi.plt} and {\tt b2yp.plt} files and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
+With the Python graphics of {\tt B2.5} (the default, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yi.pdf} and {\tt b2yp.pdf} instead (make targets of the same names); the {\tt b2yi.plt} and {\tt b2yp.plt} files and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
 
 The input file {\tt b2yi.dat} looks like:
 \VerbatimInput[fontsize=\footnotesize]{b2yi.dat}
@@ -4078,7 +4080,7 @@ and an easier-to-read font.\index{ncar.cfg} The file can be converted into a Pos
 \begin{verbatim}
   ctrans -d ps.mono b2yr.plt > b2yr.ps
 \end{verbatim}
-With the Python graphics of {\tt B2.5} (the default build, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yr.pdf} instead (make target of the same name); the {\tt b2yr.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
+With the Python graphics of {\tt B2.5} (the default, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yr.pdf} instead (make target of the same name); the {\tt b2yr.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
 
 The input file for {\tt b2yr} is {\tt b2yr.dat}, and an example is provided below:
 \VerbatimInput[fontsize=\footnotesize]{b2yr.dat}
@@ -4116,7 +4118,7 @@ a PostScript file by means of the command:
 \begin{verbatim}
   ctrans -d ps.mono b2ym.plt > b2ym.ps
 \end{verbatim}
-With the Python graphics of {\tt B2.5} (the default build, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2ym.pdf} instead (make target of the same name); the {\tt b2ym.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
+With the Python graphics of {\tt B2.5} (the default, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2ym.pdf} instead (make target of the same name); the {\tt b2ym.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
 
 The input file {\tt b2ym.dat} looks like:
 \VerbatimInput[fontsize=\footnotesize]{b2ym.dat}
@@ -4171,7 +4173,7 @@ a PostScript file by means of the command:
 \begin{verbatim}
   ctrans -d ps.mono b2yn.plt > b2yn.ps
 \end{verbatim}
-With the Python graphics of {\tt B2.5} (the default build, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yn.pdf} instead (make target of the same name); the {\tt b2yn.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
+With the Python graphics of {\tt B2.5} (the default, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yn.pdf} instead (make target of the same name); the {\tt b2yn.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
 
 The input file {\tt b2yn.dat} looks like:
 \VerbatimInput[fontsize=\footnotesize]{b2yn.dat}
@@ -4219,7 +4221,7 @@ will produce a {\tt b2yq.plt} file containing a quick display of the
 {\tt B2.5} evolution data, as well as a {\tt b2yq.prt} ASCII file containing
 some additional output.
 The data from {\tt B2.5} is extracted from the {\tt b2ftrace} file.
-With the Python graphics of {\tt B2.5} (the default build, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yq.pdf} instead (make target of the same name); the {\tt b2yq.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
+With the Python graphics of {\tt B2.5} (the default, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yq.pdf} instead (make target of the same name); the {\tt b2yq.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
 
 The input file {\tt b2yq.dat} looks like:
 \VerbatimInput[fontsize=\footnotesize]{b2yq.dat}
@@ -6230,18 +6232,21 @@ it back into {\tt DG} ({\tt File|Import|Mesh}) to check it.
 \section{Python interface and Motif version}
 \label{sec:dgpython}\index{DivGeo, Python interface}\index{USE\_MOTIF}
 
-{\tt DivGeo} was originally written for Motif. By default {\tt gmake divgeo} builds
+{\tt DivGeo} was originally written for Motif. {\tt gmake divgeo} always builds
 its core as a library ({\tt libdivgeo}, in the {\tt python} folder of the
 build folder) for a Python interface ({\tt lib/python/divgeo}) with the
 same menus, dialogs, mouse tools, messages and files as the Motif program;
-Motif is not needed.
+Motif is not needed. Its {\tt classic} theme looks like the Motif program,
+but not pixel for pixel. {\tt gmake amds} builds {\tt AMDS} in the same
+way ({\tt libamds}, {\tt lib/python/amds}).
 
-With {\tt USE\_MOTIF} set, the original Motif program
-{\tt dg.exe} is built instead; this needs Motif (with {\tt libXp} and
-{\tt libXpm}), otherwise {\tt make} stops. {\tt AMDS} is also built only
-with {\tt USE\_MOTIF}. {\tt USE\_MOTIF} must be set before
-{\tt setup.csh} is sourced (for instance in
-{\tt \$\{SOLPSTOP\}/SETUP/setup.csh.\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}.pre}).
+Where Motif (with {\tt libXp} and {\tt libXpm}) is found, the original
+Motif programs ({\tt dg.exe}, {\tt amds}) are built as well. At each
+start, {\tt dg} and {\tt amds} run the Motif program when
+{\tt USE\_MOTIF} is set (any value) and it is built; otherwise the Python
+interface when the Python of the session has what it needs
+(Section~\ref{sec:b2plotpy}); otherwise the Motif program if it is built,
+with one line saying so.
 
 \chapter{Running Carre}
 \label{cha:carre}\index{Carre, running}
@@ -17769,7 +17774,8 @@ For LFS snowflake topologies, face-based regions 15 and 17, the core boundary an
 \btwoplot is designed to take data from {\tt B2}, {\tt B2.5} or {\tt B2.5-Eirene} and plot it
 under interactive control.  It was written for {\tt NCAR}; by default its
 drawing calls go to the Python graphics (Section~\ref{sec:b2plotpy}), and
-{\tt B2.5} built with {\tt USE\_NCAR} gives the original {\tt NCAR} program.
+with {\tt USE\_NCAR} set the original {\tt NCAR} program is used where it
+is built.
 Some, but far from all, functionalities
 have been ported so that \btwoplot may also work in the {\tt PLPLOT}
 environment. Preprocessing before compilation with {\tt -DPLPLOT} option is then necessary
@@ -17835,7 +17841,7 @@ no longer needed.
 \section{Environment variables}
 
 \begin{description}
-\item[B2PLOT\_DEV]\index{B2PLOT\_DEV} is used to specify plotting to any combination of {\tt x11}, {\tt ps} or {\tt cgm} (default is {\tt x11}, set by {\tt setup.csh}; with the Python graphics {\tt x11} gives one window per page and {\tt cgm} needs the NCAR Graphics build, see Section~\ref{sec:b2plotpy}).  Under {\tt tcsh}, use
+\item[B2PLOT\_DEV]\index{B2PLOT\_DEV} is used to specify plotting to any combination of {\tt x11}, {\tt ps} or {\tt cgm} (default is {\tt ps}; with the Python graphics {\tt x11} gives one window per page and {\tt cgm} needs the NCAR Graphics build, see Section~\ref{sec:b2plotpy}).  Under {\tt tcsh}, use
   \begin{verbatim}
 setenv B2PLOT_DEV 'x11 ps'
   \end{verbatim}
@@ -19497,23 +19503,20 @@ If the user wants to use the heat transfer model for the monoblock and/or the re
 
 \btwoplot and the B2 post-processors {\tt b2yg}, {\tt b2yi}, {\tt b2ym},
 {\tt b2yn}, {\tt b2yp}, {\tt b2yq} and {\tt b2yr} were written for
-{\tt NCAR}. By default {\tt B2.5} builds them ({\tt b2pl.exe},
-{\tt b2yg.exe}, \ldots) with a replacement of the {\tt NCAR} routines
-that sends every drawing call as a binary message to Python, where
-matplotlib draws the page. The Fortran code stays the only program that
-reads the run and computes the quantities; {\tt NCAR} is not needed.
+{\tt NCAR}. {\tt B2.5} always builds them ({\tt b2pl.exe},
+{\tt b2yg.exe}, \ldots, in the {\tt python} folder of the build folder)
+with a replacement of the {\tt NCAR} routines that sends every drawing
+call as a binary message to Python, where matplotlib draws the page. The
+Fortran code stays the only program that reads the run and computes the
+quantities; {\tt NCAR} is not needed.
 
-With {\tt USE\_NCAR} set (any value), {\tt B2.5} builds the original
-{\tt NCAR} programs instead; this needs {\tt NCARG\_ROOT}, otherwise
-{\tt make} stops. A change of
-{\tt USE\_NCAR} relinks the programs at the next {\tt make}. The build
-folder holds a stamp file ({\tt .graphics\_python} or
-{\tt .graphics\_ncar}) from which {\tt b2plot} and {\tt b2run} know
-which graphics were built. {\tt USE\_NCAR} must be
-set before {\tt setup.csh} is sourced (for instance in
-{\tt \$\{SOLPSTOP\}/SETUP/setup.csh.\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}.pre}),
-since the {\bf LINUX} and {\bf DARWIN} setup files define the {\tt NCAR}
-variables and check its libraries only when it is set.
+Where {\tt NCAR} is found ({\tt NCARG\_ROOT}), {\tt B2.5} builds the
+original {\tt NCAR} programs as well, and {\tt Carre2} likewise. At each
+start, {\tt b2plot}, {\tt b2run}, the make targets of a run and the
+{\tt Carre2} scripts use the {\tt NCAR} program when {\tt USE\_NCAR} is
+set (any value) and it is built; otherwise the Python graphics when the
+Python of the session has what it needs (below); otherwise the
+{\tt NCAR} program if it is built, with one line saying so.
 
 The Python graphics need Python 3.9 or newer with PySide6 (6.4 or newer),
 numpy (1.21) and matplotlib (3.8), as installed by the
@@ -19543,25 +19546,6 @@ The Python package can also be run directly,
 runs \btwoplot through {\tt b2plot} and also writes the pages to the
 {\tt -o} file ({\tt .pdf} or {\tt .ps} with all pages, numbered
 {\tt .png}, {\tt .svg} or {\tt .eps}); {\tt -h} lists all its options.
-
-\subsection{The GUI: solpsviewer}
-\label{sec:solpsviewer}\index{solpsviewer}\index{install\_solpsviewer}
-
-The graphical interface of the runs, {\tt solpsviewer}, is a separate
-program kept in a repository of its own
-(\href{https://github.com/antonellozito/solpsviewer}{https://github.com/antonellozito/solpsviewer}).
-It reads the files of a run itself (grid, plasma state, {\tt EIRENE}
-output, run movies, atomic data of the installation) and computes the
-quantities as \btwoplot does; it needs neither {\tt B2.5} nor \btwoplotns.
-The {\tt install\_solpsviewer} script installs it in
-{\tt \$\{SOLPSTOP\}/\allowbreak lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}/\allowbreak solpsviewer},
-with its Python modules, builds its Fortran kernels for the Python of the
-session (with {\tt gfortran}; without it {\tt solpsviewer} uses their
-Python versions, with the same results but slower) and puts the
-{\tt solpsviewer} command in the path of every \SOLPSITER session. The
-manual of {\tt solpsviewer} ({\tt docs/manual.md}
-of its repository) describes its installation, its start and the
-interface.
 
 \section{Common errors}
 \index{b2plot, troubleshooting}
@@ -21275,13 +21259,6 @@ Currently coded functions are:
 \end{description}
 \end{sloppypar}
 
-\subsubsection{help}\index{b2plot, help}\label{sec:help}
-Prints the catalogue of \btwoplot labels by category (matrix and Eirene
-quantities and functions, wall quantities and functions, target
-functions, parameters, constants): name, number of species columns and
-description. With {\tt B2PLOT\_PY\_FIFO} set (\ref{sec:b2plotpy}) the
-catalogue is also sent to the Python graphics.
-
 \subsubsection{dflt}\index{b2plot, dflt}\label{sec:dflt}
 Restores all the plot settings of the start of \btwoplot (page, plot
 flags, values, arrow lengths, transformations), so that the next plot
@@ -21290,8 +21267,8 @@ does not depend on the commands before it.
 \subsubsection{$<$id,{\bf I}$>$ sync}\index{b2plot, sync}\label{sec:sync}
 Prints {\tt b2plot sync} and $\langle${\tt id}$\rangle$; a program that
 writes commands to \btwoplot uses it to know that all commands before it
-are done. With {\tt B2PLOT\_PY\_FIFO} set it also sends the depths of the
-seven stacks and the label of the top of the matrix stack.
+are done. With {\tt B2PLOT\_PY\_FIFO} set it is also sent to the Python
+graphics.
 
 \subsection{Still need to do}
 

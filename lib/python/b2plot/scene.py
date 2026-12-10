@@ -34,9 +34,6 @@ class Fill:
     x: np.ndarray
     y: np.ndarray
     ci: int
-    tagkind: int = 0
-    tagindex: int = 0
-    tagvalue: float = 0.0
     pattern: int = 0            # Softfill TY: 0 solid, else line pattern
     style: int = 1              # GKS interior style: 0 hollow, 1 solid,
     hatch: int = 0              # 2 and 3 hatched with this style index
@@ -97,7 +94,6 @@ class Panel:
     items: list = field(default_factory=list)
     axes: dict = None
     grids: list = field(default_factory=list)   # GRIDAL grid lines
-    meta: dict = None
 
 
 @dataclass
@@ -106,7 +102,6 @@ class Frame:
     colorbars: list = field(default_factory=list)
     meta: list = field(default_factory=list)
     colors: dict = field(default_factory=dict)
-    complete: bool = False
 
     @property
     def xwidth(self):
@@ -159,9 +154,12 @@ class Scene:
         self.rect = None
         self.segments = {}
         self.recording = None
-        self.catalog = None
-        self.last_sync = None
         self._open = None
+
+    def pages(self):
+        """The finished frames and the page in progress, if any."""
+        return self.frames + ([] if self.current.is_empty()
+                              else [self.current])
 
     # ------------------------------------------------------------- input
     def feed(self, op, payload):
@@ -205,15 +203,8 @@ class Scene:
                                     np.asarray(ys, np.float32), style))
 
     # ----------------------------------------------------------- handlers
-    def _on_catalog(self, m):
-        self.catalog = m.categories
-
-    def _on_sync(self, m):
-        self.last_sync = m.fields
-
     def _on_frame(self, m):
         self.current.colors = dict(self.colors)
-        self.current.complete = True
         if not self.current.is_empty():
             self.frames.append(self.current)
         self.current = Frame()
@@ -221,8 +212,6 @@ class Scene:
 
     def _on_page_meta(self, m):
         self.current.meta.append(m.fields)
-        if self.panel is not None:
-            self.panel.meta = m.fields
 
     def _on_set(self, m):
         self._set_panel((m.vl, m.vr, m.vb, m.vt), (m.wl, m.wr, m.wb, m.wt),
@@ -314,8 +303,7 @@ class Scene:
     def _on_fill(self, m):
         ci = self.faci if m.ci < 0 else m.ci
         style = self.fais if m.ci < 0 else 1
-        self._add(Fill(m.x, m.y, ci, m.tagkind, m.tagindex, m.tagvalue,
-                       self.sfset.get("TY", 0), style,
+        self._add(Fill(m.x, m.y, ci, self.sfset.get("TY", 0), style,
                        self.fasi if style in (2, 3) else 0))
 
     def _on_markers(self, m):

@@ -9,7 +9,6 @@ subscripts, negative ones from the end, values as 1pe18.10).
 """
 
 import math
-import os
 import re
 import sys
 
@@ -141,7 +140,7 @@ def warn(name, text):
     sys.stderr.write("%s: %s\n" % (name, text))
 
 
-def source(name, batch=False):
+def source(batch=False):
     """(dataset, time variable): b2batch.nc (batchsa) for the averaged
     traces when present, else b2time.nc (timesa)."""
     if batch:
@@ -160,7 +159,3 @@ def batch_name(data, name):
     if base + "_av" in data.variables:
         return base + "_av" + index
     return name
-
-
-def folder():
-    return os.getcwd()

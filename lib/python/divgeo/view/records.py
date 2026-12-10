@@ -21,7 +21,6 @@ class Pump:
         self.views = {}          # number of the view -> its window
         self.done = 0
         self.depth = 0
-        self.recorders = []      # functions(recs, text) seeing every record
         self._proc = api.EVENTPROC(self._event)
         lib.dll.SetPyEventProc(self._proc)
 
@@ -40,8 +39,6 @@ class Pump:
                 upto = int(events[0]) + 1 if len(events) else len(recs)
                 chunk = recs[:upto]
                 self.done += upto
-                for rec in self.recorders:
-                    rec(chunk, text)
                 for vid in np.unique(chunk["view"]):
                     window = self.views.get(int(vid))
                     if window is not None:
@@ -68,7 +65,5 @@ class Pump:
                     text[off:off + int(r["j"])].decode("latin-1"))
         elif op == "N":
             window.notify(int(r["i"]), int(r["obj"]) or None, int(r["j"]))
-        elif op == "F":
-            window.flush()
         elif op == "U":
             window.unconfigured()

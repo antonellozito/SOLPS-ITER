@@ -63,13 +63,11 @@ Group PyCreateGroup(void) { return CreateGroup(); }
 void* PyFreeGroup(Group g) { return FreeGroup(g); }
 
 Reaction PyDocReaction(Doc d,int i) { return d->data[i].r; }
-Group PyDocEnabled(Doc d,int i) { return d->data[i].enabled; }
 int PyReactionActive(Doc d,Reaction r) { return ReactionActive(d,r); }
 int PyIsStartupParticle(Doc d,Particle p) { return IsStartupParticle(d,p); }
 
 void PyUndo(Doc d) { Undo(d); }
 void PyRedo(Doc d) { Redo(d); }
-void PyCancel(Doc d) { Cancel(d); }
 
 char* PyVarDefName(VarDef vd) { return GetVarDefName(vd); }
 char* PyVarDefDescr(VarDef vd) { return GetVarDefDescr(vd); }

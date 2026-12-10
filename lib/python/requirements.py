@@ -199,15 +199,16 @@ def module_version(name):
     return importlib.import_module(name).__version__
 
 
-def problems(gui, extra=()):
+def problems(windows, extra=(), display=True):
     """List of missing or too old requirements (empty if all is fine);
-    extra: (module, minimum version) needed on top of REQUIRED."""
+    extra: (module, minimum version) needed on top of REQUIRED; display:
+    with windows, also test that Qt can open them here."""
     found = []
     if sys.version_info < REQUIRED_PYTHON:
         return ["Python (need >= %d.%d)" % REQUIRED_PYTHON]
     import importlib
     for name, minimum in REQUIRED + list(extra):
-        if name == "PySide6" and not gui:
+        if name == "PySide6" and not windows:
             continue   # Qt only for windows: files need numpy and matplotlib
         try:
             version = module_version(name)
@@ -217,7 +218,7 @@ def problems(gui, extra=()):
             continue
         if _tuple(version) < _tuple(minimum):
             found.append("%s %s (need >= %s)" % (name, version, minimum))
-    if gui and not found:
+    if windows and not found:
         os.environ["QT_API"] = "pyside6"
         try:
             from PySide6 import QtCore, QtGui, QtWidgets  # noqa: F401
@@ -225,7 +226,7 @@ def problems(gui, extra=()):
         except Exception as err:
             found.append("Qt for matplotlib (" + str(err) + ")")
         else:
-            problem = window_problem()
+            problem = window_problem() if display else None
             if problem:
                 found.append("Qt for matplotlib (" + problem + ")")
     return found
@@ -471,9 +472,18 @@ def fail(found, extra=()):
     sys.exit(2)
 
 
-def check(gui):
-    """Re-exec under $PYTHON if needed, then stop on any missing module."""
+def check(windows):
+    """Re-exec under the SOLPS-ITER Python (reexec_with_session_python),
+    then stop on any missing module."""
     reexec_with_session_python()
-    found = problems(gui)
+    found = problems(windows)
     if found:
         fail(found)
+
+
+if __name__ == "__main__":
+    # scripts/use_python_graphics: exit status 0 when the Python of this
+    # session can run the Python graphics (argument windows: with windows,
+    # the display not tested), else 1
+    reexec_with_session_python()
+    sys.exit(1 if problems("windows" in sys.argv[1:], display=False) else 0)

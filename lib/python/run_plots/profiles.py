@@ -18,7 +18,7 @@ import sys
 import numpy as np
 
 from . import averaging, geometry, helpers, ncdata, quantities, timetraces
-from .pages import Curve, Page, stamp
+from .pages import Curve, Page, capital, stamp
 from .tracefiles import run_file
 
 E_CHARGE = 1.602176634e-19
@@ -320,27 +320,28 @@ _EXTRA = ("fe3dtl fi3dtl fc3dtl fl3dtl fo3dtl ft3dtl ne3dtl te3dtl ti3dtl "
 _EXTRA_MULTI = "fn3dtl na3dtl fn3dtr na3dtr"
 
 
-def _nonempty(path):
-    return os.path.isfile(path) and os.path.getsize(path) > 0
+def _ds_names(nreg, fields, extra, mn=True):
+    """Names per ds file of the run folder (dsl, dsi, dsa, dsr: the
+    quantities fields[s]), mn with fort.1, extra for NREG 7 or 8."""
+    names = []
+    fort1 = mn and helpers.nonempty("fort.1")
+    for s in ("l", "i", "a", "r"):
+        if helpers.nonempty("ds" + s):
+            names += [q + "3d" + s for q in fields[s].split()]
+            if fort1:
+                names.append("mn3d" + s)
+    if quantities.Configuration(nreg).n in (7, 8):
+        names += extra.split()
+        if fort1:
+            names += ["mn3dtl", "mn3dtr"]
+    return names
 
 
 def last10_names(nreg):
-    """(single, multi) names of 2d_profiles: per ds file of the run folder
-    (dsl, dsi, dsa, dsr), mn with fort.1, tl/tr for NREG 7 or 8."""
-    single, multi = [], []
-    fort1 = _nonempty("fort.1")
-    for s in ("l", "i", "a", "r"):
-        if _nonempty("ds" + s):
-            single += [q + "3d" + s for q in _USUAL[s][0].split()]
-            multi += [q + "3d" + s for q in _USUAL[s][1].split()]
-            if fort1:
-                single.append("mn3d" + s)
-    if quantities.Configuration(nreg).n in (7, 8):
-        single += _EXTRA.split()
-        multi += _EXTRA_MULTI.split()
-        if fort1:
-            single += ["mn3dtl", "mn3dtr"]
-    return single, multi
+    """(single, multi) names of 2d_profiles."""
+    return (_ds_names(nreg, {s: f[0] for s, f in _USUAL.items()}, _EXTRA),
+            _ds_names(nreg, {s: f[1] for s, f in _USUAL.items()},
+                      _EXTRA_MULTI, mn=False))
 
 
 def write_last10(prof, nreg, num, end, folder):
@@ -380,27 +381,12 @@ def write_last10(prof, nreg, num, end, folder):
 
 
 def species_groups(prof, location):
-    """The species names of one profile location, grouped as 2d_profiles
-    groups them (EIRENE atoms in coupled runs)."""
-    data, names, k = prof.data, [], -1
-    coupled = "dabsepm" in data.variables
-    ns = len(data.dimensions["ns"]) if "ns" in data.dimensions else \
-        len(prof.fluids)
-    var = "na3d" + location
-    for i in range(min(ns, len(prof.fluids))):
-        if prof.fluids[i] in prof.neutrals:
-            if coupled:
-                k += 1
-                names.append("dab3d%s%d" % (location, k))
-            elif var in data.variables:
-                names.append("%s%d" % (var, i))
-        elif var in data.variables:
-            names.append("%s%d" % (var, i))
-    groups, start = [], 0
-    for count in helpers.groups_species():
-        groups.append(names[start:start + count])
-        start += count
-    return [g for g in groups if g]
+    """The species names of one profile location (na3d, dab3d in coupled
+    runs)."""
+    data = prof.data
+    return helpers.species_groups(
+        prof, "dabsepm" in data.variables, "na3d" + location,
+        "dab3d" + location, "na3d" + location in data.variables)
 
 
 def profile_pages(prof, nreg, num, end):
@@ -409,36 +395,28 @@ def profile_pages(prof, nreg, num, end):
     spec = []
     for s in ("a", "l", "r"):
         where = quantities.profile_location(s, c)
-        short = where[0].upper() + where[1:]
+        short = capital(where)
         spec.append((short + " ne", None, ["ne3d" + s]))
         for g in species_groups(prof, s):
-            e = _element(prof, g)
+            e = helpers.element(g, prof)
             spec.append(("%s %s" % (short, e), "%s densities, %s" % (e, where),
                          g))
         spec.append((short + " T", "Temperatures, " + where,
                      ["te3d" + s, "ti3d" + s]))
     for s in ("l", "r"):
         where = quantities.profile_location(s, c)
-        short = where[0].upper() + where[1:]
+        short = capital(where)
         spec.append((short + " ion flux", None, ["fo3d" + s]))
         spec.append((short + " energy flux", None, ["ft3d" + s]))
     if c.n in (7, 8):
         for s in ("tl", "tr"):
             where = quantities.profile_location(s, c)
-            short = where[0].upper() + where[1:]
+            short = capital(where)
             spec.append((short + " ion flux", None, ["fo3d" + s]))
             spec.append((short + " energy flux", None, ["ft3d" + s]))
     pages = [dds_page(prof, names, num, end, title=title, tab=tab)
              for tab, title, names in spec]
     return [p for p in pages if p is not None]
-
-
-def _element(prof, group):
-    """Element of a group of profile species names (D for dab3da0 na3da1)."""
-    m = re.match(r"^(.*?)([0-9]+)$", group[-1])
-    pool = prof.neutrals if m.group(1).startswith("dab") else prof.fluids
-    index = int(m.group(2))
-    return re.sub(r"[+0-9].*$", "", pool[index]) if index < len(pool) else ""
 
 
 _EXTENDED = {
@@ -456,17 +434,7 @@ _EXTENDED_EXTRA = ("fn3dtl fe3dtl fi3dtl fc3dtl fl3dtl fo3dtl ft3dtl ne3dtl "
 def write_extended(prof, nreg, num):
     """The .last10 files of 2d_profiles_extended in the run folder: run
     folder ds files only, the names read as one array each."""
-    names = []
-    fort1 = _nonempty("fort.1")
-    for s in ("l", "i", "a", "r"):
-        if _nonempty("ds" + s):
-            names += [q + "3d" + s for q in _EXTENDED[s].split()]
-            if fort1:
-                names.append("mn3d" + s)
-    if quantities.Configuration(nreg).n in (7, 8):
-        names += _EXTENDED_EXTRA.split()
-        if fort1:
-            names += ["mn3dtl", "mn3dtr"]
+    names = _ds_names(nreg, _EXTENDED, _EXTENDED_EXTRA)
     if prof.nt + num < 0:
         num = -prof.nt + 1
     for name in names:

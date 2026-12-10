@@ -142,6 +142,7 @@ def display_reaction_text(w, r):
             return -1
         if _isspace(text, str2 + len(s)):
             break
+        str2 += 1               # a longer name: on to the next match
     s = "Reaction " + corelib.text(dll.GetReactionNumber(r))
     s0 = "\n" + prefix + "H."
     while True:
@@ -151,6 +152,7 @@ def display_reaction_text(w, r):
             return -1
         if _isspace(text, str2 + len(s)):
             break
+        str2 += 1               # a longer number: on to the next match
     dlg.set_top_character(str2 + 1)
     dlg.popup()
     return 0

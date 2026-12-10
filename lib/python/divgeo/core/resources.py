@@ -113,22 +113,6 @@ class Database:
             j += 1
         self.put(comps, _parse_value(line[j:]))
 
-    def put_text(self, text):
-        """A resource file: lines, with a backslash at the end of a line
-        continuing it."""
-        lines = []
-        cur = ""
-        for line in text.split("\n"):
-            if line.endswith("\\") and not line.endswith("\\\\"):
-                cur += line[:-1]
-                continue
-            lines.append(cur + line)
-            cur = ""
-        if cur:
-            lines.append(cur)
-        for line in lines:
-            self.put_line(line)
-
     def merge(self, other):
         for comps, value in other.entries.items():
             self.put(comps, value)
@@ -206,6 +190,22 @@ def to_int(text):
     return -value if m.group(1) == "-" else value
 
 
+_LEADING = {
+    int: re.compile(r"\s*([+-]?[0-9]+)"),
+    float: re.compile(r"\s*([+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)"
+                      r"(?:[eE][+-]?[0-9]+)?)")}
+
+
+def leading(text, kind=int):
+    """(number, rest) of the plain decimal number (int or float) at the
+    start of text after blanks, else (None, text): the reader of the
+    numbers typed in the dialogs or read from the preferences."""
+    m = _LEADING[kind].match(text)
+    if m is None:
+        return None, text
+    return kind(m.group(1)), text[m.end():]
+
+
 def to_bool(text):
     """Boolean as the X toolkit converts it; None if not a boolean."""
     t = text.strip().lower()
@@ -226,8 +226,9 @@ def _scale16(digits):
 
 def to_pixel(text):
     """Pixel 0xRRGGBB of a colour on a 24-bit display, as the X server
-    allocates it: colour names, #RGB forms, rgb: and RGBi: specifications;
-    None if the colour is not known."""
+    allocates it: the X colour names of xcolors, #RGB forms, rgb: and RGBi:
+    specifications, else a colour name of Qt; None if the colour is not
+    known."""
     t = text.strip()
     low = t.lower()
     if low in xcolors.NAMES:
@@ -256,7 +257,9 @@ def to_pixel(text):
             return None
         r, g, b = (xcms.channel(k, v) for k, v in enumerate(values))
         return (r << 16) | (g << 8) | b
-    return None
+    from PySide6 import QtGui
+    color = QtGui.QColor(t)
+    return color.rgb() & 0xFFFFFF if color.isValid() else None
 
 
 def _pack(values16):

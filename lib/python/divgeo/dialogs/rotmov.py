@@ -8,23 +8,14 @@ import math
 from ..core import api, lib as corelib
 from . import boxes, files
 from . import vacreate as vc
-from .base import create_ok_cancel_dialog, find_dialog
-
-
-def _box(window, parent, text, kind=boxes.error_box):
-    window.pump()
-    kind(parent, text)
+from .base import DialogData, create_ok_cancel_dialog, find_dialog, open_once
 
 
 # Move/Rotate ##############################################################
 
-class RotMoveDlg:
+class RotMoveDlg(DialogData):
     def __init__(self, window):
-        w = window
-        self.w = w
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgRotMove")
-        dlg.callbacks["ok"].append(self.move)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
+        w, dlg = self.dialog(window, "dlgRotMove", self.move)
         rotate = vc.PushButton(dlg, "rotate")
         dlg.xm_place(rotate)
         rotate.clicked.connect(self.rotate)
@@ -62,7 +53,7 @@ class RotMoveDlg:
                                     self.sw_template.isChecked())
         w.pump()
         if err:
-            _box(w, self.dlg, w.lib.string_at(err))
+            boxes.show_box(w, self.dlg, w.lib.string_at(err))
 
     def move(self):
         """CbRotMoveDlgMove."""
@@ -73,51 +64,36 @@ class RotMoveDlg:
         y = vc.get_text_double(self.r["y"])
         scale = vc.get_text_double(self.r["scale"])
         if vc.MAXDOUBLE in (x, y, scale):
-            _box(w, self.dlg, w.str_(api.ERR_INVNUMBERS))
+            boxes.show_box(w, self.dlg, w.str_(api.ERR_INVNUMBERS))
             return
         if scale <= 0:
-            _box(w, self.dlg, vc.resource_string(self.dlg, "errBadScale"))
+            boxes.show_box(w, self.dlg,
+                           vc.resource_string(self.dlg, "errBadScale"))
             return
         err = w.dll.PyRotMoveMove(w.view, x, y, scale,
                                   self.sw_elems.isChecked(),
                                   self.sw_template.isChecked())
         w.pump()
         if err:
-            _box(w, self.dlg, w.lib.string_at(err))
+            boxes.show_box(w, self.dlg, w.lib.string_at(err))
 
 
 def open_rot_move_dlg(window):
     """OpenRotMoveDlg."""
-    dlg = find_dialog(window, "dlgRotMove")
-    if dlg is None:
-        dlg = RotMoveDlg(window).dlg
-    else:
-        dlg.popup()
-    return dlg
+    return open_once(window, "dlgRotMove", lambda: RotMoveDlg(window).dlg)
 
 
 # Fill gaps, Merge/Split elements #########################################
 
 def _glue_message(w, dlg, name, count):
-    w.dll.PyViewMsg(w.view, corelib.cstr(vc_resource_ex(
-        dlg, name, "$(COUNT)%d", count)))
+    w.dll.PyViewMsg(w.view, corelib.cstr(files.widget_string_ex(
+        dlg, name, None, "$(COUNT)%d", count)))
     w.pump()
 
 
-def vc_resource_ex(widget, name, fmt, *args):
-    """GetResourceStringEx of a dialog widget (class: the name)."""
-    names, classes = vc.path_of(widget)
-    return files.resource_string_ex(vc._db(widget), names, classes, name,
-                                    None, fmt, *args)
-
-
-class GluePointsDlg:
+class GluePointsDlg(DialogData):
     def __init__(self, window):
-        w = window
-        self.w = w
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgGluePoints")
-        dlg.callbacks["ok"].append(self.ok)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
+        w, dlg = self.dialog(window, "dlgGluePoints", self.ok)
         self.r = {}
         vc.create_widget_system(
             dlg,
@@ -135,7 +111,7 @@ class GluePointsDlg:
         w, dlg = self.w, self.dlg
         max_dist = vc.get_text_double(self.r["maxDist"])
         if max_dist == vc.MAXDOUBLE or max_dist <= 0:
-            _box(w, dlg, vc.resource_string(dlg, "errBadMaxDist"))
+            boxes.show_box(w, dlg, vc.resource_string(dlg, "errBadMaxDist"))
             return
         marked = self.r["markedOnly"].isChecked()
         count = ctypes.c_int(0)
@@ -145,7 +121,7 @@ class GluePointsDlg:
         w.pump()
         if i:
             w.dll.Cancel(app)
-            _box(w, dlg, w.str_(i), boxes.message_box)
+            boxes.show_box(w, dlg, w.str_(i), boxes.message_box)
             return
         w.dll.UndoMark(app)
         w.pump()
@@ -155,21 +131,13 @@ class GluePointsDlg:
 
 def open_glue_points_dlg(window):
     """CbGluePoints, OpenGluePointsDlg."""
-    dlg = find_dialog(window, "dlgGluePoints")
-    if dlg is None:
-        dlg = GluePointsDlg(window).dlg
-    else:
-        dlg.popup()
-    return dlg
+    return open_once(window, "dlgGluePoints",
+                     lambda: GluePointsDlg(window).dlg)
 
 
-class GlueElemsDlg:
+class GlueElemsDlg(DialogData):
     def __init__(self, window):
-        w = window
-        self.w = w
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgGlueElems")
-        dlg.callbacks["ok"].append(self.ok)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
+        w, dlg = self.dialog(window, "dlgGlueElems", self.ok)
         self.r = {}
         vc.create_widget_system(
             dlg,
@@ -191,11 +159,11 @@ class GlueElemsDlg:
         w, dlg = self.w, self.dlg
         max_dist = vc.get_text_double(self.r["threshold"])
         if max_dist == vc.MAXDOUBLE or max_dist <= 0:
-            _box(w, dlg, vc.resource_string(dlg, "errBadMaxDist"))
+            boxes.show_box(w, dlg, vc.resource_string(dlg, "errBadMaxDist"))
             return
         max_len = vc.get_text_double(self.r["maxLen"])
         if max_len == vc.MAXDOUBLE or max_len <= 0:
-            _box(w, dlg, vc.resource_string(dlg, "errBadMaxLen"))
+            boxes.show_box(w, dlg, vc.resource_string(dlg, "errBadMaxLen"))
             return
         marked = self.r["markedOnly"].isChecked()
         cut = self.r["cutLonger"].isChecked()
@@ -207,7 +175,7 @@ class GlueElemsDlg:
         w.pump()
         if i:
             w.dll.Cancel(app)
-            _box(w, dlg, w.str_(i), boxes.message_box)
+            boxes.show_box(w, dlg, w.str_(i), boxes.message_box)
             return
         w.dll.UndoMark(app)
         w.pump()
@@ -217,23 +185,14 @@ class GlueElemsDlg:
 
 def open_glue_elems_dlg(window):
     """CbReduceElements, OpenGlueElemsDlg."""
-    dlg = find_dialog(window, "dlgGlueElems")
-    if dlg is None:
-        dlg = GlueElemsDlg(window).dlg
-    else:
-        dlg.popup()
-    return dlg
+    return open_once(window, "dlgGlueElems", lambda: GlueElemsDlg(window).dlg)
 
 
 # Stretch ##################################################################
 
-class StretchDlg:
+class StretchDlg(DialogData):
     def __init__(self, window):
-        w = window
-        self.w = w
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgStretch")
-        dlg.callbacks["ok"].append(self.set_factors)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
+        w, dlg = self.dialog(window, "dlgStretch", self.set_factors)
         reset = vc.PushButton(dlg, "reset")
         dlg.xm_place(reset)
         reset.clicked.connect(self.reset_fields)
@@ -268,7 +227,7 @@ class StretchDlg:
         xs = vc.get_text_double(self.r["x"])
         ys = vc.get_text_double(self.r["y"])
         if xs == 0 or xs == vc.MAXDOUBLE or ys == 0 or ys == vc.MAXDOUBLE:
-            _box(w, self.dlg, w.str_(api.ERR_INVNUMBERS))
+            boxes.show_box(w, self.dlg, w.str_(api.ERR_INVNUMBERS))
             return
         w.dll.PyStretchDlgSet(w.view, xs, ys)
         w.pump()
@@ -276,12 +235,7 @@ class StretchDlg:
 
 def open_stretch_dlg(window):
     """OpenStretchDlg."""
-    dlg = find_dialog(window, "dlgStretch")
-    if dlg is None:
-        dlg = StretchDlg(window).dlg
-    else:
-        dlg.popup()
-    return dlg
+    return open_once(window, "dlgStretch", lambda: StretchDlg(window).dlg)
 
 
 # Set angle ################################################################
@@ -313,7 +267,7 @@ class SetAngleDlg:
         w.pump()
         deg = vc.get_text_double(self.r["angle"])
         if deg == vc.MAXDOUBLE:
-            _box(w, self.dlg, w.str_(api.ERR_INVNUMBERS))
+            boxes.show_box(w, self.dlg, w.str_(api.ERR_INVNUMBERS))
             return
         w.dll.SetViewAngle(w.view, math.pi / 180 * deg)
         w.pump()

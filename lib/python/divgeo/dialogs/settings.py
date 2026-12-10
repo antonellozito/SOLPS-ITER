@@ -2,21 +2,11 @@
 Output mode and Mesh options (x_setup.c)."""
 
 import ctypes
-import re
 
-from ..core import api, prefs
+from ..core import api, prefs, resources
 from . import boxes
 from . import vacreate as vc
-from .base import create_ok_cancel_dialog, find_dialog
-
-
-def scan_int(s):
-    """sscanf(s, "%d", ...): None when no number is read."""
-    m = re.match(r"[ \t\n\v\f\r]*([+-]?[0-9]+)", s)
-    if m is None:
-        return None
-    value = int(m.group(1)) & 0xFFFFFFFF
-    return value - (1 << 32) if value >= 1 << 31 else value
+from .base import DialogData, create_ok_cancel_dialog, open_once
 
 
 # Save interval ############################################################
@@ -48,7 +38,7 @@ class SaveIntervalDlg:
         w.pump()
         if not w.app:
             return
-        minutes = scan_int(vc.text_of(self.r["interval"]))
+        minutes = resources.leading(vc.text_of(self.r["interval"]))[0]
         if minutes is None:
             w.error_box(w.str_(api.ERR_INVNUMBERS))
             return
@@ -61,11 +51,7 @@ class SaveIntervalDlg:
 def open_autosave_dlg(window):
     """OpenAutosaveDlg."""
     w = window
-    dlg = find_dialog(w, "dlgSaveInterval")
-    if dlg is None:
-        dlg = SaveIntervalDlg(w).dlg
-    else:
-        dlg.popup()
+    dlg = open_once(w, "dlgSaveInterval", lambda: SaveIntervalDlg(w).dlg)
     w.dll.UndoMark(w.app)
     w.pump()
     return dlg
@@ -73,14 +59,9 @@ def open_autosave_dlg(window):
 
 # Output mode ##############################################################
 
-class OutputModeDlg:
+class OutputModeDlg(DialogData):
     def __init__(self, window):
-        w = window
-        self.w = w
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgOutputMode")
-        dlg.data = self
-        dlg.callbacks["ok"].append(self.accept)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
+        w, dlg = self.dialog(window, "dlgOutputMode", self.accept)
         r = self.r = {}
         vc.create_widget_system(
             dlg,
@@ -154,25 +135,16 @@ class OutputModeDlg:
 
 def open_output_mode_dlg(window):
     """OpenOutputModeDlg."""
-    dlg = find_dialog(window, "dlgOutputMode")
-    if dlg is None:
-        dlg = OutputModeDlg(window).dlg
-    else:
-        dlg.data.reset()
-        dlg.popup()
-    return dlg
+    return open_once(window, "dlgOutputMode",
+                     lambda: OutputModeDlg(window).dlg,
+                     lambda dlg: dlg.data.reset())
 
 
 # Mesh options #############################################################
 
-class MeshOptionsDlg:
+class MeshOptionsDlg(DialogData):
     def __init__(self, window):
-        w = window
-        self.w = w
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgMeshOptions")
-        dlg.data = self
-        dlg.callbacks["ok"].append(self.accept)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
+        w, dlg = self.dialog(window, "dlgMeshOptions", self.accept)
         r = self.r = {}
         vc.create_widget_system(
             dlg,
@@ -228,10 +200,6 @@ class MeshOptionsDlg:
 
 def open_mesh_options_dlg(window):
     """OpenMeshOptionsDlg."""
-    dlg = find_dialog(window, "dlgMeshOptions")
-    if dlg is None:
-        dlg = MeshOptionsDlg(window).dlg
-    else:
-        dlg.data.reset()
-        dlg.popup()
-    return dlg
+    return open_once(window, "dlgMeshOptions",
+                     lambda: MeshOptionsDlg(window).dlg,
+                     lambda dlg: dlg.data.reset())

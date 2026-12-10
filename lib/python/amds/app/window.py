@@ -12,6 +12,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from ...divgeo.dialogs import files as dgfiles
 from ...divgeo.view import themes
 from ..core import api, lib as corelib
+from ..dialogs.lists import ListBase
 from . import commands, menus
 
 
@@ -27,7 +28,7 @@ class DependentWidget:
         self.user = user
 
 
-class ReactionList(QtWidgets.QListWidget):
+class ReactionList(ListBase):
     """The scrolled list "list": extended selection, every change of the
     selection by the user one N_SEL; double click shows the text."""
 
@@ -42,43 +43,13 @@ class ReactionList(QtWidgets.QListWidget):
         self.itemDoubleClicked.connect(
             lambda item: window.cb_display_text(self.row(item) + 1))
 
-    def set_items(self, items):
-        """SetXmListItems: the selected items selected again by text, each
-        with XmListSelectItem without callbacks, which in this extended
-        list replaces the selection: the last one still in the list stays
-        selected."""
-        selected = [self.item(k).text() for k in range(self.count())
-                    if self.item(k).isSelected()]
-        self.blockSignals(True)
-        self.clear()
-        self.top_pos = 1
-        self.addItems(items)
-        for text in selected:
-            for k in range(self.count()):
-                if self.item(k).text() == text:
-                    self.clearSelection()
-                    self.item(k).setSelected(True)
-                    break
-        self.blockSignals(False)
-        self.viewport().update()
-
-    def select(self, pos, add):
-        """A click on position pos (from 1), or a Ctrl+click (add): one
-        selection callback."""
-        if pos < 1 or pos > self.count():
-            return
-        self.blockSignals(True)
-        if not add:
-            self.clearSelection()
-        self.item(pos - 1).setSelected(True)
-        self.setCurrentRow(pos - 1, QtCore.QItemSelectionModel.NoUpdate)
-        self.blockSignals(False)
+    def _selection(self):
         self.window_.cb_list_selection()
 
-    def positions(self):
-        """XmListGetSelectedPos: the selected positions from 1."""
-        return [k + 1 for k in range(self.count())
-                if self.item(k).isSelected()]
+    def set_items(self, items):
+        """SetXmListItems (set_items_keep), then a repaint."""
+        self.set_items_keep(items)
+        self.viewport().update()
 
     def set_pos(self, pos):
         """XmListSetPos, XmListSetKbdItemPos: position pos at the top."""
@@ -86,7 +57,6 @@ class ReactionList(QtWidgets.QListWidget):
         if item is not None:
             self.scrollToItem(item, QtWidgets.QAbstractItemView.PositionAtTop)
             self.setCurrentRow(pos - 1, QtCore.QItemSelectionModel.NoUpdate)
-        self.top_pos = pos
 
 
 class ViewWindow(QtWidgets.QMainWindow):
@@ -127,7 +97,6 @@ class ViewWindow(QtWidgets.QMainWindow):
         if not main_view:
             self._theme_menu()
         self.list = ReactionList(self)
-        self.list.top_pos = 1
         self.setCentralWidget(self.list)
         title = self.shell_resource("title", "Title")
         if main_view:

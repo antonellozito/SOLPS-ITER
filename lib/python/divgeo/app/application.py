@@ -57,7 +57,6 @@ class Application:
         # geometry (-geometry, -xrm)
         self.full_screen = cmdline.get([self.name, "geometry"],
                                        ["DivGeo", "Geometry"]) is None
-        self.canvas_size = None
         self.wid = 0
         self.help_window = None
         # the shared look (theme, scaling): its check boxes and radio buttons,
@@ -153,7 +152,8 @@ class Application:
         dll = self.dll
         cfg = self.app_resource("configFileName") or ""
         load_cfg = self._app_int("loadConfig", "LoadConfig", 1)
-        self.wid = options.strtol(self.app_resource("embedWID") or "")
+        self.wid = resources.leading(
+            self.app_resource("embedWID") or "")[0] or 0
         dll.SetPyXAppConfig(corelib.cstr(cfg), load_cfg, self.wid)
         self._install_strings()
         self._configure_proc = api.CONFIGUREPROC(self._configure)
@@ -261,8 +261,6 @@ class Application:
     def create_view(self, app):
         w = window.ViewWindow(self, len(self.windows) + 1)
         self.windows.append(w)
-        if self.canvas_size is not None:
-            w.canvas_size = self.canvas_size
         w.create(self.xap, app)
         return w
 

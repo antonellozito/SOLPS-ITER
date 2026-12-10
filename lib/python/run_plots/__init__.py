@@ -170,8 +170,6 @@ def _check(extra):
                          "scripts, missing or too old: %s\n"
                          % (sys.executable, "; ".join(found)))
         return 1
-    print("check_python.py: %s can run the Python plot scripts"
-          % sys.executable)
     return 0
 
 
@@ -186,15 +184,20 @@ def _residuals(name, args, out):
                        "residuals.ps" if name == "plot_residuals" else None)
 
 
+def _too_few(against):
+    """No name to plot: the message of the old scripts, exit status 1."""
+    sys.stderr.write("Error: You must provide at least one argument "
+                     "(1st, 2nd, etc. arguments will be plotted vs. %s).\n"
+                     % against)
+    return 1
+
+
 def _tracing(name, args, out):
     from . import averaging, tracing
     avg = averaging.Averaging(args.rolling, args.batch, name + ".py")
     if name == "2dt_tracing":
         if not args.columns:
-            sys.stderr.write("Error: You must provide at least one argument "
-                             "(1st, 2nd, etc. arguments will be plotted vs. "
-                             "time).\n")
-            return 1
+            return _too_few("time")
         trc = tracing.Tracing(name, avg)
         page = trc.page("tracing", "Tracing data: " + ", ".join(args.columns),
                         args.columns, logx=args.lx, logy=args.ly)
@@ -218,10 +221,7 @@ def _profiles(name, args, out):
         names, num, end = profiles.dds_arguments(
             [n for a in args.names for n in a.split()])
         if not names:
-            sys.stderr.write("Error: You must provide at least one argument "
-                             "(1st, 2nd, etc. arguments will be plotted vs. "
-                             "ds*).\n")
-            return 1
+            return _too_few("ds*")
         prof = profiles.Profiles(name, avg)
         page = profiles.dds_page(prof, names, num, end, args.lx, args.ly)
         return out.deliver(helpers.chop_pwd(60), [page] if page else [])
@@ -249,15 +249,16 @@ def _profiles(name, args, out):
 def _netcdf(name, args, out):
     import os
     if name in PROFILES:
-        return _profiles(name, args, out)
-    from . import averaging, helpers, timetraces
+        try:
+            return _profiles(name, args, out)
+        except OSError as err:
+            sys.stderr.write("%s.py: %s\n" % (name, err))
+            return 1
+    from . import averaging, helpers, ncdata, quantities, timetraces
     avg = averaging.Averaging(args.rolling, args.batch, name + ".py")
     names = timetraces.names_of(getattr(args, "names", []))
     if name in ("2dt", "2dt_av") and not names:
-        sys.stderr.write("Error: You must provide at least one argument "
-                         "(1st, 2nd, etc. arguments will be plotted vs. "
-                         "time).\n")
-        return 1
+        return _too_few("time")
     if name == "2d" and len(names) < 2:
         sys.stderr.write("Error: You must provide at least two arguments "
                          "(2nd, 3rd, etc. arguments will be plotted vs. the "
@@ -290,8 +291,8 @@ def _netcdf(name, args, out):
         x_name = traces.variable(names[0])
         if x_name is None:
             return 1
-        x = timetraces.ncdata.rows(traces.data, x_name)[0]
-        xt = timetraces.quantities.trace(x_name, traces.config)
+        x = ncdata.rows(traces.data, x_name)[0]
+        xt = quantities.trace(x_name, traces.config)
         xlabel = ", ".join(p for p in (xt.quantity, xt.location) if p)
         if xt.unit:
             xlabel += " [%s]" % xt.unit

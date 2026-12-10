@@ -8,11 +8,13 @@ GetResourceStringEx (vacreate.c)."""
 import ctypes
 import fnmatch
 import os
+import re
 
 from PySide6 import QtWidgets
 
 from ..core import api, lib as corelib, prefs
 from . import boxes
+from . import vacreate as vc
 from .base import MessageDialog, XmDialog, gadget
 
 MAKESTREX_CHR = "\x01"
@@ -27,34 +29,13 @@ FT_DG_CONFIG = 11
 def make_str_va_ex(s, formatted):
     """MakeStrVaEx: the $(NAME) placeholders of s replaced with the values
     after the same names in formatted (the format with $ as \\x01, filled);
-    None when a name is missing. A copy of the C loop, quirks included."""
-    s = list(s)
-    buf = formatted
-    i = 0
-    while i < len(s):
-        if s[i] == "$" and i + 1 < len(s) and s[i + 1] == "(":
-            s[i] = MAKESTREX_CHR
-            j = 0
-            while j < len(s):
-                j += 1
-                if i + j - 1 < len(s) and s[i + j - 1] == ")":
-                    break
-            key = "".join(s[i:i + j])
-            ps = 0
-            while ps >= 0:
-                if buf[ps:ps + j] == key:
-                    break
-                ps = buf.find(MAKESTREX_CHR, ps + 1)
-            if ps < 0:
-                return None
-            ps1 = buf.find(MAKESTREX_CHR, ps + j)
-            value = buf[ps + j:] if ps1 < 0 else buf[ps + j:ps1]
-            s[i:i + j] = list(value)
-            # C goes on from i + len(value) - j + 1; before the start of the
-            # string it reads other text, without a placeholder
-            i = max(i + len(value) - j, -1)
-        i += 1
-    return "".join(s)
+    None when a name is missing."""
+    values = dict(re.findall(MAKESTREX_CHR + r"(\([^)]*\))([^"
+                             + MAKESTREX_CHR + "]*)", formatted))
+    try:
+        return re.sub(r"\$(\([^)]*\))", lambda m: values[m.group(1)], s)
+    except KeyError:
+        return None
 
 
 def resource_string_ex(db, names, classes, name, cls, fmt, *args):
@@ -65,6 +46,14 @@ def resource_string_ex(db, names, classes, name, cls, fmt, *args):
     formatted = (fmt or "").replace("$", MAKESTREX_CHR) % args
     r = make_str_va_ex(s, formatted)
     return "(BadString1)" if r is None else r
+
+
+def widget_string_ex(widget, name, cls, fmt, *args):
+    """resource_string_ex with the resource path of a dialog or of one of
+    its widgets."""
+    names, classes = vc.path_of(widget)
+    return resource_string_ex(vc._db(widget), names, classes, name, cls,
+                              fmt, *args)
 
 
 # The item of the file list when no file matches (noMatchString)

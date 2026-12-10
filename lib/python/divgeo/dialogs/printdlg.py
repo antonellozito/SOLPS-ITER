@@ -6,7 +6,7 @@ import subprocess
 
 from ..core import api, lib as corelib
 from . import vacreate as vc
-from .base import create_ok_cancel_dialog, find_dialog
+from .base import DialogData, open_once
 
 CMT_CMD, CMT_FILE = 1, 2
 
@@ -15,13 +15,9 @@ CMT_CMD, CMT_FILE = 1, 2
 _SHELL = 'sh -c "$1"; cat > /dev/null'
 
 
-class FilePrintDlg:
+class FilePrintDlg(DialogData):
     def __init__(self, window):
-        w = window
-        self.w = w
-        self.dlg = dlg = create_ok_cancel_dialog(w, "dlgPrint")
-        dlg.callbacks["ok"].append(self.ok)
-        dlg.callbacks["help"].append(lambda: w.help_on(dlg))
+        w, dlg = self.dialog(window, "dlgPrint", self.ok)
         form = vc.Form(dlg, "form")
         dlg.xm_place(form)
         r = self.r = {}
@@ -117,9 +113,4 @@ def open_file_print_dlg(window):
     w = window
     w.dll.SetActiveView(w.view)
     w.pump()
-    dlg = find_dialog(w, "dlgPrint")
-    if dlg is not None:
-        dlg.popup()
-    else:
-        dlg = FilePrintDlg(w).dlg
-    return dlg
+    return open_once(w, "dlgPrint", lambda: FilePrintDlg(w).dlg)

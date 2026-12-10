@@ -47,12 +47,6 @@ def _color(p):
     return QtGui.QColor((p >> 16) & 255, (p >> 8) & 255, p & 255)
 
 
-def _db_strex(widget, name, fmt, *args):
-    names, classes = vc.path_of(widget)
-    return files.resource_string_ex(vc._db(widget), names, classes, name,
-                                    None, fmt, *args)
-
-
 class DistrGraph:
     """DG_Init: the graph of a dialog, its fields and the callbacks."""
 
@@ -230,8 +224,9 @@ class DistrGraph:
         if self.count < 1 or self.count > i:
             self.count = -1
             if show_errors:
-                boxes.error_box(self.dlg, _db_strex(
-                    self.w_count, "errBadRange", "$(MIN)%d$(MAX)%d", 1, i))
+                boxes.error_box(self.dlg, files.widget_string_ex(
+                    self.w_count, "errBadRange", None, "$(MIN)%d$(MAX)%d", 1,
+                    i))
             return -1
         self.count -= 1
         if self.alpha[0] <= 0:

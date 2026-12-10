@@ -59,31 +59,24 @@ class XmDialog(QtWidgets.QDialog):
         return self.window_.application.db.get(names + [name],
                                                classes + [cls])
 
-    # Xt visibility (_trace: a hook for tracing the calls, empty here)
-
-    def _trace(self, kind):
-        pass
+    # Xt visibility
 
     def manage(self):
         if self.managed:
             return
-        self._trace("manage")
         self.managed = True
         self.show()
         self.raise_()
 
-    def unmanage(self, trace=True):
+    def unmanage(self):
         if not self.managed:
             return
-        if trace:
-            self._trace("unmanage")
         self.managed = False
         self.hide()
         if self._loop is not None:
             self._loop.quit()
 
     def popup(self):
-        self._trace("popup")
         self.show()
         self.raise_()
 
@@ -126,6 +119,18 @@ def find_dialog(window, name):
         if not d.destroyed_:
             return d
     return None
+
+
+def open_once(window, name, make, again=None, find=find_dialog):
+    """The dialog name of the view (found by find): make() the first time,
+    else again(dlg) when given and the dialog shown again."""
+    dlg = find(window, name)
+    if dlg is None:
+        return make()
+    if again is not None:
+        again(dlg)
+    dlg.popup()
+    return dlg
 
 
 # The symbol of a message box (dialogType)
@@ -222,9 +227,6 @@ class MessageDialog(XmDialog):
     def set_message(self, text):
         self.message.setText(text)
 
-    def message_text(self):
-        return self.message.text()
-
     def activate(self, which):
         callbacks = list(self.callbacks[which])
         if which == "help" and not callbacks:
@@ -234,7 +236,7 @@ class MessageDialog(XmDialog):
             cb()
         if which in ("ok", "cancel") and self.auto_unmanage:
             # done inside Motif (autoUnmanage), not by DivGeo
-            self.unmanage(trace=False)
+            self.unmanage()
 
 
 class FormDialog(XmDialog):
@@ -246,9 +248,6 @@ class FormDialog(XmDialog):
     def __init__(self, window, name, parent=None):
         super().__init__(window, name, parent)
         self.lay = QtWidgets.QVBoxLayout(self)
-
-    def message_text(self):
-        return ""
 
     def xm_place(self, w, x=None, y=None, attach=None):
         self.lay.addWidget(w)
@@ -273,6 +272,20 @@ def create_ok_cancel_dialog(window, name):
     """CreateOkCancelDialog."""
     return create_dialog_ex(window, name, no_label=True)
 
+class DialogData:
+    """The data of an OK/Cancel dialog of the view (dlg.data)."""
+
+    def dialog(self, window, name, ok):
+        """The dialog name with its OK (ok) and Help callbacks; (window,
+        dialog)."""
+        self.w = window
+        self.dlg = dlg = create_ok_cancel_dialog(window, name)
+        dlg.data = self
+        dlg.callbacks["ok"].append(ok)
+        dlg.callbacks["help"].append(lambda: window.help_on(dlg))
+        return window, dlg
+
+
 
 class TemplateDialog(XmDialog):
     """CreateMessageDialog (XmCreateTemplateDialog): a message box with a
@@ -294,9 +307,6 @@ class TemplateDialog(XmDialog):
         lay.addWidget(self.separator)
         lay.addLayout(self.buttons)
         self.callbacks = {"ok": [], "cancel": [], "help": []}
-
-    def message_text(self):
-        return ""
 
     def xm_place(self, w, x=None, y=None, attach=None):
         if isinstance(w, QtWidgets.QPushButton):

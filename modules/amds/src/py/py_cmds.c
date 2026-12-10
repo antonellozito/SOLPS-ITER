@@ -124,24 +124,13 @@ int PyTypeEntrySensitive(View w,ReactionType rt) {
 
 /* Restrict menus (ammenu.c) ******************************************/
 
-void PyCbRestrictInput(View w,Particle p,int bSubclass) {
+/* Restrict input (bInput) or output: CbRestrictInput, CbRestrictOutput */
+void PyCbRestrict(View w,Particle p,int bInput,int bSubclass) {
   Reaction r;
   Index ix;
 
   for (r=Group1st(w->db->reactions,&ix);r!=NULL;r=Next(&ix))
-    if (!ParticleInReaction(p,r,True,bSubclass)) {
-      ActivateReaction(w->subset,r,NULL,False);
-    };
-
-  UndoMark(w->subset);
-}
-
-void PyCbRestrictOutput(View w,Particle p,int bSubclass) {
-  Reaction r;
-  Index ix;
-
-  for (r=Group1st(w->db->reactions,&ix);r!=NULL;r=Next(&ix))
-    if (!ParticleInReaction(p,r,False,bSubclass)) {
+    if (!ParticleInReaction(p,r,bInput,bSubclass)) {
       ActivateReaction(w->subset,r,NULL,False);
     }
 
@@ -210,7 +199,11 @@ void PyCbDeactivate(View w,int* positionList,int positionCount) {
   UndoMark(w->mainView->subset);
 }
 
-void PyCbCut(View w,int* positionList,int positionCount) {
+/* Cut, Copy and Crop (CbCut, CbCopy, CbCrop): the selected reactions
+   (the others for Crop) copied to the clipboard, taken out of the subset
+   when bCut */
+static void PyClipboard(View w,int* positionList,int positionCount,
+    int bCut,int bCrop) {
   Group g;
   Reaction r;
   Index ix;
@@ -219,51 +212,27 @@ void PyCbCut(View w,int* positionList,int positionCount) {
 
   g=PyGetSelectedReactions(w,positionList,positionCount);
 
-  for (r=Group1st(g,&ix);r!=NULL;r=Next(&ix)) {
-    CopyReaction(w->subset,w->xapp->clipboard,r,True);
-    ActivateReaction(w->subset,r,NULL,False);
-  }
+  for (r=Group1st(bCrop ? w->db->reactions : g,&ix);r!=NULL;r=Next(&ix))
+    if (!bCrop || !InGroup(g,r)) {
+      CopyReaction(w->subset,w->xapp->clipboard,r,True);
+      if (bCut) ActivateReaction(w->subset,r,NULL,False);
+    }
   FreeGroup(g);
 
-  UndoMark(w->subset);
+  if (bCut) UndoMark(w->subset);
   UndoMark(w->xapp->clipboard);
+}
+
+void PyCbCut(View w,int* positionList,int positionCount) {
+  PyClipboard(w,positionList,positionCount,True,False);
 }
 
 void PyCbCopy(View w,int* positionList,int positionCount) {
-  Group g;
-  Reaction r;
-  Index ix;
-
-  ClearDoc(w->xapp->clipboard);
-
-  g=PyGetSelectedReactions(w,positionList,positionCount);
-
-  for (r=Group1st(g,&ix);r!=NULL;r=Next(&ix))
-    CopyReaction(w->subset,w->xapp->clipboard,r,True);
-
-  FreeGroup(g);
-
-  UndoMark(w->xapp->clipboard);
+  PyClipboard(w,positionList,positionCount,False,False);
 }
 
 void PyCbCrop(View w,int* positionList,int positionCount) {
-  Group g;
-  Reaction r;
-  Index ix;
-
-  ClearDoc(w->xapp->clipboard);
-
-  g=PyGetSelectedReactions(w,positionList,positionCount);
-
-  for (r=Group1st(w->db->reactions,&ix);r!=NULL;r=Next(&ix))
-      if (!InGroup(g,r)) {
-    CopyReaction(w->subset,w->xapp->clipboard,r,True);
-    ActivateReaction(w->subset,r,NULL,False);
-  }
-  FreeGroup(g);
-
-  UndoMark(w->subset);
-  UndoMark(w->xapp->clipboard);
+  PyClipboard(w,positionList,positionCount,True,True);
 }
 
 void PyCbPasteOr(View w) {

@@ -9,7 +9,6 @@ legend (quantities.Trace).
 """
 
 import os
-import sys
 
 import numpy as np
 
@@ -24,7 +23,7 @@ class Traces:
             import netCDF4
             self.data, self.timevar = netCDF4.Dataset(path), "timesa"
         else:
-            self.data, self.timevar = ncdata.source(name, batch)
+            self.data, self.timevar = ncdata.source(batch)
         self.batch = batch and self.timevar == "batchsa"
         self.fluids = helpers.solps_fluids()
         self.neutrals = helpers.neutral_names(self.fluids)
@@ -153,36 +152,12 @@ def page(traces, tab, names, title=None, xlabel="Time [s]", x=None,
 
 
 def species_groups(traces, location):
-    """The species names of one location, grouped as groups_species does:
-    EIRENE atoms (dab) in coupled runs, fluid neutrals otherwise."""
-    data, names, k = traces.data, [], -1
-    coupled = "dabsepm" in data.variables or "dabsepm_av" in data.variables
-    ns = len(data.dimensions["ns"]) if "ns" in data.dimensions else \
-        len(traces.fluids)
-    for i in range(min(ns, len(traces.fluids))):
-        if traces.fluids[i] in traces.neutrals:
-            if coupled:
-                k += 1
-                names.append("dabsep%s%d" % (location, k))
-            elif "nasep" + location in data.variables or traces.batch:
-                names.append("nasep%s%d" % (location, i))
-        elif "nasep" + location in data.variables or traces.batch:
-            names.append("nasep%s%d" % (location, i))
-    groups, start = [], 0
-    for count in helpers.groups_species():
-        groups.append(names[start:start + count])
-        start += count
-    return [g for g in groups if g]
-
-
-def _element(group, traces):
-    """Element of a species group (D for D0 D+1): the species of its last
-    name, an index into the species (nasep) or the neutrals (dabsep)."""
-    import re
-    m = re.match(r"^(.*?)([0-9]+)$", group[-1])
-    pool = traces.neutrals if m.group(1).startswith("dab") else traces.fluids
-    index = int(m.group(2))
-    return re.sub(r"[+0-9].*$", "", pool[index]) if index < len(pool) else ""
+    """The species names of one location (nasep, dabsep in coupled runs)."""
+    data = traces.data
+    return helpers.species_groups(
+        traces, "dabsepm" in data.variables or "dabsepm_av" in data.variables,
+        "nasep" + location, "dabsep" + location,
+        "nasep" + location in data.variables or traces.batch)
 
 
 def plots_pages(traces, nreg):
@@ -191,7 +166,7 @@ def plots_pages(traces, nreg):
     mid, ti, ta = c.midplane(), c.target("i"), c.target("a")
     spec = [("Midplane ne", None, ["nesepm"])]
     for g in species_groups(traces, "m"):
-        e = _element(g, traces)
+        e = helpers.element(g, traces)
         spec.append(("Midplane %s" % e, "%s densities, separatrix, %s"
                      % (e, mid), g))
     spec += [("Midplane T", "Temperatures, separatrix, %s" % mid,
@@ -200,7 +175,7 @@ def plots_pages(traces, nreg):
               ["nesepi", "nemxip", "nesepa", "nemxap"])]
     for loc, where in (("i", ti), ("a", ta)):
         for g in species_groups(traces, loc):
-            e = _element(g, traces)
+            e = helpers.element(g, traces)
             spec.append(("%s %s" % (e, where), "%s densities, separatrix, %s"
                          % (e, where), g))
     spec += [("Target Te", "Electron temperature at the targets",
@@ -213,7 +188,7 @@ def plots_pages(traces, nreg):
               "the targets", ["feexip", "feexap"]),
              ("Ion energy flux", "Poloidal ion energy flux into the targets",
               ["feixip", "feixap"])]
-    n = quantities.Configuration(nreg).n
+    n = c.n
     radial = [("Radial particle flux", "Radial particle flux", "fniy"),
               ("Radial electron flux", "Radial electron energy flux", "feey"),
               ("Radial ion flux", "Radial ion energy flux", "feiy")]

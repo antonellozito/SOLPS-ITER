@@ -55,7 +55,11 @@
 # with the processes or threads asked for. A log of the conversion and of each
 # one-step run is kept in each run directory (conversion.log).
 
-die() { echo "convert_structured_case: $*" >&2; exit 1; }
+die() {
+  echo "convert_structured_case: $*" >&2
+  [ -d "${work:-}" ] && echo "  $out stays: remove it before converting again" >&2
+  exit 1
+}
 
 mode=""
 np=""
@@ -85,8 +89,7 @@ fi
 [ -n "${SOLPSTOP:-}" ] || die "SOLPSTOP is not set: source setup.csh first"
 src=$(cd "${arg:-.}" 2>/dev/null && pwd) || die "no folder ${arg:-.}"
 MAKE=${MAKE:-gmake}
-b2obj=$SOLPSTOP/modules/B2.5/builds/couple_SOLPS-ITER.${HOST_NAME}.${COMPILER}
-[ -x "$b2obj/b2us.exe" ] || die "no $b2obj/b2us.exe: build b25eirene first"
+command -v rsync > /dev/null || die "rsync is needed to copy the run directories"
 sb=$src/baserun
 [ -s "$sb/b2fgmtry" ] || die "$src has no baserun with a b2fgmtry"
 version=$(head -1 "$sb/b2fgmtry" | cut -c8-17)
@@ -153,6 +156,13 @@ for r in $runs; do
   done
 done
 
+# ..user transport models of the unstructured code (b2tqna.F); another model
+#   stops the run, so it is commented out and the default model 0 is used
+ut_models=$(awk '/User transport options/ {s = 1} s && /not yet converted/ {exit} s' \
+              "$SOLPSTOP/modules/B2.5/src/transport/b2tqna.F" |
+            grep -o "user_transport\.eq\.[0-9]*" | sed 's/.*\.eq\.//' | sort -un | tr '\n' ' ')
+[ -n "$ut_models" ] || die "no user transport models found in b2tqna.F (its comments changed?)"
+
 out=$SOLPSTOP/runs/$(basename "$src")
 [ -e "$out" ] && die "$out exists already"
 work=$out/.conversion
@@ -162,7 +172,7 @@ echo "  into $out"
 echo "  runs:$runs"
 
 hist="b2time b2batch b2tallies b2movies eirenemovies"
-keep_hist="b2wall b2chords eirenechords"
+keep_hist="b2wall"
 old_trc="intshrt sepdata user user_SPb"   # tracing files with another layout
 
 # ..b2us in $work/convert, with the structured baserun as ../baserun
@@ -187,6 +197,14 @@ merge_user() {   # merge_user <structured file or ""> <b2us file> <result>
     nml_body "$2"
     echo " /"; } > "$3.new" && mv "$3.new" "$3"
 }
+switch_value() {   # switch_value <b2mn.dat> <switch>: the value B2.5 uses (the
+                   # last active line); status 1 if not set
+  awk -v q="'" -v n="$2" '$1 == q n q {f = 1; v = $2; gsub(q, "", v)}
+    END {print v; exit !f}' "$1"
+}
+comment_out() {   # comment_out <b2mn.dat> <switch> <message>
+  sed -i.sav "s/^\([[:space:]]*\)'$2'/\1#'$2'/" "$1" && rm -f "$1.sav" && echo "$3"
+}
 # ..switches that the unstructured code refuses (b2mod_ipmain.F), with its hint
 prohibited() {
   awk -v q="'" '
@@ -197,23 +215,15 @@ prohibited() {
 }
 comment_prohibited() {   # comment_prohibited <b2mn.dat> <run>
   while IFS='|' read -r n h; do
-    if grep -q "^[[:space:]]*'$n'" "$1"; then
-      sed -i.sav "s/^\([[:space:]]*\)'$n'/\1#'$n'/" "$1" && rm -f "$1.sav"
-      echo "$2: b2mn.dat: '$n' is not allowed in the unstructured code, commented out ($h)"
-    fi
+    switch_value "$1" "$n" > /dev/null && \
+      comment_out "$1" "$n" "$2: b2mn.dat: '$n' is not allowed in the unstructured code, commented out ($h)"
   done < <(prohibited)
 }
-# ..user transport models of the unstructured code (b2tqna.F); another model
-#   stops the run, so it is commented out and the default model 0 is used
-ut_models=$(awk '/User transport options/ {s = 1} s && /not yet converted/ {exit} s' \
-              "$SOLPSTOP/modules/B2.5/src/transport/b2tqna.F" |
-            grep -o "user_transport\.eq\.[0-9]*" | sed 's/.*\.eq\.//' | sort -un | tr '\n' ' ')
 check_transport() {   # check_transport <b2mn.dat> <run>
-  v=$(awk -v q="'" '$1 == q "b2tqna_user_transport" q {gsub(q, "", $2); print $2}' "$1" | tail -1)
+  v=$(switch_value "$1" b2tqna_user_transport)
   [ -z "$v" ] && return
   case " $ut_models " in *" $v "*) return ;; esac
-  sed -i.sav "s/^\([[:space:]]*\)'b2tqna_user_transport'/\1#'b2tqna_user_transport'/" "$1" && rm -f "$1.sav"
-  echo "$2: b2mn.dat: transport model 'b2tqna_user_transport' $v does not exist in the unstructured code (models: $ut_models), commented out: the default model 0 is used, the radial transport changes"
+  comment_out "$1" b2tqna_user_transport "$2: b2mn.dat: transport model 'b2tqna_user_transport' $v does not exist in the unstructured code (models: $ut_models), commented out: the default model 0 is used, the radial transport changes"
 }
 # ..switch values that stop the unstructured code during the run (models it
 #   does not have): name|values that stop it (awk test of v)|its default
@@ -227,11 +237,10 @@ b2mndt_var_style|(v < 0) + (v > 4)|0
 b2mndr_external_species|v != 0|0"
 check_unsupported() {   # check_unsupported <b2mn.dat> <run>
   echo "$unsupported" | while IFS='|' read -r n t d; do
-    v=$(awk -v q="'" -v n="$n" '$1 == q n q {gsub(q, "", $2); print $2}' "$1" | tail -1)
+    v=$(switch_value "$1" "$n")
     [ -z "$v" ] && continue
     awk -v v="$v" "BEGIN { sub(/[dD]/, \"e\", v); v += 0; exit !($t) }" || continue
-    sed -i.sav "s/^\([[:space:]]*\)'$n'/\1#'$n'/" "$1" && rm -f "$1.sav"
-    echo "$2: b2mn.dat: '$n' $v stops the unstructured code (not available there), commented out: its default $d is used"
+    comment_out "$1" "$n" "$2: b2mn.dat: '$n' $v stops the unstructured code (not available there), commented out: its default $d is used"
   done
 }
 # ..switches whose default differs between the structured code (develop) and
@@ -249,7 +258,7 @@ b2mndr_ixfb|see b2input.xml|5*nx/8
 b2tfnb_drift_style|see b2input.xml|1"
 warn_defaults() {   # warn_defaults <b2mn.dat> <run>
   echo "$default_changes" | while IFS='|' read -r n s u; do
-    grep -q "^[[:space:]]*'$n'" "$1" || \
+    switch_value "$1" "$n" > /dev/null || \
       echo "$2: b2mn.dat does not set '$n': default $s in the structured code, $u in the unstructured code"
   done
 }
@@ -257,12 +266,17 @@ warn_defaults() {   # warn_defaults <b2mn.dat> <run>
 #   b2mwti_jxa and b2mwti_jxi), so that the midplane profiles of b2time.nc
 #   are kept; only in the copy of b2mn.dat given to b2us
 midplane_of_run() {
-  grep -q "^[[:space:]]*'b2us_auto_midplane_det'" "$1" || \
+  switch_value "$1" b2us_auto_midplane_det > /dev/null || \
     set_switch "$1" b2us_auto_midplane_det 0
 }
+triangles() {   # triangles <structured folder> <new folder>: fort.33-35 of b2us
+  for t in 33:coordinates 34:elements 35:neighbors; do
+    [ -f "$1/fort.${t%:*}" ] && [ -f "$c/triangle.${t#*:}" ] && cp "$c/triangle.${t#*:}" "$2/fort.${t%:*}"
+  done
+}
 set_switch() {   # set_switch <b2mn.dat> <switch> <value>
-  if grep -q "^'$2'" "$1"; then
-    sed -i.sav "s/^'$2'\([[:space:]]*\)'[^']*'/'$2'\1'$3'/" "$1" && rm -f "$1.sav"
+  if switch_value "$1" "$2" > /dev/null; then
+    sed -i.sav "s/^\([[:space:]]*'$2'[[:space:]]*\)[^[:space:]]*/\1'$3'/" "$1" && rm -f "$1.sav"
   else
     [ -n "$(tail -c 1 "$1")" ] && echo >> "$1"
     echo "'$2' '$3'" >> "$1"
@@ -292,9 +306,7 @@ find "$out/baserun" \( -name .DS_Store -o -name '._*' \) -exec rm -f {} +
 cp "$c/b2fgmtry_us" "$out/baserun/b2fgmtry"
 cp "$c/b2fstati_us" "$out/baserun/b2fstati"
 [ -f "$c/input.dat.us" ] && [ -f "$sb/input.dat" ] && cp "$c/input.dat.us" "$out/baserun/input.dat"
-[ -f "$sb/fort.33" ] && [ -f "$c/triangle.coordinates" ] && cp "$c/triangle.coordinates" "$out/baserun/fort.33"
-[ -f "$sb/fort.34" ] && [ -f "$c/triangle.elements" ] && cp "$c/triangle.elements" "$out/baserun/fort.34"
-[ -f "$sb/fort.35" ] && [ -f "$c/triangle.neighbors" ] && cp "$c/triangle.neighbors" "$out/baserun/fort.35"
+triangles "$sb" "$out/baserun"
 for p in boundary neutrals; do
   [ -f "$sb/b2.$p.parameters.stencil" ] && [ -f "$c/b2us.$p.parameters" ] && \
     cp "$c/b2us.$p.parameters" "$out/baserun/b2.$p.parameters.stencil"
@@ -343,7 +355,7 @@ for r in $runs; do
   noeir=0
   if [ -s "$sr/fort.1" ]; then
     cp "$sr/fort.1" "$c/input.dat"
-  elif grep -q "^'b2mndr_eirene'[[:space:]]*'0'" "$sr/b2mn.dat"; then
+  elif [ "$(switch_value "$sr/b2mn.dat" b2mndr_eirene)" = 0 ]; then
     noeir=1
     echo "$r: standalone run (b2mndr_eirene 0) without its own EIRENE input: converted without input.dat"
   elif [ -f "$sb/input.dat" ]; then
@@ -377,9 +389,7 @@ for r in $runs; do
   done
   [ -s "$sr/fort.1" ] && [ -f "$c/input.dat.us" ] && cp "$c/input.dat.us" "$dr/fort.1"
   [ -f "$sr/fort.1" ] && [ ! -s "$sr/fort.1" ] && : > "$dr/fort.1"
-  [ -f "$sr/fort.33" ] && [ -f "$c/triangle.coordinates" ] && cp "$c/triangle.coordinates" "$dr/fort.33"
-  [ -f "$sr/fort.34" ] && [ -f "$c/triangle.elements" ] && cp "$c/triangle.elements" "$dr/fort.34"
-  [ -f "$sr/fort.35" ] && [ -f "$c/triangle.neighbors" ] && cp "$c/triangle.neighbors" "$dr/fort.35"
+  triangles "$sr" "$dr"
   [ -f "$c/b2faveri_us" ] && cp "$c/b2faveri_us" "$dr/b2faveri"
   for h in $hist; do [ -f "$c/${h}_us.nc" ] && mv "$c/${h}_us.nc" "$dr/$h.nc"; done
   [ -f "$sr/b2.user.parameters" ] && \
@@ -405,7 +415,7 @@ for r in $runs; do
   dr=$out/$r
   keep=$work/keep_$r
   sflag=""
-  grep -q "^'b2mndr_eirene'[[:space:]]*'0'" "$dr/b2mn.dat" && sflag=-s
+  [ "$(switch_value "$dr/b2mn.dat" b2mndr_eirene)" = 0 ] && sflag=-s
   echo "$r: one time step with b2mndt_rxf 0 (b2run $sflag ${popts[*]} b2mn)"
   (cd "$dr" && b2run -n $sflag "${popts[@]}" b2mn) > "$work/dryrun.log" 2>&1
   other=$(grep -o '[A-Za-z0-9_]*\.exe' "$work/dryrun.log" | sort -u | grep -v '^b2mn\.exe$')
@@ -433,9 +443,7 @@ for r in $runs; do
   done
   if [ -d "$keep/tracing" ]; then rm -rf "$dr/tracing"; cp -Rp "$keep/tracing" "$dr/"; fi
   rm -rf "$dr/b2mn.exe.dir"
-  for f in $(ls -A "$dr"); do
-    case $f in *.i) grep -qx "$f" "$keep/.before" || rm -f "$dr/$f" ;; esac
-  done
+  for f in "$dr"/*.i; do grep -qx "${f##*/}" "$keep/.before" || rm -f "$f"; done
   [ -z "$failed" ] || \
     die "the one-step run in $dr failed: $failed (log in $dr/conversion.log); the run is converted and put back as before the step, but balance.nc and the other output of the step are missing or incomplete"
   echo "$r: done"

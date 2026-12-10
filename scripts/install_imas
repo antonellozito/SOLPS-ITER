@@ -388,10 +388,9 @@ endif
 
 # MDSplus, needed by the MDSplus backend of the IMAS access layer: downloaded, compiled and installed in IMAS/MDSplus/install
 
-set nonomatch
-set _installed = ( ${MDS_ROOT}/install/lib/libMdsObjectsCppShr.* )
-set _java = ( ${MDS_ROOT}/install/lib/libJavaMds.* )
-unset nonomatch
+# MDSplus with its Java interface installed: $_installed[1] and $_java[1] exist after mds_installed
+alias mds_installed 'set nonomatch; set _installed = ( ${MDS_ROOT}/install/lib/libMdsObjectsCppShr.* ); set _java = ( ${MDS_ROOT}/install/lib/libJavaMds.* ); unset nonomatch'
+mds_installed
 if (! -e "$_installed[1]" || ! -e "$_java[1]" ) then
 
   echo
@@ -492,10 +491,7 @@ if (! -e "$_installed[1]" || ! -e "$_java[1]" ) then
   env $MDS_YACC cmake --build build -j ${NJOBS} && \
   cmake --install build
 
-  set nonomatch
-  set _installed = ( ${MDS_ROOT}/install/lib/libMdsObjectsCppShr.* )
-  set _java = ( ${MDS_ROOT}/install/lib/libJavaMds.* )
-  unset nonomatch
+  mds_installed
   if ( -e "$_installed[1]" && -e "$_java[1]" ) then
     set RESTART_SOLPS = 1
     echo MDSplus successfully installed.
@@ -525,10 +521,7 @@ endif
 # builds start Java).
 
 set AL_MDSPLUS = OFF
-set nonomatch
-set _installed = ( ${MDS_ROOT}/install/lib/libMdsObjectsCppShr.* )
-set _java = ( ${MDS_ROOT}/install/lib/libJavaMds.* )
-unset nonomatch
+mds_installed
 if ( -e "$_installed[1]" && -e "$_java[1]" ) then
   set AL_MDSPLUS = ON
   setenv MDSPLUS_DIR "${MDS_ROOT}/install"

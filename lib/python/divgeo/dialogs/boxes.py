@@ -32,7 +32,6 @@ def _create(parent, name, text):
         label.setTextFormat(QtCore.Qt.PlainText)
         scroll.setWidget(label)
         dlg.extra.addWidget(scroll)
-        dlg.scrolled_label = label
     return dlg
 
 
@@ -60,3 +59,9 @@ def question_box(window, text):
 
 def warning_box(window, text):
     return _ask(window, "warningBox", text)
+
+
+def show_box(window, parent, text, kind=error_box):
+    """The records of the library drawn first, then the box kind."""
+    window.pump()
+    kind(parent, text)

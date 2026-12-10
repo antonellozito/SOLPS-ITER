@@ -1,11 +1,9 @@
 """Light and dark theme of the windows of the SOLPS-ITER Python tools
-(DivGeo, AMDS): the Qt stylesheet, the figure and axes
-backgrounds, and the dark display colour of every plot colour (lines,
-fills, texts, colour maps). The theme is one switch for the whole program
-(set_dark)."""
+(DivGeo, AMDS): the Qt stylesheet, the check box and radio button
+indicators (Indicators) and the dark display colour of a plot colour
+(dim). The theme is one switch for the whole program (set_dark)."""
 
 import numpy as np
-from matplotlib import colors as mcolors
 
 from .qt import QtCore, QtGui, QtWidgets, Qt
 
@@ -20,7 +18,6 @@ COLORS = {
                  disabled_text="#777777", border="#666666",
                  soft_border="#555555", selection="#526d86", tab="#303030",
                  hover="#4a4a4a", checked="#526d86")}
-NAMES = tuple(COLORS)
 
 _dark = False
 
@@ -30,37 +27,11 @@ def set_dark(on):
     _dark = bool(on)
 
 
-def is_dark():
-    return _dark
-
-
 def name():
     return "Dark" if _dark else "Light"
 
 
-def figure_bg():
-    """Figure background: the panel colour of the window."""
-    return COLORS[name()]["panel"]
-
-
-def axes_bg():
-    """Axes background of the map (light grey in the dark theme, so that
-    the map colours stay readable)."""
-    return "#e0e0e0" if _dark else "#ffffff"
-
-
-def text():
-    """Texts, ticks and frames outside the axes."""
-    return "#eeeeee" if _dark else "#000000"
-
-
-def placeholder():
-    """(face, frame, text) of an empty colour bar."""
-    return ("#3d3d3d", "#777777", "#aaaaaa") if _dark else (
-        "#eeeeee", "#808080", "#777777")
-
-
-def _dim(rgb):
+def dim(rgb):
     """Dark display colours of RGB triples ((3,) or (n, 3)): white
     stays, black becomes dark grey, colours are desaturated and dimmed."""
     a = np.clip(np.asarray(rgb, float), 0.0, 1.0)
@@ -71,52 +42,6 @@ def _dim(rgb):
     out[lum < 1e-10] = 0.18
     out[np.all(np.abs(flat - 1.0) < 1e-12, axis=1)] = 1.0
     return out.reshape(a.shape)
-
-
-def rgb(color):
-    """A plot colour as drawn in the current theme ("none", "face" and
-    unknown values unchanged)."""
-    if not _dark or isinstance(color, str) and color in ("none", "face"):
-        return color
-    try:
-        c = mcolors.to_rgba(color)
-    except ValueError:
-        return color
-    return tuple(float(v) for v in _dim(c[:3])) + (c[3],)
-
-
-def rgb_array(colors):
-    """Colours (a list or an (n, 4) array) in the current theme."""
-    if not _dark or len(colors) == 0:
-        return colors
-    a = np.array(mcolors.to_rgba_array(colors), float)
-    a[:, :3] = _dim(a[:, :3])
-    return a
-
-
-def label_color(color):
-    """A text colour outside the axes: black follows the theme, other
-    colours are lightened in the dark theme."""
-    c = mcolors.to_hex(color) if mcolors.is_color_like(color) else "#000000"
-    if c == "#000000":
-        return text()
-    if not _dark:
-        return c
-    return mcolors.to_hex(0.6 * _dim(mcolors.to_rgb(c)) + 0.4)
-
-
-def cmap(cm):
-    """A colour map in the current theme (sampled and dimmed when
-    dark)."""
-    if not _dark:
-        return cm
-    rgba = cm(np.linspace(0.0, 1.0, 256))
-    rgba[:, :3] = _dim(rgba[:, :3])
-    dark = mcolors.ListedColormap(rgba, name=cm.name + "_dark")
-    dark.set_under(rgb(cm.get_under()))
-    dark.set_over(rgb(cm.get_over()))
-    dark.set_bad(rgb(cm.get_bad()))
-    return dark
 
 
 def stylesheet(font=""):
@@ -212,7 +137,7 @@ QToolTip {{ background-color: {control}; color: {text};
 ACCENT = "#2f7ae5"                # check boxes and radio buttons on
 
 
-class _Indicators(QtWidgets.QProxyStyle):
+class Indicators(QtWidgets.QProxyStyle):
     """Check boxes and radio buttons drawn the same way on every platform
     and theme (a stylesheet leaves the native ones without a visible frame
     when off): a framed box or circle, blue with a white mark when on; the
@@ -310,10 +235,3 @@ class _Indicators(QtWidgets.QProxyStyle):
                                              for x, y in pts]))
         painter.restore()
 
-
-def install_indicators(app):
-    """The check boxes and radio buttons of _Indicators on the style of the
-    platform (once)."""
-    style = app.style() if app is not None else None
-    if style is not None and not isinstance(style, _Indicators):
-        app.setStyle(_Indicators(style.name()))

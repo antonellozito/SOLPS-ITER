@@ -36,8 +36,7 @@ TAB = ((0, 0xd62728), (30, 0xff7f0e), (60, 0xbcbd22), (120, 0x2ca02c),
 BACKGROUND = {name: int(shared.COLORS[key]["control"][1:], 16)
               for name, key in (("light", "Light"), ("dark", "Dark"))}
 # the closed parts of the elements (all closed polygons but the outermost):
-# the fill of the closed parts of the structure in the plots of
-# solpsviewer, its light colour and the dark display colour of it
+# a light grey fill, dimmed in the dark mode
 STRUCTURE_FILL = 0xe0e0e0
 
 # the menu button of the tool slots: its arrow right of the text
@@ -59,7 +58,7 @@ _TEXT_FONT = []
 _TEXT_CACHE = {}
 
 
-class Style(shared._Indicators):
+class Style(shared.Indicators):
     """The style of the shared theme, without underlined mnemonics."""
 
     def styleHint(self, hint, option=None, widget=None, data=None):
@@ -165,7 +164,7 @@ def draw_res(res, name):
                       else colour(res[field], name))
     out["modernText"] = True
     fill = _rgb(STRUCTURE_FILL)
-    out["pxFill"] = _pixel(shared._dim(np.array(fill)) if name == "dark"
+    out["pxFill"] = _pixel(shared.dim(np.array(fill)) if name == "dark"
                            else fill)
     return out
 

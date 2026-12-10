@@ -131,7 +131,7 @@ ulimit -s unlimited
 
 [ -z "$GRAPHCAP" ] && export GRAPHCAP=X11
 
-[ -z "$B2PLOT_DEV" ] && export B2PLOT_DEV="x11"
+[ -z "$B2PLOT_DEV" ] && export B2PLOT_DEV="x11 ps"
 [ -z "$GRSOFT_DEVICE" ] && export GRSOFT_DEVICE="211 62"
 export SonnetTopDirectory=${SOLPSTOP}/modules/Sonnet-light
 export EscapeSonnet=`echo ${SonnetTopDirectory} | sed 's:\/:\\\/:g'`
@@ -356,7 +356,6 @@ alias unset_hess_tgt='. $SOLPSTOP/SETUP/nohess_tgt.ksh'
 
 # Check if Motif library is present
 
-if [ -n "$USE_MOTIF" ]; then   # needed by the Motif DivGeo and amds only
 [ -e "`which mwm`" ] || {
   export NO_MOTIF=1
 }
@@ -370,7 +369,6 @@ if [ -n "$USE_MOTIF" ]; then   # needed by the Motif DivGeo and amds only
 [ -z "$NO_MOTIF" ] && {
   [ "$(find /usr/include /usr/local/include ${EBROOTMOTIF} -name 'Xm.h' 2>/dev/null | wc -l)" -eq 0 ] && export NO_MOTIF=1
 }
-fi
 
 # Check if Manual can be built
 export LATEX=`${SOLPSTOP}/scripts/which_latex`

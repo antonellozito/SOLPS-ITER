@@ -47,7 +47,6 @@ PROTOTYPES = {
     "FreeUndoInfo": (None, [P]),
     "SaveApp": (I, [P, S, I]),
     "Undo": (None, [P]),
-    "Redo": (None, [P]),
     "Cancel": (None, [P]),
     "GlueNormals": (I, [P, P, P]),
     "UndoMark": (None, [P]),
@@ -65,8 +64,6 @@ PROTOTYPES = {
     "CallToolProc": (None, [P, P, I, I, I]),
     "SetViewFactor": (None, [P, D, D, D, D]),
     "ScreenRotate": (None, [P, I, PD, PD]),
-    "ScreenX": (I, [P, D]),
-    "ScreenY": (I, [P, D]),
     "RealX": (D, [P, I]),
     "RealY": (D, [P, I]),
     # Python interface (src/py)
@@ -80,7 +77,6 @@ PROTOTYPES = {
     "ResetPyRecs": (None, []),
     "SetPyXAppConfig": (None, [S, I, ctypes.c_ulong]),
     "GetPyMsgCount": (I, []),
-    "GetPyMsgId": (I, [I]),
     "GetPyMsgName": (S, [I]),
     "SetPyMsgValue": (None, [I, S]),
     "SetPyConfigureProc": (None, [CONFIGUREPROC]),
@@ -105,7 +101,6 @@ PROTOTYPES = {
     "PyVarsMenu": (I, [P, VARSMENUPROC]),
     "PyDwUndoButton": (I, [P, I]),
     "PyDwIfExists": (I, [P, I]),
-    "PyDwIfNotExists": (I, [P, I]),
     "PyDwShowFlags": (I, [P, I]),
     "PyDwRebuildCarreInfo": (I, [P]),
     "PyViewMsg": (None, [P, S]),
@@ -202,7 +197,6 @@ PROTOTYPES = {
     "WhyLockedEx": (P, [P, P, P]),
     "MarkGroup": (None, [P, P, I]),
     "GroupAt": (P, [P, SIZE]),
-    "CheckAllVars": (I, [P, P]),
     "AddVarSetDef": (P, [P, S, S, I, I]),
     "ChangeVarSetDef": (None, [P, P, S, S, I, I, P]),
     "DelVarSetDef": (P, [P, P]),
@@ -213,6 +207,13 @@ PROTOTYPES = {
     "GetTopologyName": (P, [P]),
     "SetTopologyName": (None, [P, S]),
     "SetViewEditTopology": (None, [P, I]),
+    "PyRasterDraw": (ctypes.c_long, [P, I, I, P, ctypes.c_long,
+                                     ctypes.c_long, I, I, I, I, I, I,
+                                     ctypes.c_uint, P, P, P, P, I, P, P, P,
+                                     I, I, I, I]),
+    "PyRasterAverage": (None, [P, I, I, I, P]),
+    "PySetViewStep": (None, [P, D, D, D, D]),
+    "PyElemSegments": (ctypes.c_long, [P, P, ctypes.c_long]),
 }
 for _name in ("PyCbUndo", "PyCbRedo", "PyCbRedoAll", "PyCbMarkAll",
               "PyCbMarkAllChords", "PyCbUnmarkAll", "PyCbCmRemoveSeparators",
@@ -234,31 +235,9 @@ TOOLS = ("TlZoom", "TlMark", "TlExamine", "TlRotate", "TlStretch",
          "TlMirrorNormals", "TlExtChord", "TlAdjustChord")
 
 
-# functions that a library built before them lacks (the Python
-# rasterizer is used then)
-OPTIONAL = {
-    "PyRasterDraw": (ctypes.c_long, [P, I, I, P, ctypes.c_long,
-                                     ctypes.c_long, I, I, I, I, I, I,
-                                     ctypes.c_uint, P, P, P, P, I, P, P, P,
-                                     I, I, I, I]),
-    "PyRasterElemLines": (ctypes.c_long, [P, ctypes.c_long, ctypes.c_long,
-                                          I, I, I, I, P, ctypes.c_long]),
-    "PyRasterAverage": (None, [P, I, I, I, P]),
-    "PySetViewStep": (None, [P, D, D, D, D]),
-    "PyElemSegments": (ctypes.c_long, [P, P, ctypes.c_long]),
-}
-
-
 def declare(dll):
     for name, (restype, argtypes) in PROTOTYPES.items():
         f = getattr(dll, name)
-        f.restype = restype
-        f.argtypes = argtypes
-    for name, (restype, argtypes) in OPTIONAL.items():
-        try:
-            f = getattr(dll, name)
-        except AttributeError:
-            continue
         f.restype = restype
         f.argtypes = argtypes
 
@@ -273,10 +252,18 @@ N_ALT, N_NEWAPP, N_MARK, N_DESTROYVIEW, N_EXAMINE = (
 N_RECENTFILES, N_NEWTOOL, N_NOW, N_USER = 0x1000, 0x2000, 0x4000, 0x8000
 UPDATE_MAX, UPDATE_INCR = 1000, 100
 DGFM_APP, DGFM_CONFIG, DGFM_TMP = 1, 2, 3
-# Object types (dg.h), show flags (view.h), laws of the distributions,
-# output modes and flags, mesh sliding modes (sonnet.h, mesh.h)
-T_ELEM, T_NODE, T_EQUIL, T_TEMPLATE, T_SONNET = 1, 2, 3, 7, 18
-T_SOURCE, T_CHORD, T_MESH, T_GRIDPOINTEX, T_SURFACEEX = 21, 22, 26, 32, 34
+# Object types (dg.h, view.h), change flags of NotifyXmView, show flags
+# (view.h), laws of the distributions, output modes and flags, mesh
+# sliding modes (sonnet.h, mesh.h)
+T_ELEM, T_NODE, T_EQUIL, T_TEMPLATE, T_VARSETDEF, T_VARDEF, T_VARSET, \
+    T_VAR = 1, 2, 3, 7, 8, 9, 10, 11
+T_APP, T_VIEW, T_SONNET, T_SEPARATOR, T_SOURCE, T_CHORD = (14, 16, 18, 19,
+                                                           21, 22)
+T_XPOINTTEST, T_XPOINTSEG, T_MESH, T_MESHCELL, T_MESHPOINT, \
+    T_MESHELEMENT = 23, 24, 26, 27, 28, 29
+T_GRIDPOINTSEG, T_GRIDPOINTEX, T_SURFACEZONE, T_SURFACEEX = 31, 32, 33, 34
+CHF_GEOMETRY, CHF_FILES, CHF_VARS, CHF_VARDEFS, CHF_VARSMENU, CHF_APPVIEW, \
+    CHF_TOPOLOGY, CHF_MESH, CHF_APP, CHF_MARK = (1 << k for k in range(10))
 SHW_ELEMS, SHW_NODES, SHW_IRRNODES, SHW_TEMPLATE = 0x4, 0x20, 0x40, 0x80
 SHW_EQUIL, SHW_SURFACES, SHW_GRIDPOINTS, SHW_MESH = 0x100, 0x200, 0x400, \
     0x1000
@@ -289,8 +276,6 @@ OF_NC_VARS, OF_NC_STRUCTURE, OF_NC_TARGETS, OF_NC_SURFACES, OF_NC_GPOINTS = (
 MSMF_USE_SPLINE, MSMF_USE_SURFACE, MSMF_USE_POINTS = 0x1, 0x2, 0x4
 MSM_SURFACE = MSMF_USE_SURFACE
 MSM_SPLINE = MSMF_USE_SPLINE | MSMF_USE_POINTS
-DG_VERSION = 21110
-T_VARSET, T_XPOINTTEST, T_XPOINTSEG = 10, 23, 24
 # Variable flags and types (vars.h)
 VF_NOEXPORT, VF_FORELEMS, VF_FORSEPARATORS, VF_FORSOURCES, VF_FORCHORDS, \
     VF_LAYERINDEX = 0x1, 0x2, 0x4, 0x8, 0x10, 0x20
