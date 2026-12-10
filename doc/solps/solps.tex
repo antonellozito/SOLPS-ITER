@@ -341,7 +341,7 @@ To best use the \SOLPSITER code suite, the user will need, locally installed:
 \item[MPI] Parallelization framework (optional)
 \item[NAG]\index{NAG} mathematical library (optional) (available from \href{http://www.nag.com/content/nag-library}{http://www.nag.com/content/nag-library})
 \item[BLAS/LAPACK] mathematical libraries (available from \href{http://www.netlib.org/}{http://www.netlib.org/})
-\item[NCAR] plotting library (optional, only for the NCAR Graphics versions of the {\tt B2.5} graphical programs and of {\tt Carre2}, built where it is found and used with {\tt USE\_NCAR}, see Section~\ref{sec:b2plotpy}; available from \href{https://www.ncl.ucar.edu/Download/}{https://www.ncl.ucar.edu/Download/})
+\item[NCAR] plotting library (optional, only for the NCAR Graphics versions of the {\tt B2.5} graphical programs and of {\tt Carre2}, built where {\tt NCARG\_ROOT} is set and used with {\tt USE\_NCAR}; the macOS setup always sets it, so there it is needed for the build, see Section~\ref{sec:b2plotpy}; available from \href{https://www.ncl.ucar.edu/Download/}{https://www.ncl.ucar.edu/Download/})
 \item[Motif] user interface library, with {\tt libXp} and {\tt libXpm} (optional, only for the Motif versions of {\tt DivGeo} and {\tt AMDS}, built where it is found and used with {\tt USE\_MOTIF}, see Section~\ref{sec:dgpython})
 \item[GR] plotting library (optional, developed at FZ-J{\"u}lich, available as an open-source package at \href{https://github.com/iterorganization/GR-Software}{https://github.com/iterorganization/GR-Software})
 \item[GKS] graphical kernel library (available from \href{http://ngwww.ucar.edu}{http://ngwww.ucar.edu})
@@ -19510,8 +19510,10 @@ call as a binary message to Python, where matplotlib draws the page. The
 Fortran code stays the only program that reads the run and computes the
 quantities; {\tt NCAR} is not needed.
 
-Where {\tt NCAR} is found ({\tt NCARG\_ROOT}), {\tt B2.5} builds the
-original {\tt NCAR} programs as well, and {\tt Carre2} likewise. At each
+Where {\tt NCARG\_ROOT} is set, {\tt B2.5} builds the original
+{\tt NCAR} programs as well, and {\tt Carre2} likewise. The macOS setup
+always sets it ({\tt /opt/local}); setting it empty after the setup
+({\tt setenv NCARG\_ROOT ""}) builds the Python programs only. At each
 start, {\tt b2plot}, {\tt b2run}, the make targets of a run and the
 {\tt Carre2} scripts use the {\tt NCAR} program when {\tt USE\_NCAR} is
 set (any value) and it is built; otherwise the Python graphics when the
