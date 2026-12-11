@@ -43,6 +43,18 @@ SOLPSTOP=`determine_SOLPSTOP`
 }
 CARRE2_PATH=$SOLPSTOP/modules/Carre2/builds/$HOST_NAME.$COMPILER$EXT_DEBUG
 /bin/echo -e "CARRE2_PATH : $CARRE2_PATH"
+# carre.exe with the Python graphics (pictures in carre.pdf) or the legacy
+# one (NCAR Graphics or none), as use_python_graphics chooses
+CARRE2_PY=
+CARRE2_EXE=$CARRE2_PATH/carre.exe
+[ -x $CARRE2_PATH/python/carre.exe ] && {
+  $SOLPSTOP/scripts/use_python_graphics carre2 $CARRE2_EXE USE_NCAR
+  case $? in
+    ( 0 ) CARRE2_PY="${PYTHON:-python3} $SOLPSTOP/lib/python --exec"
+          CARRE2_EXE=$CARRE2_PATH/python/carre.exe;;
+    ( 2 ) exit 2;;
+  esac
+}
 
 [ "$DEVICE" = '' ] && {
   print -u2 -n -- "No DEVICE selected. Please provide a device name\n "
@@ -175,7 +187,7 @@ do {
             break;;
     ( g|G )                                               # create the grid:
 #            carre.exe; q=s; break;;
-            $CARRE2_PATH/carre.exe 2>carre.log
+            $CARRE2_PY $CARRE2_EXE 2>carre.log
             [ -s carre.out ] && {
               nfields=`grep -c -E 'fin|end' carre.out`
               [ $nfields -lt 2 ] && {
@@ -262,6 +274,11 @@ do {
                   ctrans -d ps.mono gmeta > $griddir/$grid_stem.v$m.ps && \
                   /bin/echo -e "You can view the grid in PostScript format as $griddir/$grid_stem.v$m.ps" && \
                   /bin/echo -e "You can view the grid in PostScript format as $griddir/$grid_stem.v$m.ps" >> CARRE.HISTORY
+                }
+                [ -n "$CARRE2_PY" ] && [ -s carre.pdf ] && {
+                  cp carre.pdf $griddir/$grid_stem.v$m.pdf && \
+                  /bin/echo -e "You can view the grid in PDF format as $griddir/$grid_stem.v$m.pdf" && \
+                  /bin/echo -e "You can view the grid in PDF format as $griddir/$grid_stem.v$m.pdf" >> CARRE.HISTORY
                 }
                 [ -n "$stordir" ] && {
                   [ -d "$stordir" ] || {
