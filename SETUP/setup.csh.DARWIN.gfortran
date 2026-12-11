@@ -52,6 +52,8 @@ setenv LIBXP_HOME `brew --prefix libxp`
 setenv NETCDF_HOME `brew --prefix netcdf`
 setenv NETCDF_FORTRAN_HOME `brew --prefix netcdf-fortran`
 setenv NCARG_ROOT /opt/local
+setenv LIBXMU_HOME $XQUARTZ_HOME
+if ( -e /opt/local/lib/libXmu.dylib ) setenv LIBXMU_HOME /opt/local
 setenv MOTIF_HOME /opt/local
 
 setenv DBX ddt
