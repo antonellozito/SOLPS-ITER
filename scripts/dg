@@ -45,6 +45,19 @@ while true; do {
   } 
 }
 
+# DivGeo with the Python interface or the Motif dg.exe, as
+# use_python_graphics chooses; an old dg.exe.VERSION chosen with -v or
+# .dg_version runs itself
+legacy=`command -v "dg.exe$vers"`
+[ -n "$vers" ] && [ -n "$legacy" ] && py= || {
+  ${SOLPSTOP}/scripts/use_python_graphics dg "$legacy" USE_MOTIF windows
+  case $? in
+    ( 0 ) py=${PYTHON:-python3};;
+    ( 1 ) py=;;
+    ( * ) exit 2;;
+  esac
+}
+
 # Copy links to help files/config files to dir. where dg is called
 [ $PWD != "$DG" ] && {
 ln -sf $DG/dg.dgh ./dg.dgh
@@ -52,7 +65,11 @@ ln -sf $DG/dg.dgc ./dg.dgc
 }
 
 # Execute the program
+if [ -n "$py" ]; then
+  $py "${SOLPSTOP}/lib/python/divgeo" $cfg $* &
+else
 dg.exe${vers} $cfg $* &
+fi
 wait
 
 # Remove links again (if not in DG directory)

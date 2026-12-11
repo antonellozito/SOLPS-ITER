@@ -88,7 +88,35 @@ OBJS=amvald.o amview.o amgraph.o amxvars.o amvars.o amundo.o \
 
 DEST = $(OBJS:%.o=$(OBJDIR)/%.o)
 
-all: $(RES2FBR) $(TARGET) $(CALC)
+# AMDS with the Python interface, always built: the core, the resources and
+# src/py as a shared library for lib/python/amds, without Motif and X11;
+# the X and Motif headers named by amds.h are src/py/Xm/Xm.h and empty
+# files (modules/amds/amds chooses between it and amds at each start)
+PYDIR    = ${OBJDIR}/python
+PYSTUB   = ${PYDIR}/stub
+ifeq ($(shell uname -s),Darwin)
+PYLIB    = ${PYDIR}/libamds.dylib
+PYLIBOPT = -dynamiclib
+else
+PYLIB    = ${PYDIR}/libamds.so
+PYLIBOPT = -shared
+endif
+PYSRC    = $(addprefix src/,amdbase.c amdoc.c amfile.c amundo.c amvars.c \
+             calc.c vars.c ngroups.c x_~fbr.c) $(wildcard src/py/*.c)
+PYDEST   = $(addprefix ${PYDIR}/,$(notdir $(PYSRC:.c=.o)))
+PYHDR    = $(addprefix ${PYSTUB}/,X11/Shell.h $(addprefix Xm/,$(addsuffix .h, \
+             Protocols MainW RowColumn Separator ToggleB CascadeB Text Form \
+             PushB DrawingA DialogS MessageB ArrowB Label FileSB List TextF \
+             Frame ScrolledW PanedW)))
+PYINC    = -Isrc/py -I${PYSTUB} -Isrc
+VPATH   += src/py
+
+ifndef NO_MOTIF
+all: $(RES2FBR) $(TARGET) $(CALC) ${PYLIB}
+else
+$(warning The Motif AMDS (amds) will not be compiled because Motif library is not installed.)
+all: $(RES2FBR) ${PYLIB} $(CALC)
+endif
 
 .PHONY: VERSION clean neat all depend listobj force
 
@@ -100,6 +128,16 @@ $(OBJDIR)/%.o : %.c
 
 $(TARGET): $(DEST) $(MAKES)
 	$(CC) $(CFLAGS) $(INCLUDES) -o $@ $(DEST) $(LIBS)
+
+${PYLIB}: $(PYDEST) $(MAKES)
+	$(CC) $(CFLAGS) $(PYLIBOPT) -o $@ $(PYDEST) -lpthread -lm
+
+${PYDIR}/%.o : %.c | $(PYHDR)
+	$(CC) $(CFLAGS) -fPIC $(PYINC) -c $< -o $@
+
+$(PYHDR):
+	mkdir -p $(dir $@)
+	: > $@
 
 src/x_~fbr.c: src/amds.xrs $(RES2FBR)
 	$(RES2FBR) amdsResources < src/amds.xrs > src/x_~fbr.c
@@ -122,16 +160,22 @@ $(OBJDIR):
 clean:
 	/bin/rm -f $(OBJDIR)/*.o src/x_~fbr.c $(TARGET) $(RES2FBR) $(CALC) \
 	$(OBJDIR)/dependencies* $(OBJDIR)/LISTOBJ
+	/bin/rm -rf ${PYDIR}
 
 TAGS:	tags
 
 tags:
 	rm -f TAGS ; ${MAKETAGS} TAGS src/*.c src/*.h || touch TAGS
 
-depend: ${OBJS:.o=.c}
+depend: ${OBJS:.o=.c} | $(PYHDR)
+ifndef NO_MOTIF
 	@$(CC) $(INCLUDES) -M $^ | sed '/^[^ ]*.o: / s|^|${OBJDIR}/|' | \
 	sed -e 's,^${OBJDIR}/,\$${OBJDIR}/,' | \
 	sed 's,: ${SOLPSTOP},: $${SOLPSTOP},' > ${OBJDIR}/dependencies.${COMPILER}
+endif
+	@$(CC) $(PYINC) -M $(PYSRC) | sed '/^[^ ]*.o: / s|^|${PYDIR}/|' | \
+	sed -e 's,^${PYDIR}/,\$${PYDIR}/,' | \
+	sed 's,: ${SOLPSTOP},: $${SOLPSTOP},' > ${PYDIR}/dependencies.${COMPILER}
 
 listobj:
 	@P=${OBJDIR}; cd src ; rm -f $${P}/LISTOBJ; touch $${P}/LISTOBJ; \
@@ -155,3 +199,11 @@ ${OBJDIR}/dependencies.${COMPILER}:
 
 $(shell [ -s ${OBJDIR}/dependencies.${COMPILER} ] || rm -f ${OBJDIR}/dependencies.${COMPILER})
 include ${OBJDIR}/dependencies.${COMPILER}
+
+${PYDIR}/dependencies.${COMPILER}:
+	-mkdir -p ${PYDIR}
+	printf '# Dummy dependencies file for amds\n' > ${PYDIR}/dependencies.${COMPILER}
+	${MAKE} depend
+
+$(shell [ -s ${PYDIR}/dependencies.${COMPILER} ] || rm -f ${PYDIR}/dependencies.${COMPILER})
+include ${PYDIR}/dependencies.${COMPILER}
