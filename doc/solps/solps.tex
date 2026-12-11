@@ -341,7 +341,7 @@ To best use the \SOLPSITER code suite, the user will need, locally installed:
 \item[MPI] Parallelization framework (optional)
 \item[NAG]\index{NAG} mathematical library (optional) (available from \href{http://www.nag.com/content/nag-library}{http://www.nag.com/content/nag-library})
 \item[BLAS/LAPACK] mathematical libraries (available from \href{http://www.netlib.org/}{http://www.netlib.org/})
-\item[NCAR] plotting library (available from \href{https://www.ncl.ucar.edu/Download/}{https://www.ncl.ucar.edu/Download/})
+\item[NCAR] plotting library (optional, only for the NCAR Graphics versions of the {\tt B2.5} graphical programs and of {\tt Carre2}, built where {\tt NCARG\_ROOT} is set and used with {\tt USE\_NCAR}; the macOS setup always sets it, so there it is needed for the build, see Section~\ref{sec:b2plotpy}; available from \href{https://www.ncl.ucar.edu/Download/}{https://www.ncl.ucar.edu/Download/})
 \item[GR] plotting library (optional, developed at FZ-J{\"u}lich, available as an open-source package at \href{https://github.com/iterorganization/GR-Software}{https://github.com/iterorganization/GR-Software})
 \item[GKS] graphical kernel library (available from \href{http://ngwww.ucar.edu}{http://ngwww.ucar.edu})
 \item[HDF5] data storage library (available from \href{http://support.hdfgroup.org/HDF5/}{http://support.hdfgroup.org/HDF5/}). {\bf Note:} Do not use HDF5 version 1.14.3 as it contains a bug that will conflict with NetCDF file usage.
@@ -664,7 +664,7 @@ purpose, a master \SOLPSITER {\tt Makefile} is provided, located at {\tt \$\{SOL
   \item[divgeo] The {\tt DivGeo} graphical input file builder and accompanying equilibrium and template converters only
   \item[divgeo\_nox] Equilibrium and template converters for {\tt DivGeo}
   \item[b25] The {\tt B2.5} standalone plasma fluid solver and accompanying programs only
-  \item[b25\_nox] The {\tt B2.5} standalone plasma fluid solver and accompanying programs, not using NCAR Graphics
+  \item[b25\_nox] The {\tt B2.5} standalone plasma fluid solver and accompanying programs, without the graphical post-processing programs
   \item[b25\_all] The {\tt B2.5} standalone plasma fluid solver and accompanying programs only, plus {\tt b2xd} the \SOLPSfive to \SOLPSfour converter
   \item[eirene] The {\tt Eirene} standalone Monte Carlo neutral transport code only
   \item[eirene\_nox] The {\tt Eirene} standalone Monte Carlo neutral transport code only, without graphics
@@ -1452,7 +1452,7 @@ The number of scripts developed for various {\bf SOLPS} versions is very large. 
 \begin{itemize}
 \item Job submission scripts
  \begin{description}
-  \item[b2plot]\index{b2plot} Shortcut to \btwoplotns. A {\tt -n} option allows for dry-run tests. A {\tt -d} option allows to run within the chosen debugger. A {\tt -s} option allows to run \btwoplot without coupling to {\tt Eirene} data. A {\tt -h} option prints a help description.
+  \item[b2plot]\index{b2plot} Shortcut to \btwoplotns, with the graphics of the {\tt B2.5} build (Section~\ref{sec:b2plotpy}). A {\tt -n} option allows for dry-run tests. A {\tt -d} option allows to run within the chosen debugger. A {\tt -s} option allows to run \btwoplot without coupling to {\tt Eirene} data. A {\tt -h} option prints a help description.
   \item[b2run]\index{b2run}\index{b2co}\index{b2fstate} Shortcut to the {\tt Makefile} launching {\tt B2.5}. A {\tt -n} option allows for dry-run tests. A {\tt -d} option allows to run within the chosen debugger. A {\tt -s} option allows to run {\tt B2.5} in standalone mode. A {\tt -m} option allows to run with MPI options. When {\tt SOLPS\_MPIRUN} is defined, its value replaces the MPI launcher executable while preserving the options supplied with {\tt -m}. A {\tt -o} option adds any other desired run options. The options can be grouped together inside quotes or given individually with multiple {\tt -o} instances. A {\tt -t \#} option allows to request an OpenMP run with \# threads. A {\tt -b} option can be used when invoking the {\tt b2co} program to obtain a provisional {\tt b2fstate} file while the main code is running. A {\tt -tgt}, {\tt -hess\_tgt}, or {\tt -adj} option allows to request a standalone run with tangent, Hessian tangent on tangent, or adjoint AD derivatives, respectively. A {\tt -opt\_tgt} or {\tt -opt\_adj} option allows to request a standalone optimization with tangent or adjoint AD derivatives, respectively. A {\tt -h} option prints a help description. (See \ref{b2run} for fuller details)
   \item[b2run\_hgw\_cluster]\index{b2run\_hgw\_clus} Shortcut to the {\tt Makefile} launching {\tt B2.5} for the IPP--Greifswald cluster. A {\tt -n} option allows for dry-run tests.
   \item[b2sxdr]\index{b2sxdr} Shortcut to the \SOLPSfour to \SOLPSfive converter. A {\tt -n} option allows for dry-run tests. A {\tt -d} option allows to run within the chosen debugger. A {\tt -s} option allows to specify that the run to convert was not coupled to {\tt Eirene}. A {\tt -o} option adds any other desired run options. The options can be grouped together inside quotes or given individually with multiple {\tt -o} instances. A {\tt -h} option prints a help description.
@@ -3838,6 +3838,7 @@ The file can be converted into a PostScript file by means of the command:
 \begin{verbatim}
   ctrans -d ps.mono b2yg.plt > b2yg.ps
 \end{verbatim}
+With the Python graphics of {\tt B2.5} (the default, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yg.pdf} instead (make target of the same name); the {\tt b2yg.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
 
 The input file {\tt b2yg.dat} looks like:
 \VerbatimInput[fontsize=\footnotesize]{b2yg.dat}
@@ -3951,6 +3952,7 @@ The files can be converted into PostScript by means of the commands:
   ctrans -d ps.mono b2yi.plt > b2yi.ps
   ctrans -d ps.mono b2yp.plt > b2yp.ps
 \end{verbatim}
+With the Python graphics of {\tt B2.5} (the default, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yi.pdf} and {\tt b2yp.pdf} instead (make targets of the same names); the {\tt b2yi.plt} and {\tt b2yp.plt} files and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
 
 The input file {\tt b2yi.dat} looks like:
 \VerbatimInput[fontsize=\footnotesize]{b2yi.dat}
@@ -4047,6 +4049,7 @@ and an easier-to-read font.\index{ncar.cfg} The file can be converted into a Pos
 \begin{verbatim}
   ctrans -d ps.mono b2yr.plt > b2yr.ps
 \end{verbatim}
+With the Python graphics of {\tt B2.5} (the default, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yr.pdf} instead (make target of the same name); the {\tt b2yr.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
 
 The input file for {\tt b2yr} is {\tt b2yr.dat}, and an example is provided below:
 \VerbatimInput[fontsize=\footnotesize]{b2yr.dat}
@@ -4084,6 +4087,7 @@ a PostScript file by means of the command:
 \begin{verbatim}
   ctrans -d ps.mono b2ym.plt > b2ym.ps
 \end{verbatim}
+With the Python graphics of {\tt B2.5} (the default, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2ym.pdf} instead (make target of the same name); the {\tt b2ym.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
 
 The input file {\tt b2ym.dat} looks like:
 \VerbatimInput[fontsize=\footnotesize]{b2ym.dat}
@@ -4138,6 +4142,7 @@ a PostScript file by means of the command:
 \begin{verbatim}
   ctrans -d ps.mono b2yn.plt > b2yn.ps
 \end{verbatim}
+With the Python graphics of {\tt B2.5} (the default, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yn.pdf} instead (make target of the same name); the {\tt b2yn.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
 
 The input file {\tt b2yn.dat} looks like:
 \VerbatimInput[fontsize=\footnotesize]{b2yn.dat}
@@ -4185,6 +4190,7 @@ will produce a {\tt b2yq.plt} file containing a quick display of the
 {\tt B2.5} evolution data, as well as a {\tt b2yq.prt} ASCII file containing
 some additional output.
 The data from {\tt B2.5} is extracted from the {\tt b2ftrace} file.
+With the Python graphics of {\tt B2.5} (the default, see Section~\ref{sec:b2plotpy}), the pages go to {\tt b2yq.pdf} instead (make target of the same name); the {\tt b2yq.plt} file and {\tt ctrans} belong to the NCAR Graphics build ({\tt USE\_NCAR}).
 
 The input file {\tt b2yq.dat} looks like:
 \VerbatimInput[fontsize=\footnotesize]{b2yq.dat}
@@ -17700,8 +17706,11 @@ For LFS snowflake topologies, face-based regions 15 and 17, the core boundary an
 \section{Introduction}
 
 \btwoplot is designed to take data from {\tt B2}, {\tt B2.5} or {\tt B2.5-Eirene} and plot it
-under interactive control.  It uses {\tt NCAR} and so the user must have
-access to the {\tt NCAR} environment. Some, but far from all, functionalities
+under interactive control.  It was written for {\tt NCAR}; by default its
+drawing calls go to the Python graphics (Section~\ref{sec:b2plotpy}), and
+with {\tt USE\_NCAR} set the original {\tt NCAR} program is used where it
+is built.
+Some, but far from all, functionalities
 have been ported so that \btwoplot may also work in the {\tt PLPLOT}
 environment. Preprocessing before compilation with {\tt -DPLPLOT} option is then necessary
 (see Section~\ref{sec:compilingb2} for more details).
@@ -17766,11 +17775,12 @@ no longer needed.
 \section{Environment variables}
 
 \begin{description}
-\item[B2PLOT\_DEV]\index{B2PLOT\_DEV} is used to specify plotting to any combination of {\tt x11}, {\tt ps} or {\tt cgm} (default is {\tt ps}).  Under {\tt tcsh}, use
+\item[B2PLOT\_DEV]\index{B2PLOT\_DEV} is used to specify plotting to any combination of {\tt x11}, {\tt ps} or {\tt cgm} (default is {\tt ps}; with the Python graphics {\tt x11} gives one window per page and {\tt cgm} needs the NCAR Graphics build, see Section~\ref{sec:b2plotpy}).  Under {\tt tcsh}, use
   \begin{verbatim}
 setenv B2PLOT_DEV 'x11 ps'
   \end{verbatim}
 \item[SOLPS\_TOOLCHAIN\_VERSION]\index{SOLPS\_TOOLCHAIN\_VERSION} Used to specify the compiler toolchain with which the code is built, for HPC environments where several toolchains may co-exist (see ITER {\tt setup.csh} files for an example)
+\item[B2PLOT\_PY\_FIFO]\index{B2PLOT\_PY\_FIFO} set by the Python graphics (see \ref{sec:b2plotpy}) to the named pipe on which \btwoplot sends its binary messages
 \item[SOLPSTOP]\index{SOLPSTOP} used to specify the top of the {\tt SOLPS} tree
 \item[SOLPSTOP\_FORCE]\index{SOLPSTOP\_FORCE} used to override the value of {\tt \$SOLPSTOP} to force execution of code executables from a different tree (not defined by default)
 \end{description}
@@ -19342,6 +19352,55 @@ Each such file contains the power loading onto the set of walls defined in that
 plot zone. If LM = 99 and J \textgreater 0, additional diagnostics are produced that indicate the radiation split by isonuclear sequence. If LM = 98 and J \textgreater 0, additional diagnostics are produced that indicate the radiation coming from the core additional sources. Note that the radiation loading is computed using a cylindrical approximation, i.e. neglecting the toroidal curvature. \\
 If the user wants to use the heat transfer model for the monoblock and/or the reflector plates, then plot zones for the inner/outer target, the reflector plates, and/or the dome must be defined in the DG model, using the labels {\tt trg[i-o]}, {\tt [i-o]rp}, and/or {\tt dome}, respectively. The {\tt wlld\_*.dat} files produced should then be postprocessed by either {\tt b2ymb} (see \ref{sec:b2ymb}), {\tt b2yrp} (\ref{sec:b2yrp}), or {\tt b2ydm} (\ref{sec:b2ydm}).
 
+
+\section{Python graphics}
+\label{sec:b2plotpy}\index{Python graphics}\index{USE\_NCAR}
+
+\btwoplot and the B2 post-processors {\tt b2yg}, {\tt b2yi}, {\tt b2ym},
+{\tt b2yn}, {\tt b2yp}, {\tt b2yq} and {\tt b2yr} were written for
+{\tt NCAR}. {\tt B2.5} always builds them ({\tt b2pl.exe},
+{\tt b2yg.exe}, \ldots, in the {\tt python} folder of the build folder)
+with a replacement of the {\tt NCAR} routines that sends every drawing
+call as a binary message to Python, where matplotlib draws the page. The
+Fortran code stays the only program that reads the run and computes the
+quantities; {\tt NCAR} is not needed.
+
+Where {\tt NCARG\_ROOT} is set, {\tt B2.5} builds the original
+{\tt NCAR} programs as well, and {\tt Carre2} likewise. The macOS setup
+always sets it ({\tt /opt/local}); setting it empty after the setup
+({\tt setenv NCARG\_ROOT ""}) builds the Python programs only. At each
+start, {\tt b2plot}, {\tt b2run}, the make targets of a run and the
+{\tt Carre2} scripts use the {\tt NCAR} program when {\tt USE\_NCAR} is
+set (any value) and it is built; otherwise the Python graphics when the
+Python of the session has what it needs (below); otherwise the
+{\tt NCAR} program if it is built, with one line saying so.
+
+The Python graphics need the Python of Section~\ref{sec:localpython}.
+{\tt python \$SOLPSTOP/\allowbreak lib/\allowbreak python --info}
+prints the versions and the build that would be used.
+
+\subsection{Command-line use}
+
+\btwoplot is used as always, with the commands on {\tt stdin}:
+\begin{verbatim}
+echo "phys te surf" | b2plot
+b2plot < commands
+b2plot
+\end{verbatim}
+Piped or redirected, all the commands go to \btwoplotns; typed at the
+terminal, each line goes at once and the pages are drawn as they grow.
+{\tt B2PLOT\_DEV} chooses the output: with {\tt x11} every page opens in
+a matplotlib window drawn like the {\tt NCAR} page (zoom, pan and save
+from its toolbar), and the windows stay open after {\tt quit} until they
+are closed; with {\tt ps} the pages go to {\tt b2plot.ps} in the run
+directory; {\tt cgm} gives a message, since metafiles need the NCAR
+Graphics build; without a display the windows are skipped.
+
+The Python package can also be run directly,
+{\tt python \$SOLPSTOP/\allowbreak lib/\allowbreak python -o pages.pdf < commands}, which
+runs \btwoplot through {\tt b2plot} and also writes the pages to the
+{\tt -o} file ({\tt .pdf} or {\tt .ps} with all pages, numbered
+{\tt .png}, {\tt .svg} or {\tt .eps}); {\tt -h} lists all its options.
 
 \section{Common errors}
 \index{b2plot, troubleshooting}
@@ -21051,6 +21110,17 @@ Currently coded functions are:
   \item[ig $\ge$ 1000] Adds a line to the file {\tt ../sum\_tmp/spec\_pwr.dat} with the power entering both divertors, power radiated along the divertor legs, power radiated near the targets, areas of the separatrix branches and mean specific power radiated along the divertor legs per square meter. $\langle${\tt ig}$\rangle$ -1000 cells are treated as "close to the targets"
 \end{description}
 \end{sloppypar}
+
+\subsubsection{dflt}\index{b2plot, dflt}\label{sec:dflt}
+Restores all the plot settings of the start of \btwoplot (page, plot
+flags, values, arrow lengths, transformations), so that the next plot
+does not depend on the commands before it.
+
+\subsubsection{$<$id,{\bf I}$>$ sync}\index{b2plot, sync}\label{sec:sync}
+Prints {\tt b2plot sync} and $\langle${\tt id}$\rangle$; a program that
+writes commands to \btwoplot uses it to know that all commands before it
+are done. With {\tt B2PLOT\_PY\_FIFO} set it is also sent to the Python
+graphics.
 
 \subsection{Still need to do}
 
