@@ -737,7 +737,7 @@ Optionally, the entire suite of programs constituting the IMAS environment can b
 \begin{verbatim}
 > install_imas
 \end{verbatim}
-As a result, the IMAS components will be loaded upon entering the \SOLPSITER environment, and full IMAS integration capabilities, such as reading/writing IMAS IDS, will be exploitable.\\
+Its Python modules go into the local \SOLPSITERns-specific Python installation (Section~\ref{sec:localpython}), built first if needed. As a result, the IMAS components will be loaded upon entering the \SOLPSITER environment, and full IMAS integration capabilities, such as reading/writing IMAS IDS, will be exploitable.\\
 The compilation of B2.5 and Eirene (both standalone and coupled versions) has been successfully tested. Both serial and parallelized versions of the code (OpenMP and MPI) can be built. All components (standalone B2.5 code, standalone Eirene code, coupled B2.5-Eirene code, DivGeo, Carre, Triang and Uinp) can be successfully compiled and used.
 
 \section{Before every \SOLPSITER session}
@@ -1495,12 +1495,14 @@ The number of scripts developed for various {\bf SOLPS} versions is very large. 
   \item[res\_D+C+He]\index{res\_D+C+He} non-species dependent residuals for a $D+C+He$ case
   \item[res\_D+C+Ar+Ne+He]\index{res\_D+C+Ar+Ne+He} non-species dependent residuals for a $D+C+Ar+Ne+He$ case
   \item[resco]\index{resco} continuity residuals per species
+  \item[resco.py]\index{resco.py} Python version of {\tt resco}
   \item[resco\_reg]\index{resco\_reg} continuity residuals per region
   \item[resco\_reg\_region \#1]\index{resco\_reg\_region} continuity residuals per region for species \#1 (default 0)
   \item[resco\_D+C]\index{resco\_D+C} continuity residuals for a $D+C$ case
   \item[resco\_D+O]\index{resco\_D+O} continuity residuals for a $D+O$ case
   \item[resco\_D+C+He]\index{resco\_D+C+He} continuity residuals for a $D+C+He$ case
   \item[resmo]\index{resmo} parallel momentum residuals per species
+  \item[resmo.py]\index{resmo.py} Python version of {\tt resmo}
   \item[resmo\_reg \#1]\index{resmo\_reg} parallel momentum residuals per species for region \#1 (default 0)
   \item[resmo\_reg\_region \#1]\index{resmo\_reg\_region} parallel momentum residuals per region for species \#1 (default 0)
   \item[resmo\_D+C]\index{resmo\_D+C} parallel momentum residuals for a $D+C$ case
@@ -1508,8 +1510,10 @@ The number of scripts developed for various {\bf SOLPS} versions is very large. 
   \item[resmo\_D+C+He]\index{resmo\_D+C+He} parallel momentum residuals for a $D+C+He$ case
   \item[resmt\_reg]\index{resmt\_reg} residuals of the total parallel momentum equation
   \item[reshe]\index{reshe} residuals of the electron heat equation
+  \item[reshe.py]\index{reshe.py} Python version of {\tt reshe}
   \item[reshe\_reg]\index{reshe\_reg} residuals of the electron heat equation per region
   \item[reshi]\index{reshi} residuals of the ion heat equation
+  \item[reshi.py]\index{reshi.py} Python version of {\tt reshi}
   \item[reshi\_reg]\index{reshi\_reg} residuals of the ion heat equation per region
   \item[respo] \index{respo} residuals of the potential equation, including the internal iterations
   \item[respo\_num] \index{respo\_num} the number of internal potential equation iterations
@@ -1676,12 +1680,14 @@ rm GNUPLOT_COUNT gnuplot.*data
   > 2d timesa tesepm tisepm
   > 2d timesa nasepm1 nasepm9
   \end{verbatim}
+  \item[2d.py]\index{2d.py} Python version of {\tt 2d}.
   \item[2da]\index{2da} prints time-dependent quantities from {\tt b2time.nc} (Appendix~\ref{cha:b2time}), 2$^{nd}$, 3$^{rd}$ {\it etc.\ versus} the 1$^{st}$ argument. Multi-species quantities should be called as {\tt \$\{name\}\allowbreak\$\{is\}}, where {\tt \$\{is\}} is the {\tt B2.5} species index (the species names can be retrieved using the {\bf species} command). E.g.:
   \begin{verbatim}
   > 2da timesa nesepm
   > 2da timesa tesepm tisepm
   > 2da timesa nasepm1 nasepm9
   \end{verbatim}
+  \item[2da.py]\index{2da.py} Python version of {\tt 2da}.
   \item[2dds]\index{2dds} prints profiles from {\tt b2time.nc} (Appendix~\ref{cha:b2time}) versus the corresponding space coordinate. Multi-species quantities should be called as {\tt \$\{name\}\allowbreak\$\{is\}}, where {\tt \$\{is\}} is the {\tt B2.5} species index (the species names can be retrieved using the {\bf species} command). E.g.:
   \begin{verbatim}
   > 2dds ne3da
@@ -1689,26 +1695,33 @@ rm GNUPLOT_COUNT gnuplot.*data
   > 2dds na3da1 na3da9
   \end{verbatim}
   By default, the plotted profiles will be averaged over the last 10 snapshots. If the number of available snapshots is less than 10, the default will be to average over all the snapshots available. The averaging limits can be adjusted with the two further arguments which should be added at end of the command (default values are 10 and 0 respectively).
+  \item[2dds.py]\index{2dds.py} Python version of {\tt 2dds}.
   \item[2dt]\index{2dt} plots time-dependent quantities from {\tt b2time.nc} (Appendix~\ref{cha:b2time}) versus time. Multi-species quantities should be called as {\tt \$\{name\}\allowbreak\$\{is\}}, where {\tt \$\{is\}} is the {\tt B2.5} species index (the species names can be retrieved using the {\bf species} command). E.g.:
   \begin{verbatim}
   > 2dt nesepm
   > 2dt tesepm tisepm
   > 2dt nasepm1 nasepm9
   \end{verbatim}
-  A python version of this script also exists (Python 2.7 and 3.5 compatible).
+  \item[2dt.py]\index{2dt.py} Python version of {\tt 2dt}.
   \item[2dt\_tallies.py]\index{2dt\_tallies.py} plots time-dependent quantities from {\tt b2tallies.nc} (Appendix~\ref{cha:b2tallies}) versus time (Python 3.5 compatible).
   \item[2dt\_tracing]\index{2dt\_tracing} plots time-dependent quantities from the run tracing files {\tt tracing/*.trc}.
+  \item[2dt\_tracing.py]\index{2dt\_tracing.py} Python version of {\tt 2dt\_tracing}.
   \item[2dt\_av]\index{2dt\_av} plots averaged time-dependent quantities from {\tt b2time.nc} (Appendix~\ref{cha:b2time}) versus time. Multi-species quantities should be called as {\tt \$\{name\}\allowbreak\$\{is\}}, where {\tt \$\{is\}} is the {\tt B2.5} species index (the species names can be retrieved using the {\bf species} command). E.g.:
   \begin{verbatim}
   > 2dt_av nesepm
   > 2dt_av tesepm tisepm
   > 2dt_av nasepm1 nasepm9
   \end{verbatim}
+  \item[2dt\_av.py]\index{2dt\_av.py} Python version of {\tt 2dt\_av}.
   \item[2dvi]\index{2dvi} prepares a \btwoplot command file {\tt TDV/contr.b2p} for production of input files to start a {\tt DIVIMP} run.
   \item[2d\_plots]\label{script:2dplots}\index{2d\_plots} prepares {\tt b2time2d\_time\_traces.ps} from {\tt b2time.nc} (Appendix~\ref{cha:b2time}) containing several relevant time traces.
+  \item[2d\_plots.py]\index{2d\_plots.py} Python version of {\tt 2d\_plots}.
   \item[2d\_plots\_av]\index{2d\_plots\_av} prepares {\tt b2time2d\_time\_traces\_av.ps} from averaged values in {\tt b2time.nc} (Appendix~\ref{cha:b2time}) containing several relevant time traces. This uses the batch feature of the {\tt plot} command.
+  \item[2d\_plots\_av.py]\index{2d\_plots\_av.py} Python version of {\tt 2d\_plots\_av}.
   \item[2d\_profiles]\index{2d\_profiles} creates {\tt *.last10} files containing several relevant plasma profiles at relevant locations (inner/outer midplane and divertor targets), and plots the important ones on {\tt b2time2d\_profiles.ps}. When processing fluxes, divides them by the area of contact to the neighbouring cell. By default, the printed profiles will be averaged over the last 10 snapshots. If the number of available snapshots is less than 10, the default will be to average over all the snapshots available. The averaging limits can be adjusted with the \#1 and \#2 arguments (default values are 10 and 0 respectively).
+  \item[2d\_profiles.py]\index{2d\_profiles.py} Python version of {\tt 2d\_profiles}.
   \item[2d\_profiles\_extended]\index{2d\_profiles\_extended} creates {\tt *.last10} files containing several relevant plasma profiles at relevant locations (inner/outer midplane and divertor targets). When processing fluxes, divides them by the area of contact to the neighbouring cell. The flux files ending in {\tt P.last10} are divided by the perpendicular area of the cell face. By default, the printed profiles will be averaged over the last 10 snapshots. If the number of available snapshots is less than 10, the default will be to average over all the snapshots available. The averaging number can be adjusted with the \#1 argument (default value is 10).
+  \item[2d\_profiles\_extended.py]\index{2d\_profiles\_extended.py} Python version of {\tt 2d\_profiles\_extended}.
   \item[2d.summarize]\index{2d.summarize} Outputs the time-dependent quantities from the last time point in {\tt b2time.nc}.
   \item[b2favere\_OK]\index{b2favere\_OK} Checks that the {\tt b2favere} file is of correct size and content.
   \item[b2fstate\_OK]\index{b2fstate\_OK} Checks that the {\tt b2fstate} file is of correct size and content.
@@ -1739,6 +1752,7 @@ rm GNUPLOT_COUNT gnuplot.*data
   \item[energy\_balance\_coupled]\index{energy\_balance\_coupled} Plots the energy balance, including sources from {\tt Eirene}.
   \item[energy\_balance\_extended]\index{energy\_balance\_extended} Plots an extended version including volumetric sources of the energy balance.
   \item[energy\_balance\_tracing]\index{energy\_balance\_tracing} prepares the {\tt energy\_balance.ps} file from {\tt tracing/blne.trc} containing the full energy balance of the run (in order: total energy balance, decomposition of radiation terms, decomposition of the energy load onto the inner target, decomposition of the energy load onto the outer target, decomposition of the energy load onto the main wall).
+  \item[energy\_balance\_tracing.py]\index{energy\_balance\_tracing.py} Python version of {\tt energy\_balance\_tracing}.
   \item[fchreg]\index{fchreg} Plots the electric current flow across important face-directed surfaces in {\tt B2.5}.
   \item[fhereg]\index{fhereg} Plots the electron energy flow across important face-directed surfaces in {\tt B2.5}.
   \item[fhireg]\index{fhireg} Plots the ion energy flow across important face-directed surfaces in {\tt B2.5}.
@@ -1767,8 +1781,10 @@ rm GNUPLOT_COUNT gnuplot.*data
   \item[nesepm\_feedback\_fluid]\index{nesepm\_feedback\_fluid} Plots in {\tt feedback.ps} the parameters of the {\em nesepm\_sol} feedback scheme for fluid runs.
   \item[nireg]\index{nireg} Shows averaged total ion density per region.
   \item[particle\_balance\_tracing]\index{particle\_balance\_tracing} prepares the {\tt particle\_balance.ps} file from {\tt tracing/blnn\_SPb.trc} containing the full particle balance of the run (in order: total particle balance and ion balance, both for all fluid species).
+  \item[particle\_balance\_tracing.py]\index{particle\_balance\_tracing.py} Python version of {\tt particle\_balance\_tracing}.
   \item[particle\_conservation\_coupled]\index{particle\_conservation\_coupled} Plots the particle balance for multi-species coupled runs
   \item[plot\_residuals]\index{plot\_residuals} prepares the {\tt residuals.ps} containing the time traces of all the run residuals.
+  \item[plot\_residuals.py]\index{plot\_residuals.py} Python version of {\tt plot\_residuals}.
   \item[print\_species]\index{print\_species} Prints the list of species included in the run.
   \item[reflection]\index{reflection} Shows reflected particle fluxes (for {\tt B2.5} standalone runs).
   \item[reflection\_energy]\index{reflection\_energy} Shows reflected energy fluxes (for {\tt B2.5} standalone runs).
@@ -1807,6 +1823,7 @@ for the definitions of the regions and surfaces)\index{SOLPS\_FLUIDS}\index{NREG
   \item[blank]\index{blank} Dummy script that does nothing.
   \item[canonical \#1]\index{canonical} Provides the full absolute path to the filename given as argument.
   \item[check\_adas\_repository\_access]\index{check\_adas\_repository\_access}\index{ADAS} Tests whether the access-controlled ADAS repository can be contacted without prompting. It returns a successful status only when the repository is accessible and is used by {\tt solps-iter\_update\_wg\_release} to keep an optional ADAS connection failure from blocking required submodule updates. Setting {\tt SOLPS\_SKIP\_ADAS\_REPOSITORY} forces an unsuccessful status without testing the connection. For SSH repository addresses, {\tt SOLPS\_ADAS\_CONNECT\_TIMEOUT} sets the connection timeout in seconds and defaults to five.
+  \item[check\_python.py]\index{check\_python.py} Returns a successful status when the Python of the session can run the Python versions of the plot scripts; used by {\tt summarize\_run} and {\tt summarize\_run\_tracing}.
   \item[chop\_pwd \#1]\index{chop\_pwd} Truncates the name of the current directory to not exceed \#1 characters (default 60).
   \item[count]\index{count} Basic counting with advanced options ({\tt count -h} for help).
   \item[datestamp]\index{datestamp} Gets a date stamp from the machine.
@@ -1820,9 +1837,9 @@ for the definitions of the regions and surfaces)\index{SOLPS\_FLUIDS}\index{NREG
   \item[gtfl]\index{gtfl} Replaces the specified links by the files to which they are linked.
   \item[grf]\index{grf} A more effective version of {\tt grep} when searching for use of a variable in the source code.
   \item[inspect\_plasmastate \#1]\index{inspect\_plasmastate} This script will return the plasma time stamp at which the {\tt plasmastate} savefile \#1 was written.
-  \item[install\_dependencies]\index{install\_dependencies} This script locally downloads and installs all external dependencies needed to correctly compile and run \SOLPSITER, if not already present, in a fully automatized way. Additionally, if needed, it automatically appends the linking flags to the corresponding compiled binaries in a {\tt \$\{SOLPSTOP\}/SETUP/config.\$\{HOST\_NAME\}.\$\{COMPILER\}.local} file and in the corresponding configuration files of the various submodules. For local \SOLPSITER installations, all required external dependencies can be locally provided. For installations on HPC clusters, only the dependencies which may be missing are provided, namely the Blas/Lapack, NetCDF, NCARG, JSON-Fortran, MSCL, GKS, and GR libraries. Note that the NCARG library can be built only for cluster installations using a {\tt gfortran} compiler.
-  \item[install\_imas]\index{install\_imas} This script locally downloads and installs all relevant pieces of the IMAS environment (AL core library, data dictionary, data access libraries for Python, C++ and Fortran, GGD library, plus all needed dependencies) needed to fully exploit the \SOLPSITER capabilities within the IMAS environment. At the same time, it automatically appends the relevant paths into a {\tt \$\{SOLPSTOP\}/SETUP/setup.csh.\$\{HOST\_NAME\}.\$\{COMPILER\}.local} file, so that the IMAS environment results fully loaded upon entering the \SOLPSITER environment. The script only works on local hosts ({\bf LINUX} and {\bf DARWIN}).
-  \item[install\_miniforge]\index{install\_miniforge} This script installs a \SOLPSITER-specific local Conda installation, based on {\tt miniforge}, located in the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}} directory. Such installation is required to obtain some external packages needed by the compilation of the code when the local host is {\bf LINUX}, namely Blas/Lapack, NetCDF and NCARG, using the {\tt install\_dependencies} script, and to fully build a local IMAS environment using the {\tt install\_imas} script.
+  \item[install\_dependencies]\index{install\_dependencies} This script locally downloads and installs all external dependencies needed to correctly compile and run \SOLPSITER, if not already present, in a fully automatized way. Additionally, if needed, it automatically appends the linking flags to the corresponding compiled binaries in a {\tt \$\{SOLPSTOP\}/SETUP/config.\$\{HOST\_NAME\}.\$\{COMPILER\}.local} file and in the corresponding configuration files of the various submodules. For local \SOLPSITER installations, all required external dependencies can be locally provided. For installations on HPC clusters, only the dependencies which may be missing are provided, namely the Blas/Lapack, NetCDF, NCARG, JSON-Fortran, MSCL, GKS, and GR libraries. Note that the NCARG library can be built only for cluster installations using a {\tt gfortran} compiler. On local hosts ({\bf LINUX} and {\bf DARWIN}), it also offers to run the {\tt install\_imas} script.
+  \item[install\_imas]\index{install\_imas} This script locally downloads and installs all relevant pieces of the IMAS environment (AL core library and its Python interface, data dictionary, data access libraries for Python, C++ and Fortran, GGD library, plus all needed dependencies) needed to fully exploit the \SOLPSITER capabilities within the IMAS environment. The Python modules are installed into the local \SOLPSITERns-specific Python installation (Section~\ref{sec:localpython}), which the script builds first with {\tt install\_python} if it is not present. At the same time, it automatically appends the relevant paths into a {\tt \$\{SOLPSTOP\}/SETUP/setup.csh.\$\{HOST\_NAME\}.\$\{COMPILER\}.local} file, so that the IMAS environment results fully loaded upon entering the \SOLPSITER environment. The script only works on local hosts ({\bf LINUX} and {\bf DARWIN}).
+  \item[install\_miniforge]\index{install\_miniforge} This script installs a \SOLPSITER-specific local Conda installation, based on {\tt miniforge}, located in the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}} directory. Such installation is required to obtain some external packages needed by the compilation of the code when the local host is {\bf LINUX}, namely Blas/Lapack, NetCDF and NCARG, using the {\tt install\_dependencies} script.
   \item[last\_2d]\index{last\_2d} Averaging script for {\tt tracing/*.trc}, {\tt b2time.nc} and {\tt b2tallies.nc} files. Averaging can be perfromed over the last {\tt N} iterations or last {\tt n} seconds. Writes raw output to {\tt last\_2d\_out} and formatted output to {\tt last\_2d\_out\_f}, the latter is governed by the {\tt last\_2d.cmd} file (default example of this file can be found in {\tt \$SOLPSTOP/scripts/commands}). Read the script header for further details.
   \item[lln]\index{lln} Lists the chain of symbolic links leading to a file.
   \item[lndr]\index{lndr} routine to generate shadow trees.
@@ -16086,13 +16103,13 @@ The number of arrays outputted to {\tt b2movies.nc} is controlled by a series of
   \hline
   \multicolumn{3}{|c|}{If {\tt cdfmovie\_b25\_transport} $\ge$ 1} \\
   \hline
-    dna \index{dna}\index{b2movies.nc, dna} & Particle density-driven diffusivity (for each fluid species) & $m^{-2} s^{-1}$ \\
-    dpa \index{dna}\index{b2movies.nc, dpa} & Particle pressure-driven diffusivity (for each fluid species) & $m^{-2} s^{-1}$ \\
-    hci \index{hci}\index{b2movies.nc, hci} & Ion thermal anomalous diffusivity & $m^{-2} s^{-1}$ \\
-    hce \index{hce}\index{b2movies.nc, hce} & Electron thermal anomalous diffusivity & $m^{-2} s^{-1}$ \\
+    dna \index{dna}\index{b2movies.nc, dna} & Particle density-driven diffusivity (for each fluid species) & $m^2 s^{-1}$ \\
+    dpa \index{dna}\index{b2movies.nc, dpa} & Particle pressure-driven diffusivity (for each fluid species) & $m^2 s^{-1}$ \\
+    hci \index{hci}\index{b2movies.nc, hci} & Ion thermal anomalous diffusivity & $m^2 s^{-1}$ \\
+    hce \index{hce}\index{b2movies.nc, hce} & Electron thermal anomalous diffusivity & $m^2 s^{-1}$ \\
     vlax \index{vlax}\index{b2movies.nc, vlax} & Poloidal anomalous pinch velocity (for each fluid species) & $m s^{-1}$ \\
     vlay \index{vlay}\index{b2movies.nc, vlay} & Radial anomalous pinch velocity (for each fluid species) & $m s^{-1}$ \\
-    vsa \index{vsa}\index{b2movies.nc, vsa} & Anomalous viscosity (for each fluid species) & $m kg^{-1} s^{-1}$ \\
+    vsa \index{vsa}\index{b2movies.nc, vsa} & Anomalous viscosity (for each fluid species) & $m^2 s^{-1}$ \\
   \hline
   \multicolumn{3}{|c|}{If {\tt cdfmovie\_eirene\_state\_variables} $\ge$ 1 (if {\tt Eirene} is used)} \\
   \hline
@@ -16329,13 +16346,13 @@ The number of arrays outputted to {\tt b2chords.nc} is controlled by a series of
   \hline
   \multicolumn{3}{|c|}{If {\tt cdfchord\_b25\_transport} $\ge$ 1} \\
   \hline
-    dna \index{b2chords.nc, dna} & Particle density-driven diffusivity (for each fluid species) & $m^{-2} s^{-1}$ \\
-    dpa \index{b2chords.nc, dpa} & Particle pressure-driven diffusivity (for each fluid species) & $m^{-2} s^{-1}$ \\
-    hci \index{b2chords.nc, hci} & Ion thermal anomalous diffusivity & $m^{-2} s^{-1}$ \\
-    hce \index{b2chords.nc, hce} & Electron thermal anomalous diffusivity & $m^{-2} s^{-1}$ \\
+    dna \index{b2chords.nc, dna} & Particle density-driven diffusivity (for each fluid species) & $m^2 s^{-1}$ \\
+    dpa \index{b2chords.nc, dpa} & Particle pressure-driven diffusivity (for each fluid species) & $m^2 s^{-1}$ \\
+    hci \index{b2chords.nc, hci} & Ion thermal anomalous diffusivity & $m^2 s^{-1}$ \\
+    hce \index{b2chords.nc, hce} & Electron thermal anomalous diffusivity & $m^2 s^{-1}$ \\
     vlax \index{b2chords.nc, vlax} & Poloidal anomalous pinch velocity (for each fluid species) & $m s^{-1}$ \\
     vlay \index{b2chords.nc, vlay} & Radial anomalous pinch velocity (for each fluid species) & $m s^{-1}$ \\
-    vsa \index{b2chords.nc, vsa} & Anomalous viscosity (for each fluid species) & $m kg^{-1} s^{-1}$ \\
+    vsa \index{b2chords.nc, vsa} & Anomalous viscosity (for each fluid species) & $m^2 s^{-1}$ \\
   \hline
   \multicolumn{3}{|c|}{If {\tt cdfchord\_eirene\_state\_variables} $\ge$ 1 (if {\tt Eirene} is used)} \\
   \hline
@@ -17857,7 +17874,7 @@ coordinate index.
     bx, bpol & \index{b2plot, bx} Poloidal magnetic field $(T)$ \index{b2plot, bpol} \\
     by, brad & \index{b2plot, by} Radial magnetic field $(T)$ \index{b2plot, brad} \\
     bz, btor & \index{b2plot, bz} Toroidal magnetic field $(T)$ \index{b2plot, btor} \\
-    cd       & \index{b2plot, cd} Poloidal component of diamagnetic current $(m.s^{-1})$ \\
+    cd       & \index{b2plot, cd} Poloidal component of diamagnetic current $(A)$ \\
     ceqp     & \index{b2plot, ceqp} Equipartition term multiplier \\
     chhichii & \index{b2plot, chhichii} Chang-Hinton $\chi_i$ $(m^2.s^{-1})$ \\
     chineo   & \index{b2plot, chineo} Neoclassical heat conductivity $\chi$ $(m^2.s^{-1})$ \\
@@ -17885,7 +17902,7 @@ coordinate index.
     czt      & \index{b2plot, czt} $\exb$ turbulent enstrophy correction $(s^{-2}?)$ \\
     d        & \index{b2plot, d} Particle density diffusion coefficient $(m^2.s^{-1})$ \\
     dab2     & \index{b2plot, dab2} Atomic density $(m^{-3})$ \\
-    dd       & \index{b2plot, dd} Radial component of diamagnetic current $(m.s^{-1})$ \\
+    dd       & \index{b2plot, dd} Radial component of diamagnetic current $(A)$ \\
     deltab   & \index{b2plot, deltab} Ratio of collision frequency to gyro-frequency \\
     deltal   & \index{b2plot, deltal} Ratio of Larmor radius to minimum gradient length \\
     deltapar & \index{b2plot, deltapar} Ratio of radial to parallel dynamics \\
@@ -18166,7 +18183,7 @@ coordinate index.
     smp      & \index{b2plot, smp} Self-pressure force $(N)$ (\SOLPSfour runs) \\
     smpr     & \index{b2plot, smpr} Thermal force (proportional to {\em exhp}, not valid when {\em b2sigp\_style = 2}) $(N)$ \\
     smpt     & \index{b2plot, smpt} Thermal force \\
-             & \hspace{1cm} (proportional to $T_i$ and $T_e$ gradients, not valid when {\em b2sigp\_style = 2}) $(N)$ \\
+             & \hspace{1cm} (proportional to $T_i$ and $T_e$ gradients) $(N)$ \\
     smq      & \index{b2plot, smq} Total momentum sources $(N)$ \\
     smth     & \index{b2plot, smth} Thermal force $(N)$ \\
     sna      & \index{b2plot, sna} Particle sources $(particles.s^{-1})$ \\
@@ -18226,8 +18243,8 @@ coordinate index.
     wb       & \index{b2plot, wb} Width of the banana orbit $(m)$ \\
     wce      & \index{b2plot, wce} Electron cyclotron frequency $\omega_{ce}$ $(rad.s^{-1})$ \\
     wci      & \index{b2plot, wci} Ion cyclotron frequency $\omega_{ci}$ $(rad.s^{-1})$ \\
-    wpe      & \index{b2plot, wpe} Plasma frequency $\omega_{pe}$ $(rad.s^{-1})$ \\
-    ww       & \index{b2plot, ww} Toroidal velocity ({\em ww}) $(m.s{-1})$ \\
+    wpe      & \index{b2plot, wpe} Electron plasma frequency $\omega_{pe}$ $(rad.s^{-1})$ \\
+    ww       & \index{b2plot, ww} Toroidal velocity ({\em ww}): parallel velocity and $\exb$ and diamagnetic drifts projected on the toroidal direction, positive along the Cartesian $Z$ axis (the toroidal axis of the EIRENE vectors), as the ion toroidal velocity given to EIRENE $(m.s^{-1})$ \\
     xymap    & \index{b2plot, xymap} Index of wall segment {\em xymap} \\
     za\_ext  & \index{b2plot, za\_ext} External species charge $(amu)$ \\
     za2\_ext & \index{b2plot, za2\_ext} External species squared charge $(amu)$ \\
@@ -20994,6 +21011,9 @@ Generates the spectral line emissivities according to the {\tt ADAS} database \c
 or {\tt \$\{SOLPSTOP\}/data.local/adas}, for species index $\langle${\tt is}$\rangle$, centered around wavelength $\langle${\tt lambda}$\rangle$ (in {\em \AA}),
 with width $\langle${\tt delta}$\rangle$ (in {\em \AA}).
 {\bf nspec} is an alias for {\bf nspe}.
+In the emission, the excitation coefficients are taken at no less than
+the lowest temperature of their data, the recombination and charge
+exchange coefficients at the cell temperature.
 
 \subsubsection{$<$n,{\bf I}$>$ mvsk}\index{b2plot, mvsk}\label{sec:mvsk}
 Sets the movie skip factor to $\langle${\tt n}$\rangle$ (default is {\tt 1}).
@@ -21327,14 +21347,25 @@ direction by an amount of $\langle z_{shift} \rangle$ metres.
 
 \subsubsection{$<$filename$>$ $<$H123$>$ $<$reac$>$ $<$crc$>$ amju}\index{b2plot, amju}\label{sec:amju}
 Computes a reaction rate as per the {\tt Eirene} specification. Consult the
-{\tt Eirene} manual for details.
+{\tt Eirene} manual for details. The centimetres of the file become metres: the
+rate coefficients (H.2 to H.4) in m$^3$/s, the energy weighted ones (H.8
+to H.10) in eV\,m$^3$/s, the cross sections (H.1) in m$^2$, the momentum
+weighted ones (H.5 to H.7) times $10^{-6}$; the other data of H.11 and
+H.12 (mostly dimensionless ratios, e.g.\ reduced population coefficients)
+as the file gives them.
+The data file is the one {\tt Eirene} reads: the path of its {\tt CFILE} card
+in the {\tt Eirene} input of the run, without one the file of that name in the run.
 {\bf amjuel} is an alias for {\bf amju}.
 
 \subsubsection{$<$reac$>$ adas}\index{b2plot, adas}\label{sec:adas}\index{ADAS}
 Computes a reaction rate as per the {\tt ADAS} specification. The $\langle${\tt reac}$\rangle$ string should be something of the
-form 'acd89'. The matrix obtained contains then all the rates from these files, for all species in the run, extracted
+form 'acd89'; without the year ('acd'), the year of each element is taken from {\tt ratadas.filelist}, as for the run.
+The matrix obtained contains then all the rates from these files, for all species in the run, extracted
 from the files stored in {\tt \$\{SOLPSTOP\}/modules/adas} or
 {\tt \$\{SOLPSTOP\}/data.local/adas}.
+The classes read are {\tt acd}, {\tt scd}, {\tt ccd}, {\tt prb}, {\tt prc}
+(charge exchange recombination radiation; its files are not part of the
+database and must be added), {\tt plt}, {\tt zcd}, {\tt ycd} and {\tt ecd}.
 
 \section{Examples}
 

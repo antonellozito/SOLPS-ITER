@@ -1931,7 +1931,11 @@ if ( ! -e "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/gli/src/gks/libgks.a" ) then
     rm $SOLPSTOP/lib/${HOST_NAME}.${COMPILER}/gli-4.5.31.tar.gz
     cd gli/src/gks
     sed -i.bak 's/F77="g77" SEGLD="g77"/F77=$(FC) SEGLD=$(FC)/' Makefile
-    make
+    if ("$OSTYPE" == "linux") then
+      make pclinux
+    else
+      make
+    endif
     echo GLI_HOME   = \$\{SOLPSTOP\}/lib/${HOST_NAME}.${COMPILER}/gli/src/gks >> ${SOLPSTOP}/SETUP/config.${HOST_NAME}.${COMPILER}.local
     echo LD_GKS     = -L\$\{SOLPSTOP\}/lib/${HOST_NAME}.${COMPILER}/gli/src/gks -lgks >> ${SOLPSTOP}/SETUP/config.${HOST_NAME}.${COMPILER}.local
     echo GLI_HOME  \?= \$\{SOLPSTOP\}/lib/${HOST_NAME}.${COMPILER}/gli/src/gks >> ${SOLPSTOP}/modules/B2.5/config/config.${HOST_NAME}.${COMPILER}.local
@@ -2108,6 +2112,44 @@ else if ("$OSTYPE" == "darwin") then
 
   endif
 
+endif
+
+# A local IMAS installation (install_imas, local hosts only), offered when no IMAS environment is set (IMAS_VERSION undefined)
+
+if ( ( "$HOST_NAME" == "LINUX" || "$HOST_NAME" == "DARWIN" ) && ! $?IMAS_VERSION ) then
+  echo
+  echo No IMAS environment is set \(IMAS_VERSION is not defined\).
+  echo -n "Do you wish to install IMAS locally? (y/n) [y] "
+  set IMAS_INSTALL = $<
+  if ( "$IMAS_INSTALL" == "" ) set IMAS_INSTALL = "y"
+  if ( "$IMAS_INSTALL" == "y" ) then
+    env IMAS_FROM_INSTALL_SCRIPT=1 ${SOLPSTOP}/scripts/install_imas
+  else
+    sleep 1
+  endif
+endif
+
+# A local IMAS installation left incomplete, offered to be completed: install_imas registers each part in the local setup
+# file once it is built, and the IMAS environment of the parts already there hides the missing ones
+
+set IMAS_SETUP_LOCAL = "${SOLPSTOP}/SETUP/setup.csh.${HOST_NAME}.${COMPILER}.local"
+if ( ( "$HOST_NAME" == "LINUX" || "$HOST_NAME" == "DARWIN" ) && $?IMAS_VERSION && -d "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/IMAS" && -e "${IMAS_SETUP_LOCAL}" ) then
+  set IMAS_PARTS_MISSING = ()
+  foreach part ( IMAS-Core IMAS-Fortran IMAS-Cpp IMAS-GGD )
+    if ( `grep -c "^# --- ${part} ---" "${IMAS_SETUP_LOCAL}"` == 0 ) set IMAS_PARTS_MISSING = ( $IMAS_PARTS_MISSING $part )
+  end
+  if ( $#IMAS_PARTS_MISSING != 0 ) then
+    echo
+    echo The local IMAS installation is incomplete \(not installed: $IMAS_PARTS_MISSING\).
+    echo -n "Do you wish to complete it with the install_imas script? (y/n) [y] "
+    set IMAS_INSTALL = $<
+    if ( "$IMAS_INSTALL" == "" ) set IMAS_INSTALL = "y"
+    if ( "$IMAS_INSTALL" == "y" ) then
+      env IMAS_FROM_INSTALL_SCRIPT=1 ${SOLPSTOP}/scripts/install_imas
+    else
+      sleep 1
+    endif
+  endif
 endif
 
 if ( $?MISSING_DEPENDENCY && "$MISSING_DEPENDENCY" == "1" ) then
