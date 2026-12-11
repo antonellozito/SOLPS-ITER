@@ -5171,6 +5171,19 @@ The data blocks are:
   \item[edena\_int\_b2] Integral energy carried by atoms over the {\tt B2.5} computational grid ($J$), dimension ({\tt NATM}, {\tt 0:NSTRA})
   \item[edenm\_int\_b2] Integral energy carried by molecules over the {\tt B2.5} computational grid ($J$), dimension ({\tt NMOL}, {\tt 0:NSTRA})
   \item[edeni\_int\_b2] Integral energy carried by test ions over the {\tt B2.5} computational grid ($J$), dimension ({\tt NION}, {\tt 0:NSTRA})
+  \item[wldra\_res] Flux of reflected atoms from surface segment ($particles.m^{-2}.s^{-1}$), dimension ({\tt NATM}, {\tt NCL}), from version 20261126 on, as all the fields below
+  \item[wldrm\_res] Flux of reflected molecules from surface segment ($particles.m^{-2}.s^{-1}$), dimension ({\tt NMOL}, {\tt NCL})
+  \item[wldpa\_res] Net flux of atoms emitted from surface segment ($particles.m^{-2}.s^{-1}$), dimension ({\tt NATM}, {\tt NCL})
+  \item[wldpm\_res] Net flux of molecules emitted from surface segment ($particles.m^{-2}.s^{-1}$), dimension ({\tt NMOL}, {\tt NCL})
+  \item[ewldea(0)] Energy flux carried by emitted atoms from surface ($W$), total over strata, dimension ({\tt NATM}, {\tt NLIM}+{\tt NSTS})
+  \item[ewldem(0)] Energy flux carried by emitted molecules from surface ($W$), total over strata, dimension ({\tt NMOL}, {\tt NLIM}+{\tt NSTS})
+  \item[ewldmr(0)] Energy flux due to recombination of atoms and atomic ions into molecules on surface ($W$), total over strata, dimension ({\tt NMOL}, {\tt NLIM}+{\tt NSTS})
+  \item[For each stratum $i=1,nstra$] The resolved and the surface data of the stratum alone, with the units and dimensions of their totals:
+  \begin{description}
+    \item[\ldots\_res(i)] The data resolved on the surface segments, in this order: wldna\_res(i), wldnm\_res(i), ewlda\_res(i), ewldm\_res(i), ewldea\_res(i), ewldem\_res(i), ewldrp\_res(i), ewldmr\_res(i), wldspt\_res(i), wldspta\_res(i), wldsptm\_res(i), wlpump\_res(A,i), wlpump\_res(M,i), wlpump\_res(I,i), ewldt\_res(i), wldra\_res(i), wldrm\_res(i), wldpa\_res(i), wldpm\_res(i)
+    \item[ewldea(i), \ldots] The data on the surfaces, after those, in this order: ewldea(i), ewldem(i), ewldmr(i), wlpump(A,i), wlpump(M,i), wlpump(I,i)
+  \end{description}
+  The resolved fields are written only when there are resolved segments. As all the tallies of {\tt fort.44}, the data of a stratum are those of its full source strength, not scaled by its recycling coefficient. {\tt fort.44} holds the last EIRENE call; when {\tt B2.5} averages the EIRENE calls ({\em eirene\_averaging\_multiple\_calls}, {\em eirene\_underrelax}), the copies it saves ({\tt fort.44.nnnn}) hold the average, of the data of each stratum as of the totals, so that the strata always add up to the totals.
 \end{description}
 \end{sloppypar}
 
