@@ -1,0 +1,238 @@
+#! /usr/bin/env tcsh
+
+# Install solpsviewer, the GUI of SOLPS-ITER runs, kept in a git repository of its own, into this SOLPS-ITER installation:
+# cloned into ${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/solpsviewer (updated if it is already there) and put in the PATH of
+# every SOLPS-ITER session by SETUP/setup.csh.${HOST_NAME}.${COMPILER}.local. Its Python modules are installed into the local
+# SOLPS-ITER-specific Python installation of install_python; any other Python must have them already.
+# solpsviewer runs with the Python of the SOLPS-ITER session (the local installation, else $PYTHON, else python3) and reads the
+# run files itself: it needs neither B2.5 nor b2plot. Its Fortran kernels (the heavy computations) are built for that Python
+# with gfortran (SOLPSVIEWER_FC names another one), again at every update; without a Fortran compiler solpsviewer uses their
+# Python versions, with the same results but slower.
+# It is cloned over SSH (an SSH key known to GitHub is needed); SOLPSVIEWER_URL, if set, is the repository cloned instead.
+# Arguments name devices whose experimental data libraries are installed alongside (install_solpsviewer AUG): each cloned
+# over SSH into the modules folder of solpsviewer (updated if it is already there) and installed into the local
+# SOLPS-ITER-specific Python installation without its own dependencies, then with its reduced list of requirements.
+# Known devices: AUG (pyaug, from gitlab.mpcdf.mpg.de: an SSH key known there is needed).
+
+if ( ! $?SOLPSTOP || ! $?HOST_NAME || ! $?COMPILER ) then
+  echo Error: SOLPSTOP, HOST_NAME and COMPILER are not set: source setup.csh of the SOLPS-ITER installation first.
+  exit 1
+endif
+
+# The experimental data libraries asked for: name, repository and file of the reduced requirements of each
+
+set SV_LIBS = ( )
+set SV_LIB_URLS = ( )
+set SV_LIB_REQS = ( )
+foreach SV_DEVICE ( $argv:q )
+  switch ( "$SV_DEVICE" )
+    case AUG:
+    case aug:
+      set SV_LIBS = ( $SV_LIBS pyaug )
+      set SV_LIB_URLS = ( $SV_LIB_URLS "git@gitlab.mpcdf.mpg.de:azito/pyaug.git" )
+      set SV_LIB_REQS = ( $SV_LIB_REQS requirements-reduced.txt )
+      breaksw
+    default:
+      echo Error: no experimental data library is known for the device $SV_DEVICE:q \(known: AUG\).
+      exit 1
+  endsw
+end
+
+if ( $?SOLPSVIEWER_URL ) then
+  set SV_URL = "$SOLPSVIEWER_URL"
+else
+  set SV_URL = "git@github.com:antonellozito/solpsviewer.git"
+endif
+set SV_DIR   = "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/solpsviewer"
+set SV_LOCAL = "${SOLPSTOP}/SETUP/setup.csh.${HOST_NAME}.${COMPILER}.local"
+set PY_LOCAL = "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/python/bin/python3"
+set RESTART_SOLPS = 0
+
+# The Python solpsviewer will run with: the local SOLPS-ITER-specific Python installation, else $PYTHON, else python3
+
+if ( -x "${PY_LOCAL}" ) then
+  set SV_PY = "${PY_LOCAL}"
+  set SV_PY_LOCAL = 1
+else
+  set SV_PY_LOCAL = 0
+  if ( $?PYTHON ) then
+    set SV_PY = `which "$PYTHON" |& tail -1`
+  else
+    set SV_PY = `which python3 |& tail -1`
+  endif
+  if ( ! -x "$SV_PY" ) then
+    echo
+    echo Warning: no Python installation is available.
+    echo Relaunch the install_python script to install a local SOLPS-ITER-specific Python installation, then relaunch install_solpsviewer.
+    exit 1
+  endif
+  if ( $#SV_LIBS != 0 ) then
+    echo
+    echo Error: the experimental data libraries are installed only into the local SOLPS-ITER-specific Python installation, which is missing.
+    echo Relaunch the install_python script to install it, then relaunch install_solpsviewer.
+    exit 1
+  endif
+endif
+
+which git >& /dev/null
+if ( $status != 0 ) then
+  echo Error: git, needed to fetch solpsviewer, not found. Install it and relaunch the install_solpsviewer script.
+  exit 1
+endif
+
+# The repository: cloned, or brought up to date
+
+if ( -d "${SV_DIR}/.git" ) then
+  echo
+  echo Updating solpsviewer in ${SV_DIR}.
+  git -C "${SV_DIR}" pull --ff-only
+  if ( $status != 0 ) then
+    echo Error: solpsviewer in ${SV_DIR} could not be updated. Changes made there by hand stop the update.
+    exit 1
+  endif
+else if ( -e "${SV_DIR}" ) then
+  echo Error: ${SV_DIR} exists but is not a clone of solpsviewer. Move it away and relaunch the install_solpsviewer script.
+  exit 1
+else
+  if (! -d "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}" ) then
+    mkdir -p "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}"
+  endif
+  echo
+  echo Fetching solpsviewer from ${SV_URL} into ${SV_DIR}.
+  git clone "${SV_URL}" "${SV_DIR}"
+  if ( $status != 0 ) then
+    echo Error: solpsviewer could not be fetched from ${SV_URL}. Check the internet connection and that your SSH key is known to GitHub, or set SOLPSVIEWER_URL to the repository.
+    rm -rf "${SV_DIR}"
+    exit 1
+  endif
+endif
+
+# The Python modules of solpsviewer that the Python lacks (listed by solpsviewer itself, from its requirements.txt)
+
+set SV_MISSING = ( `"${SV_PY}" -I "${SV_DIR}/solpsviewer" --missing-modules` )
+if ( $status != 0 ) then
+  echo Error: solpsviewer cannot check the modules of ${SV_PY} \(see above\).
+  exit 1
+endif
+
+if ( $#SV_MISSING != 0 && "$SV_PY_LOCAL" == "1" ) then
+  echo
+  echo Installing Python modules for solpsviewer into the local SOLPS-ITER-specific Python installation: $SV_MISSING:q
+  foreach spec ( $SV_MISSING:q )   # One by one: a module without a build for this system must not stop the others
+    "${SV_PY}" -I -m pip --isolated install --no-cache-dir --disable-pip-version-check "$spec"
+    if ( $status == 0 ) then
+      echo Python module $spec successfully installed.
+    else
+      echo Error: the installation of the Python module $spec failed.
+    endif
+  end
+  set SV_MISSING = ( `"${SV_PY}" -I "${SV_DIR}/solpsviewer" --missing-modules` )
+  if ( $#SV_MISSING != 0 ) then
+    echo
+    echo Warning: still missing in the local SOLPS-ITER-specific Python installation: $SV_MISSING:q
+    echo Relaunch the install_python script, which completes the local installation, then relaunch install_solpsviewer.
+    exit 1
+  endif
+else if ( $#SV_MISSING != 0 ) then
+  echo
+  echo Warning: the Python ${SV_PY} lacks modules that solpsviewer needs: $SV_MISSING:q
+  echo Relaunch the install_python script to install a local SOLPS-ITER-specific Python installation, then relaunch install_solpsviewer.
+  exit 1
+else
+  echo
+  echo All Python modules needed by solpsviewer are installed in ${SV_PY}.
+endif
+
+# The Fortran kernels of solpsviewer, built for the Python it runs with (again after an update: kernels older than their
+# sources are not used)
+
+echo
+echo Building the Fortran kernels of solpsviewer for ${SV_PY}.
+"${SV_PY}" -I "${SV_DIR}/solpsviewer" --build-kernels
+if ( $status != 0 ) then
+  echo Warning: Fortran kernels of solpsviewer not built \(see above\): solpsviewer uses their Python versions, with the same results but slower.
+  echo Fix the cause \(a gfortran for this system, or SOLPSVIEWER_FC\) and relaunch install_solpsviewer.
+endif
+
+# The experimental data libraries: cloned into the modules folder of solpsviewer (or brought up to date), installed without
+# their own dependencies (again after an update), then their reduced requirements
+
+set SV_LIB_FAILED = ( )
+@ k = 1
+while ( $k <= $#SV_LIBS )
+  set lib = "$SV_LIBS[$k]"
+  set lib_dir = "${SV_DIR}/modules/${lib}"
+  echo
+  if ( -d "${lib_dir}/.git" ) then
+    echo Updating ${lib} in ${lib_dir}.
+    git -C "${lib_dir}" pull --ff-only
+    set lib_ok = $status
+    if ( $lib_ok != 0 ) echo Error: ${lib} in ${lib_dir} could not be updated. Changes made there by hand stop the update.
+  else if ( -e "${lib_dir}" ) then
+    echo Error: ${lib_dir} exists but is not a clone of ${lib}. Move it away and relaunch the install_solpsviewer script.
+    set lib_ok = 1
+  else
+    mkdir -p "${SV_DIR}/modules"
+    echo Fetching ${lib} from $SV_LIB_URLS[$k] into ${lib_dir}.
+    git clone "$SV_LIB_URLS[$k]" "${lib_dir}"
+    set lib_ok = $status
+    if ( $lib_ok != 0 ) then
+      echo Error: ${lib} could not be fetched from $SV_LIB_URLS[$k]. Check the internet connection and that your SSH key is known to that server.
+      rm -rf "${lib_dir}"
+    endif
+  endif
+  if ( $lib_ok == 0 ) then
+    echo Installing ${lib} and its reduced requirements into the local SOLPS-ITER-specific Python installation.
+    "${SV_PY}" -I -m pip --isolated install --no-cache-dir --disable-pip-version-check --no-deps --force-reinstall "${lib_dir}"
+    set lib_ok = $status
+    if ( $lib_ok == 0 ) then
+      "${SV_PY}" -I -m pip --isolated install --no-cache-dir --disable-pip-version-check -r "${lib_dir}/$SV_LIB_REQS[$k]"
+      set lib_ok = $status
+    endif
+    if ( $lib_ok == 0 ) then
+      "${SV_PY}" -I -c "import ${lib}" >& /dev/null
+      set lib_ok = $status
+    endif
+    if ( $lib_ok == 0 ) then
+      echo Python library ${lib} successfully installed.
+    else
+      echo Error: the installation of the Python library ${lib} failed \(see above\).
+    endif
+  endif
+  if ( $lib_ok != 0 ) set SV_LIB_FAILED = ( $SV_LIB_FAILED $lib )
+  @ k++
+end
+
+# solpsviewer in the PATH of every "source setup.csh"
+
+if (! -e "${SV_LOCAL}") then
+  touch "${SV_LOCAL}"
+endif
+if ( `grep -c 'added by install_solpsviewer' "${SV_LOCAL}"` == 0 ) then
+  cp "${SV_LOCAL}" "${SV_LOCAL}.bak"
+  set RESTART_SOLPS = 1
+cat >> "${SV_LOCAL}" << 'SOLPSVIEWER_LOCAL_ENV'
+
+# --- solpsviewer, the GUI of SOLPS-ITER runs (added by install_solpsviewer) ---
+if ( -x "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/solpsviewer/bin/solpsviewer" ) then
+    setenv PATH "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/solpsviewer/bin:${PATH}"
+endif
+'SOLPSVIEWER_LOCAL_ENV'
+endif
+
+echo
+echo solpsviewer is installed in ${SV_DIR} and runs with ${SV_PY}.
+if ( $#SV_LIBS != 0 ) then
+  if ( $#SV_LIB_FAILED == 0 ) then
+    echo Experimental data libraries installed alongside, in ${SV_DIR}/modules: $SV_LIBS
+  else
+    echo Warning: experimental data libraries not installed \(see above\): $SV_LIB_FAILED
+    echo Fix the cause and relaunch install_solpsviewer with the same arguments.
+  endif
+endif
+if ( "$RESTART_SOLPS" == "1" ) then
+  echo It has been added to the PATH in \$\{SOLPSTOP\}/SETUP/setup.csh.${HOST_NAME}.${COMPILER}.local.
+  echo Please close your SOLPS-ITER session and your shell and restart them, then run solpsviewer in a run directory.
+else
+  echo Run solpsviewer in a run directory.
+endif
