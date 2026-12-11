@@ -3,6 +3,7 @@
 if ( ! $?RESTART_SOLPS ) set RESTART_SOLPS = 0
 if ( ! $?MISSING_DEPENDENCY ) set MISSING_DEPENDENCY = 0
 if ( ! $?MISSING_TEX ) set MISSING_TEX = 0
+if ( ! $?MISSING_PYTHON ) set MISSING_PYTHON = 0
 
 # Create local setup and configuration files, if they do not already exist, where to append the new library paths
 
@@ -2047,6 +2048,11 @@ else
 
 endif
 
+# Download, compile and install a local SOLPS-ITER-specific Python installation
+
+set PY_FROM_INSTALL_DEPENDENCIES = 1
+source ${SOLPSTOP}/scripts/install_python
+
 # Install TeXlive library
 
 if ("$OSTYPE" == "linux" && "$HOST_NAME" == "LINUX") then
@@ -2128,6 +2134,13 @@ if ( $?MISSING_TEX && "$MISSING_TEX" == "1" ) then
 
   echo Warning: A full LaTeX installation is still missing.
   echo The manuals may not be correctly generated.
+
+endif
+
+if ( $?MISSING_PYTHON && "$MISSING_PYTHON" == "1" ) then
+
+  echo Warning: no Python installation is available.
+  echo Relaunch the install_dependencies script to install a local SOLPS-ITER-specific Python installation.
 
 endif
 
