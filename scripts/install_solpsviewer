@@ -50,9 +50,14 @@ set RESTART_SOLPS = 0
 
 # The Python solpsviewer will run with: the local SOLPS-ITER-specific Python installation, else $PYTHON, else python3
 
+# Isolated mode, except on a local installation made on a base Python not compiled by install_python
+# (the Python of the loaded modules), whose modules may come through PYTHONPATH
+set SV_ISO = ( -I )
+
 if ( -x "${PY_LOCAL}" ) then
   set SV_PY = "${PY_LOCAL}"
   set SV_PY_LOCAL = 1
+  if ( -e "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/python/solps-base" ) set SV_ISO = ( )
 else
   set SV_PY_LOCAL = 0
   if ( $?PYTHON ) then
@@ -109,7 +114,7 @@ endif
 
 # The Python modules of solpsviewer that the Python lacks (listed by solpsviewer itself, from its requirements.txt)
 
-set SV_MISSING = ( `"${SV_PY}" -I "${SV_DIR}/solpsviewer" --missing-modules` )
+set SV_MISSING = ( `"${SV_PY}" $SV_ISO "${SV_DIR}/solpsviewer" --missing-modules` )
 if ( $status != 0 ) then
   echo Error: solpsviewer cannot check the modules of ${SV_PY} \(see above\).
   exit 1
@@ -119,14 +124,14 @@ if ( $#SV_MISSING != 0 && "$SV_PY_LOCAL" == "1" ) then
   echo
   echo Installing Python modules for solpsviewer into the local SOLPS-ITER-specific Python installation: $SV_MISSING:q
   foreach spec ( $SV_MISSING:q )   # One by one: a module without a build for this system must not stop the others
-    "${SV_PY}" -I -m pip --isolated install --no-cache-dir --disable-pip-version-check "$spec"
+    "${SV_PY}" $SV_ISO -m pip --isolated install --no-cache-dir --disable-pip-version-check "$spec"
     if ( $status == 0 ) then
       echo Python module $spec successfully installed.
     else
       echo Error: the installation of the Python module $spec failed.
     endif
   end
-  set SV_MISSING = ( `"${SV_PY}" -I "${SV_DIR}/solpsviewer" --missing-modules` )
+  set SV_MISSING = ( `"${SV_PY}" $SV_ISO "${SV_DIR}/solpsviewer" --missing-modules` )
   if ( $#SV_MISSING != 0 ) then
     echo
     echo Warning: still missing in the local SOLPS-ITER-specific Python installation: $SV_MISSING:q
@@ -148,7 +153,7 @@ endif
 
 echo
 echo Building the Fortran kernels of solpsviewer for ${SV_PY}.
-"${SV_PY}" -I "${SV_DIR}/solpsviewer" --build-kernels
+"${SV_PY}" $SV_ISO "${SV_DIR}/solpsviewer" --build-kernels
 if ( $status != 0 ) then
   echo Warning: Fortran kernels of solpsviewer not built \(see above\): solpsviewer uses their Python versions, with the same results but slower.
   echo Fix the cause \(a gfortran for this system, or SOLPSVIEWER_FC\) and relaunch install_solpsviewer.
@@ -183,14 +188,14 @@ while ( $k <= $#SV_LIBS )
   endif
   if ( $lib_ok == 0 ) then
     echo Installing ${lib} and its reduced requirements into the local SOLPS-ITER-specific Python installation.
-    "${SV_PY}" -I -m pip --isolated install --no-cache-dir --disable-pip-version-check --no-deps --force-reinstall "${lib_dir}"
+    "${SV_PY}" $SV_ISO -m pip --isolated install --no-cache-dir --disable-pip-version-check --no-deps --force-reinstall "${lib_dir}"
     set lib_ok = $status
     if ( $lib_ok == 0 ) then
-      "${SV_PY}" -I -m pip --isolated install --no-cache-dir --disable-pip-version-check -r "${lib_dir}/$SV_LIB_REQS[$k]"
+      "${SV_PY}" $SV_ISO -m pip --isolated install --no-cache-dir --disable-pip-version-check -r "${lib_dir}/$SV_LIB_REQS[$k]"
       set lib_ok = $status
     endif
     if ( $lib_ok == 0 ) then
-      "${SV_PY}" -I -c "import ${lib}" >& /dev/null
+      "${SV_PY}" $SV_ISO -c "import ${lib}" >& /dev/null
       set lib_ok = $status
     endif
     if ( $lib_ok == 0 ) then

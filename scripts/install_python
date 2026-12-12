@@ -1,6 +1,7 @@
 #! /usr/bin/env tcsh
 
-# Download, compile and install a local SOLPS-ITER-specific Python installation
+# Make the local SOLPS-ITER-specific Python installation: a virtual environment on the Python of the loaded modules,
+# on the Python named by SOLPS_PYTHON_BASE, or on a Python downloaded and compiled here
 # (also sourced by install_dependencies and install_imas, which then handle the local setup file and the final messages)
 
 if ( ! $?RESTART_SOLPS ) set RESTART_SOLPS = 0
@@ -22,74 +23,145 @@ if ( ! $?PY_FROM_INSTALL_DEPENDENCIES ) then
 
 endif
 
-# Python series: the latest micro version of this series is downloaded when the installation is
-# first built. A later run never updates the micro version. If PYTHON_SERIES is changed, an existing
-# installation of another series is deleted and rebuilt from scratch, with all the modules below.
-set PYTHON_SERIES = 3.13
+# Series of the Python compiled here: the latest micro version of this series is downloaded when it is first built.
+# A later run never updates the micro version. If PYTHON_SERIES is changed, a Python of another series compiled here
+# is deleted and built again from scratch, and the virtual environment is made again on it.
+set PYTHON_SERIES = 3.12
+# Oldest Python series accepted as base when the Python is not compiled here
+set PYTHON_MINIMUM = 3.10
 # Required external Python modules ("name>=minimum" or just "name"). On every run, the modules that
 # are missing or too old are installed with pip, so new entries can simply be appended here.
 set PYTHON_MODULES = ( "numpy>=1.21" "matplotlib>=3.8" "PySide6-Essentials>=6.4" "netCDF4>=1.6" )
 
-set PY_URL    = "https://www.python.org/ftp/python"
-set PY_PREFIX = "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/python"
-set PY_BIN    = "${PY_PREFIX}/bin/python3"
-set PY_BUILD  = 0   # 1: build the Python core from source
-set PY_OK     = 0   # 1: a usable Python core of the required series is present
+# The SOLPS-ITER-specific Python installation is a virtual environment in SOLPSLIB/python, made with
+# --system-site-packages on a base Python, so that the Python modules of the base stay available in it:
+# - the python3 of the modules loaded at this moment (offered: on a cluster whose modules provide IMAS-Python,
+#   for example, IMAS-Python stays available), which the SETUP files of the host then load in every session;
+# - else the Python named by SOLPS_PYTHON_BASE;
+# - else a Python downloaded and compiled here, in SOLPSLIB/python-base.
+# Other Python installations (system, Homebrew, conda, other virtual environments) are used only if named by
+# SOLPS_PYTHON_BASE: their own updates would break the virtual environment.
 
-if (! -e "${PY_PREFIX}" ) then   # Check if the local Python installation already exists
+set PY_URL     = "https://www.python.org/ftp/python"
+set PY_LIB     = "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}"
+set PY_PREFIX  = "${PY_LIB}/python"        # The virtual environment
+set PY_BIN     = "${PY_PREFIX}/bin/python3"
+set PY_OWN     = "${PY_LIB}/python-base"   # The Python compiled here
+set PY_OWN_BIN = "${PY_OWN}/bin/python3"
+set PY_BASE    = ""        # The base Python of the virtual environment
+set PY_MODULE  = ""        # The python3 of the loaded modules, when it is the base
+set PY_ISO     = ( -I )    # Isolated mode, except on a base not compiled here (its modules may come through PYTHONPATH)
+set PY_BUILD   = 0         # 1: build the Python core from source
+set PY_OK      = 0         # 1: a usable virtual environment is present
 
-  echo
-  echo Local SOLPS-ITER-specific Python installation not found.
-  echo It provides Python ${PYTHON_SERIES} with all the modules needed by the SOLPS-ITER Python tools,
-  echo the graphics of b2plot and of the B2 post-processors and the DivGeo and AMDS interfaces included:
-  echo "$PYTHON_MODULES:q"
-  echo and will take precedence over any other Python installations already existing on this computer.
-  echo -n "Do you want to install a local SOLPS-ITER-specific Python installation? It will be downloaded and locally compiled in SOLPSLIB. (y/n) [y] "
-  set PY_INSTALL = $<
+# Check of a base Python not compiled here: PYTHON_MINIMUM or newer, with the venv and ensurepip modules
+set PY_CHECK = 'import sys, venv, ensurepip; m = tuple(int(x) for x in sys.argv[1].split(".")); sys.exit(0 if sys.version_info[:2] >= m else 1)'
 
-  if ( "$PY_INSTALL" == "" ) then
-    set PY_INSTALL = "y"
-  endif
+if ( $?SOLPS_PYTHON_BASE ) then   # A base Python named by the user
 
-  if ( "$PY_INSTALL" == "y" ) then
-    set PY_BUILD = 1
+  "$SOLPS_PYTHON_BASE" -I -c "$PY_CHECK" "$PYTHON_MINIMUM" >& /dev/null
+  if ( $status == 0 ) then
+    set PY_BASE = "$SOLPS_PYTHON_BASE"
   else
+    echo
+    echo Error: SOLPS_PYTHON_BASE is set to ${SOLPS_PYTHON_BASE}, which is not a Python ${PYTHON_MINIMUM} or newer with the venv and ensurepip modules.
+    echo Unset SOLPS_PYTHON_BASE to use the Python of the loaded modules or a Python compiled here, or name another Python.
     sleep 1
   endif
 
-else   # Check that the existing installation is usable and belongs to the required series
+else
 
-  set PY_HAVE = ""
-  if ( -x "${PY_BIN}" ) set PY_HAVE = `"${PY_BIN}" -I -c 'import sys; print("%d.%d" % sys.version_info[:2])' |& tail -1`
+  # The python3 first on the PATH, apart from the SOLPS-ITER-specific Python installation itself,
+  # if it comes from a loaded module (not from the system, Homebrew, conda or another virtual environment)
 
-  if ( "$PY_HAVE" == "$PYTHON_SERIES" ) then
-    set PY_OK = 1
-    set PY_FULL = `"${PY_BIN}" -I -c 'import platform; print(platform.python_version())'`
-    echo
-    echo "Local SOLPS-ITER-specific Python installation already present (Python ${PY_FULL})."
-    sleep 1
-  else
-    echo
-    if ( `echo "$PY_HAVE" | grep -c '^[0-9][0-9]*\.[0-9][0-9]*$'` == 1 ) then
-      echo The local SOLPS-ITER-specific Python installation is Python ${PY_HAVE}, but Python ${PYTHON_SERIES} is now required.
-    else
-      echo The local SOLPS-ITER-specific Python installation in ${PY_PREFIX} is not usable.
+  set PY_FOUND = ""
+  foreach PY_DIR ( $path )
+    if ( "$PY_FOUND" == "" && "$PY_DIR" !~ "${PY_LIB}/python*" && -x "$PY_DIR/python3" ) set PY_FOUND = "$PY_DIR/python3"
+  end
+
+  if ( "$PY_FOUND" != "" && $?LOADEDMODULES ) then
+    if ( "$LOADEDMODULES" != "" ) then
+      "$PY_FOUND" -I -c 'import os, sys; r = os.path.realpath(sys.executable); n = ("/usr/bin/", "/bin/", "/usr/local/bin/", "/usr/local/Cellar/", "/usr/local/opt/", "/opt/homebrew/", "/home/linuxbrew/", "/Library/", "/System/", "/Applications/"); sys.exit(1 if r.startswith(n) or sys.prefix != sys.base_prefix or os.path.isdir(os.path.join(sys.prefix, "conda-meta")) else 0)' >& /dev/null
+      if ( $status == 0 ) then
+        "$PY_FOUND" -I -c "$PY_CHECK" "$PYTHON_MINIMUM" >& /dev/null
+        if ( $status == 0 ) then
+          set PY_FULL = `"$PY_FOUND" -I -c 'import platform; print(platform.python_version())'`
+          echo
+          echo "Python ${PY_FULL} of the loaded modules found (${PY_FOUND})."
+          echo The local SOLPS-ITER-specific Python installation can be made on it, so that the Python modules
+          echo of the loaded modules \(IMAS-Python, for example\) stay available together with those of SOLPS-ITER.
+          echo The same modules must then be loaded in every SOLPS-ITER session, as the SETUP files of the host do.
+          echo -n "Do you want to make the local SOLPS-ITER-specific Python installation on this Python? (y/n) [y] "
+          set PY_INSTALL = $<
+          if ( "$PY_INSTALL" == "" ) set PY_INSTALL = "y"
+          if ( "$PY_INSTALL" == "y" ) then
+            set PY_BASE = "$PY_FOUND"
+            set PY_MODULE = "$PY_FOUND"
+          endif
+        else
+          echo
+          echo "The python3 of the loaded modules (${PY_FOUND}) is older than Python ${PYTHON_MINIMUM} or lacks the venv module."
+        endif
+      endif
     endif
-    echo It will be deleted and replaced by a new one, compiled from scratch, with all required modules.
-    echo Modules that you installed into it yourself will be lost.
-    echo -n "Do you want to replace the local SOLPS-ITER-specific Python installation? (y/n) [y] "
-    set PY_INSTALL = $<
+  endif
 
-    if ( "$PY_INSTALL" == "" ) then
-      set PY_INSTALL = "y"
+  if ( "$PY_BASE" == "" ) then   # The Python compiled here
+
+    if (! -e "${PY_OWN}" ) then
+
+      echo
+      echo Local SOLPS-ITER-specific Python installation not found.
+      echo It provides Python ${PYTHON_SERIES} with all the modules needed by the SOLPS-ITER Python tools,
+      echo the graphics of b2plot and of the B2 post-processors and the DivGeo and AMDS interfaces included:
+      echo "$PYTHON_MODULES:q"
+      echo and will take precedence over any other Python installations already existing on this computer.
+      echo -n "Do you want to install a local SOLPS-ITER-specific Python installation? It will be downloaded and locally compiled in SOLPSLIB. (y/n) [y] "
+      set PY_INSTALL = $<
+
+      if ( "$PY_INSTALL" == "" ) then
+        set PY_INSTALL = "y"
+      endif
+
+      if ( "$PY_INSTALL" == "y" ) then
+        set PY_BUILD = 1
+      else
+        sleep 1
+      endif
+
+    else   # Check that the Python compiled here is usable and belongs to the required series
+
+      set PY_HAVE = ""
+      if ( -x "${PY_OWN_BIN}" ) set PY_HAVE = `"${PY_OWN_BIN}" -I -c 'import sys; print("%d.%d" % sys.version_info[:2])' |& tail -1`
+
+      if ( "$PY_HAVE" == "$PYTHON_SERIES" ) then
+        set PY_BASE = "${PY_OWN_BIN}"
+      else
+        echo
+        if ( `echo "$PY_HAVE" | grep -c '^[0-9][0-9]*\.[0-9][0-9]*$'` == 1 ) then
+          echo The Python compiled for the local SOLPS-ITER-specific Python installation is Python ${PY_HAVE}, but Python ${PYTHON_SERIES} is now required.
+        else
+          echo The Python compiled for the local SOLPS-ITER-specific Python installation in ${PY_OWN} is not usable.
+        endif
+        echo It will be deleted and replaced by a new one, compiled from scratch, with all required modules.
+        echo Modules that you installed into the local SOLPS-ITER-specific Python installation yourself will be lost.
+        echo -n "Do you want to replace the local SOLPS-ITER-specific Python installation? (y/n) [y] "
+        set PY_INSTALL = $<
+
+        if ( "$PY_INSTALL" == "" ) then
+          set PY_INSTALL = "y"
+        endif
+
+        if ( "$PY_INSTALL" == "y" ) then
+          rm -rf "${PY_OWN}"
+          set PY_BUILD = 1
+        else
+          sleep 1
+        endif
+      endif
+
     endif
 
-    if ( "$PY_INSTALL" == "y" ) then
-      rm -rf "${PY_PREFIX}"
-      set PY_BUILD = 1
-    else
-      sleep 1
-    endif
   endif
 
 endif
@@ -145,6 +217,40 @@ if ( "$PY_BUILD" == "1" ) then
   if ("$OSTYPE" == "darwin") then
     set PY_BUILD_ENV = ( env -u CFLAGS -u CPPFLAGS -u CXXFLAGS -u LDFLAGS -u PKG_CONFIG_PATH -u PYTHONPATH -u PYTHONHOME )
     set PY_CONFIGURE_EXTRA = ( CC=clang "--with-openssl=`brew --prefix openssl@3`" ac_cv_header_libintl_h=no )
+    # Never compile against an SDK newer than the running macOS: configure takes the functions declared by the
+    # SDK, and those that the running macOS lacks are called through a null pointer at run time (pipe2 of the
+    # macOS 27 SDK on macOS 26: Python crashed at its first os.pipe, in ensurepip). With a newer active SDK,
+    # the newest installed SDK not newer than the running macOS is used (SDKROOT); links such as MacOSX26.sdk
+    # are skipped, their version is that of the folder they point to.
+    set PY_OS_VERSION = `sw_vers -productVersion`
+    set PY_OS_NUM = `echo $PY_OS_VERSION | awk -F. '{ print $1 * 1000000 + $2 * 1000 + $3 }'`
+    set PY_SDK_ACTIVE = `xcrun --show-sdk-version |& grep -x '[0-9][0-9.]*'`
+    if ( "$PY_SDK_ACTIVE" != "" ) then
+      set PY_SDK_NUM = `echo $PY_SDK_ACTIVE | awk -F. '{ print $1 * 1000000 + $2 * 1000 + $3 }'`
+      if ( $PY_SDK_NUM > $PY_OS_NUM ) then
+        set PY_SDK = ""
+        set PY_SDK_BEST = 0
+        foreach PY_D ( /Library/Developer/CommandLineTools/SDKs "`xcode-select -p |& tail -1`/Platforms/MacOSX.platform/Developer/SDKs" )
+          if ( -d "$PY_D" ) then
+            foreach PY_S ( `ls "$PY_D" | grep -x 'MacOSX[0-9][0-9.]*\.sdk'` )
+              set PY_N = `echo $PY_S | sed 's/^MacOSX//; s/\.sdk$//' | awk -F. '{ print $1 * 1000000 + $2 * 1000 + $3 }'`
+              if ( ! -l "$PY_D/$PY_S" && $PY_N <= $PY_OS_NUM && $PY_N > $PY_SDK_BEST ) then   # MacOSX26.sdk may link to 26.5
+                set PY_SDK = "$PY_D/$PY_S"
+                set PY_SDK_BEST = $PY_N
+              endif
+            end
+          endif
+        end
+        echo
+        if ( "$PY_SDK" != "" ) then
+          set PY_BUILD_ENV = ( $PY_BUILD_ENV:q "SDKROOT=$PY_SDK" )
+          echo The active SDK \(macOS ${PY_SDK_ACTIVE}\) is newer than this macOS \(${PY_OS_VERSION}\): Python is compiled against ${PY_SDK}.
+        else
+          echo Warning: the active SDK \(macOS ${PY_SDK_ACTIVE}\) is newer than this macOS \(${PY_OS_VERSION}\), and no SDK of this macOS or an older one is installed.
+          echo Python compiled against it may crash. Install the Command Line Tools of this macOS \(xcode-select --install\) and relaunch the install_python script.
+        endif
+      endif
+    endif
   else
     set PY_BUILD_ENV = ( env -u CFLAGS -u CPPFLAGS -u CXXFLAGS -u LDFLAGS -u PYTHONPATH -u PYTHONHOME )
     set PY_CONFIGURE_EXTRA = ( CC=gcc )
@@ -171,15 +277,14 @@ if ( "$PY_BUILD" == "1" ) then
   else
 
     echo
-    echo Building Python ${PY_VERSION} from source in ${PY_PREFIX}.
-    set RESTART_SOLPS = 1
+    echo Building Python ${PY_VERSION} from source in ${PY_OWN}.
     set PY_SRC = "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/Python-${PY_VERSION}"
     cd "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}"
     rm -rf "${PY_SRC}" "${PY_SRC}.tgz"
     curl -fL -o "${PY_SRC}.tgz" "${PY_URL}/${PY_VERSION}/Python-${PY_VERSION}.tgz" && \
     tar xzf "${PY_SRC}.tgz" && \
     cd "${PY_SRC}" && \
-    $PY_BUILD_ENV ./configure --prefix="${PY_PREFIX}" --disable-test-modules --with-ensurepip=install $PY_CONFIGURE_EXTRA:q && \
+    $PY_BUILD_ENV ./configure --prefix="${PY_OWN}" --disable-test-modules --with-ensurepip=install $PY_CONFIGURE_EXTRA:q && \
     $PY_BUILD_ENV make -j ${PY_NCPU} && \
     $PY_BUILD_ENV make install
     set PY_BUILD_STATUS = $status
@@ -187,7 +292,7 @@ if ( "$PY_BUILD" == "1" ) then
     rm -rf "${PY_SRC}" "${PY_SRC}.tgz"
 
     if ( "$PY_BUILD_STATUS" == "0" ) then
-      "${PY_BIN}" -I -c 'import ssl, zlib, ctypes' >& /dev/null
+      "${PY_OWN_BIN}" -I -c 'import ssl, zlib, ctypes' >& /dev/null
       set PY_BUILD_STATUS = $status
       if ( "$PY_BUILD_STATUS" != "0" ) then
         echo
@@ -197,18 +302,78 @@ if ( "$PY_BUILD" == "1" ) then
     endif
 
     if ( "$PY_BUILD_STATUS" == "0" ) then
-      ln -sf python3 "${PY_PREFIX}/bin/python"
-      ln -sf pip3 "${PY_PREFIX}/bin/pip"
-      set PY_OK = 1
+      set PY_BASE = "${PY_OWN_BIN}"
       echo Python ${PY_VERSION} successfully installed.
       sleep 1
     else
-      rm -rf "${PY_PREFIX}"   # A broken installation must not be activated by setup.csh
+      rm -rf "${PY_OWN}"   # A broken installation must not be used
       echo
       echo Error: the local SOLPS-ITER-specific Python installation failed.
       sleep 1
     endif
 
+  endif
+
+endif
+
+if ( "$PY_BASE" != "" ) then
+
+  # The virtual environment: made again if it is missing, not usable or made on another base Python
+
+  set PY_VENV_OK = 0
+  set PY_BASE_REAL = `"${PY_BASE}" -I -c 'import os, sys; print(os.path.realpath(sys.executable))' |& tail -1`
+  if ( -e "${PY_PREFIX}/pyvenv.cfg" && -x "${PY_BIN}" ) then
+    set PY_VENV_ON = `"${PY_BIN}" -I -c 'import os, sys; print(os.path.realpath(getattr(sys, "_base_executable", "")))' |& tail -1`
+    if ( "$PY_VENV_ON" == "$PY_BASE_REAL" ) set PY_VENV_OK = 1
+  endif
+
+  if ( "$PY_VENV_OK" == "0" && -e "${PY_PREFIX}" ) then
+    echo
+    echo The local SOLPS-ITER-specific Python installation in ${PY_PREFIX} is not usable or was made on another Python.
+    echo It will be made again on ${PY_BASE}, with all required modules.
+    echo Modules that you installed into it yourself will be lost.
+    echo -n "Do you want to make the local SOLPS-ITER-specific Python installation again? (y/n) [y] "
+    set PY_INSTALL = $<
+    if ( "$PY_INSTALL" == "" ) set PY_INSTALL = "y"
+    if ( "$PY_INSTALL" == "y" ) then
+      rm -rf "${PY_PREFIX}"
+    else
+      sleep 1
+    endif
+  endif
+
+  if ( ! -e "${PY_PREFIX}" ) then
+    echo
+    echo Making the local SOLPS-ITER-specific Python installation in ${PY_PREFIX}, a virtual environment on ${PY_BASE}.
+    "${PY_BASE}" -m venv --system-site-packages "${PY_PREFIX}"
+    if ( $status == 0 && -x "${PY_BIN}" ) then
+      set PY_VENV_OK = 1
+      set RESTART_SOLPS = 1
+    else
+      rm -rf "${PY_PREFIX}"   # A broken installation must not be activated by setup.csh
+      echo Error: the virtual environment could not be made on ${PY_BASE}.
+      sleep 1
+    endif
+  endif
+
+  if ( "$PY_VENV_OK" == "1" ) then
+    set PY_OK = 1
+    set PY_FULL = `"${PY_BIN}" -I -c 'import platform; print(platform.python_version())'`
+    echo
+    echo "Local SOLPS-ITER-specific Python installation present (Python ${PY_FULL}, on ${PY_BASE})."
+    # Recorded for requirements.py and the local setup file: a base not compiled here (no isolated mode),
+    # and the python3 of the loaded modules (checked at every session)
+    rm -f "${PY_PREFIX}/solps-base" "${PY_PREFIX}/solps-module-python"
+    set PY_OWN_REAL = ""
+    if ( -x "${PY_OWN_BIN}" ) set PY_OWN_REAL = `"${PY_OWN_BIN}" -I -c 'import os, sys; print(os.path.realpath(sys.executable))' |& tail -1`
+    if ( "$PY_BASE_REAL" != "$PY_OWN_REAL" ) then
+      echo "${PY_BASE}" > "${PY_PREFIX}/solps-base"
+      set PY_ISO = ( )
+    endif
+    if ( "$PY_MODULE" != "" ) then   # (not on one line: tcsh opens the redirection even when the condition is false)
+      echo "${PY_MODULE}" > "${PY_PREFIX}/solps-module-python"
+    endif
+    sleep 1
   endif
 
 endif
@@ -222,7 +387,7 @@ if ( "$PY_OK" == "1" ) then
     set name = `echo "$spec" | sed 's/>=.*//'`
     set vmin = `echo "$spec" | sed -n 's/.*>=//p'`
     if ( "$vmin" == "" ) set vmin = 0
-    "${PY_BIN}" -I -c 'import re, sys; from importlib.metadata import version; t = lambda s: tuple(int(x) for x in re.findall("[0-9]+", s)[:3]); sys.exit(0 if t(version(sys.argv[1])) >= t(sys.argv[2]) else 2)' "$name" "$vmin" >& /dev/null
+    "${PY_BIN}" $PY_ISO -c 'import re, sys; from importlib.metadata import version; t = lambda s: tuple(int(x) for x in re.findall("[0-9]+", s)[:3]); sys.exit(0 if t(version(sys.argv[1])) >= t(sys.argv[2]) else 2)' "$name" "$vmin" >& /dev/null
     if ( $status != 0 ) set PY_MISSING = ( $PY_MISSING:q "$spec" )
   end
 
@@ -230,7 +395,7 @@ if ( "$PY_OK" == "1" ) then
     echo
     echo Installing Python modules into the local SOLPS-ITER-specific Python installation: $PY_MISSING:q
     foreach spec ( $PY_MISSING:q )   # One by one: a module without a build for this system must not stop the others
-      "${PY_BIN}" -I -m pip --isolated install --no-cache-dir --disable-pip-version-check "$spec"
+      "${PY_BIN}" $PY_ISO -m pip --isolated install --no-cache-dir --disable-pip-version-check "$spec"
       if ( $status == 0 ) then
         echo Python module $spec successfully installed.
       else
@@ -264,9 +429,23 @@ cat >> ${SOLPSTOP}/SETUP/setup.csh.${HOST_NAME}.${COMPILER}.local << 'PYTHON_LOC
 
 # --- SOLPS-ITER-specific Python installation (added by install_python) ---
 if ( -x "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/python/bin/python3" ) then
+    if ( -r "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/python/solps-module-python" ) then
+        set SOLPS_PY_MODULE = `cat "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/python/solps-module-python"`
+        set SOLPS_PY_FOUND = ""
+        foreach SOLPS_PY_DIR ( $path )
+            if ( "$SOLPS_PY_FOUND" == "" && "$SOLPS_PY_DIR" !~ "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/python*" && -x "$SOLPS_PY_DIR/python3" ) set SOLPS_PY_FOUND = "$SOLPS_PY_DIR/python3"
+        end
+        if ( "$SOLPS_PY_FOUND" != "$SOLPS_PY_MODULE" ) then
+            echo "Warning: the SOLPS-ITER-specific Python installation was made on the Python of the modules then loaded"
+            echo "($SOLPS_PY_MODULE), not on the python3 found now ($SOLPS_PY_FOUND): relaunch the install_python script."
+        endif
+        unset SOLPS_PY_MODULE SOLPS_PY_FOUND SOLPS_PY_DIR
+    endif
     setenv PATH "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/python/bin:${PATH}"
     setenv PYTHON "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/python/bin/python3"
     if ( $?PYTHONHOME ) unsetenv PYTHONHOME
+else if ( -e "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/python/pyvenv.cfg" ) then
+    echo "Warning: the base Python of the SOLPS-ITER-specific Python installation is missing: relaunch the install_python script."
 endif
 'PYTHON_LOCAL_ENV'
   endif
@@ -275,7 +454,7 @@ endif
   # install_imas offered to install them again (not when install_imas itself runs this script)
 
   if ( -d "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/IMAS/Core/install" && ! $?PY_FROM_INSTALL_IMAS ) then
-    "${PY_BIN}" -I -c "import imas, imas_core" >& /dev/null
+    "${PY_BIN}" $PY_ISO -c "import imas, imas_core" >& /dev/null
     if ( $status != 0 ) then
       echo
       echo The Python modules of the local IMAS installation are missing in the local SOLPS-ITER-specific Python installation.
