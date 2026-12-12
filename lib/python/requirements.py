@@ -436,7 +436,8 @@ def window_problem():
     falls back to a platform without windows (WINDOWLESS)."""
     import subprocess
     try:
-        r = subprocess.run([sys.executable, "-I", "-c", _PROBE],
+        r = subprocess.run([sys.executable, "-I" if sys.flags.isolated else "-s",
+                            "-c", _PROBE],
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            universal_newlines=True, timeout=120)
     except Exception as err:
