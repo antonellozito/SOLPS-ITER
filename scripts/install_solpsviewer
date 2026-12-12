@@ -151,7 +151,7 @@ echo Building the Fortran kernels of solpsviewer for ${SV_PY}.
 "${SV_PY}" -I "${SV_DIR}/solpsviewer" --build-kernels
 if ( $status != 0 ) then
   echo Warning: Fortran kernels of solpsviewer not built \(see above\): solpsviewer uses their Python versions, with the same results but slower.
-  echo Fix the cause \(a gfortran for this system, or SOLPSVIEWER_FC\) and relaunch install_solpsviewer.
+  echo Fix the cause given above and relaunch install_solpsviewer.
 endif
 
 # The experimental data libraries: cloned into the modules folder of solpsviewer (or brought up to date), installed without
