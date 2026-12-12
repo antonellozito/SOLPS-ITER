@@ -1,4 +1,4 @@
-#! /usr/bin/env tcsh
+#! /bin/tcsh -f
 
 # Install solpsviewer, the GUI of SOLPS-ITER runs, kept in a git repository of its own, into this SOLPS-ITER installation:
 # cloned into ${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/solpsviewer (updated if it is already there) and put in the PATH of

@@ -1,4 +1,4 @@
-#! /usr/bin/env tcsh
+#! /bin/tcsh -f
 
 # Make the local SOLPS-ITER-specific Python installation: a virtual environment on the Python of the loaded modules,
 # on the Python named by SOLPS_PYTHON_BASE, or on a Python downloaded and compiled here
@@ -79,31 +79,53 @@ else
     if ( "$PY_FOUND" == "" && "$PY_DIR" !~ "${PY_LIB}/python*" && -x "$PY_DIR/python3" ) set PY_FOUND = "$PY_DIR/python3"
   end
 
-  if ( "$PY_FOUND" != "" && $?LOADEDMODULES ) then
+  set PY_WHY = ""   # Why the python3 of the loaded modules is not offered, said when modules are loaded
+  if ( $?LOADEDMODULES ) then
     if ( "$LOADEDMODULES" != "" ) then
-      "$PY_FOUND" -I -c 'import os, sys; r = os.path.realpath(sys.executable); n = ("/usr/bin/", "/bin/", "/usr/local/bin/", "/usr/local/Cellar/", "/usr/local/opt/", "/opt/homebrew/", "/home/linuxbrew/", "/Library/", "/System/", "/Applications/"); sys.exit(1 if r.startswith(n) or sys.prefix != sys.base_prefix or os.path.isdir(os.path.join(sys.prefix, "conda-meta")) else 0)' >& /dev/null
-      if ( $status == 0 ) then
-        "$PY_FOUND" -I -c "$PY_CHECK" "$PYTHON_MINIMUM" >& /dev/null
-        if ( $status == 0 ) then
-          set PY_FULL = `"$PY_FOUND" -I -c 'import platform; print(platform.python_version())'`
-          echo
-          echo "Python ${PY_FULL} of the loaded modules found (${PY_FOUND})."
-          echo The local SOLPS-ITER-specific Python installation can be made on it, so that the Python modules
-          echo of the loaded modules \(IMAS-Python, for example\) stay available together with those of SOLPS-ITER.
-          echo The same modules must then be loaded in every SOLPS-ITER session, as the SETUP files of the host do.
-          echo -n "Do you want to make the local SOLPS-ITER-specific Python installation on this Python? (y/n) [y] "
-          set PY_INSTALL = $<
-          if ( "$PY_INSTALL" == "" ) set PY_INSTALL = "y"
-          if ( "$PY_INSTALL" == "y" ) then
-            set PY_BASE = "$PY_FOUND"
-            set PY_MODULE = "$PY_FOUND"
-          endif
+      if ( "$PY_FOUND" == "" ) then
+        set PY_WHY = "no python3 is on the PATH"
+      else
+        "$PY_FOUND" -I -c 'import os, sys; r = os.path.realpath(sys.executable); n = ("/usr/bin/", "/bin/", "/usr/local/bin/", "/usr/local/Cellar/", "/usr/local/opt/", "/opt/homebrew/", "/home/linuxbrew/", "/Library/", "/System/", "/Applications/"); sys.exit(11 if r.startswith(n) else 12 if sys.prefix != sys.base_prefix else 13 if os.path.isdir(os.path.join(sys.prefix, "conda-meta")) else 10)' >& /dev/null
+        set PY_ST = $status
+        if ( $PY_ST == 11 ) then
+          set PY_WHY = "it is the Python of the system or of Homebrew, not of a module"
+        else if ( $PY_ST == 12 ) then
+          set PY_WHY = "it belongs to a virtual environment"
+        else if ( $PY_ST == 13 ) then
+          set PY_WHY = "it belongs to conda"
+        else if ( $PY_ST != 10 ) then
+          set PY_WHY = "it does not run"
         else
-          echo
-          echo "The python3 of the loaded modules (${PY_FOUND}) is older than Python ${PYTHON_MINIMUM} or lacks the venv module."
+          "$PY_FOUND" -I -c "$PY_CHECK" "$PYTHON_MINIMUM" >& /dev/null
+          if ( $status != 0 ) then
+            set PY_WHY = "it is older than Python ${PYTHON_MINIMUM} or lacks the venv or ensurepip module"
+          else
+            set PY_FULL = `"$PY_FOUND" -I -c 'import platform; print(platform.python_version())'`
+            echo
+            echo "Python ${PY_FULL} of the loaded modules found (${PY_FOUND})."
+            echo The local SOLPS-ITER-specific Python installation can be made on it, so that the Python modules
+            echo of the loaded modules \(IMAS-Python, for example\) stay available together with those of SOLPS-ITER.
+            echo The same modules must then be loaded in every SOLPS-ITER session, as the SETUP files of the host do.
+            echo -n "Do you want to make the local SOLPS-ITER-specific Python installation on this Python? (y/n) [y] "
+            set PY_INSTALL = $<
+            if ( "$PY_INSTALL" == "" ) set PY_INSTALL = "y"
+            if ( "$PY_INSTALL" == "y" ) then
+              set PY_BASE = "$PY_FOUND"
+              set PY_MODULE = "$PY_FOUND"
+            endif
+          endif
         endif
       endif
     endif
+  endif
+  if ( "$PY_WHY" != "" ) then
+    echo
+    if ( "$PY_FOUND" == "" ) then
+      echo "Modules are loaded, but ${PY_WHY}: the Python compiled here is used."
+    else
+      echo "The python3 first on the PATH (${PY_FOUND}) is not used as base: ${PY_WHY}."
+    endif
+    echo "Another Python can be named by SOLPS_PYTHON_BASE (setenv SOLPS_PYTHON_BASE /path/to/python3)."
   endif
 
   if ( "$PY_BASE" == "" ) then   # The Python compiled here
