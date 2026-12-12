@@ -1,4 +1,4 @@
-#! /usr/bin/env tcsh
+#! /bin/tcsh -f
 
 if ( ! $?RESTART_SOLPS ) set RESTART_SOLPS = 0
 if ( ! $?MISSING_DEPENDENCY ) set MISSING_DEPENDENCY = 0

@@ -10,6 +10,7 @@ match PYTHON_MODULES of scripts/install_python.
 import glob
 import json
 import os
+import re
 import shutil
 import sys
 
@@ -108,8 +109,9 @@ def _other_python_lib(folder):
     """True for the library folder of another Python installation (a conda
     environment, another interpreter), which holds its own Qt, ICU, ..."""
     real = os.path.realpath(folder)
-    if real.startswith(os.path.realpath(sys.prefix) + os.sep):
-        return False
+    for prefix in (sys.prefix, sys.base_prefix):   # a venv and its base
+        if real.startswith(os.path.realpath(prefix) + os.sep):
+            return False
     return bool(glob.glob(os.path.join(real, "python3*", "os.py"))
                 or os.path.isdir(os.path.join(real, "..", "conda-meta")))
 
@@ -135,12 +137,42 @@ def _library_path(path):
     return os.pathsep.join(first + rest)
 
 
+def _foreign_base(target):
+    """The series ("3.11") of target when it is the virtual environment of
+    install_python made on a base Python not compiled by it (the Python of
+    the loaded modules, SOLPS_PYTHON_BASE), whose modules may come through
+    PYTHONPATH; else None."""
+    prefix = os.path.dirname(os.path.dirname(target))
+    if not os.path.exists(os.path.join(prefix, "solps-base")):
+        return None
+    try:
+        with open(os.path.join(prefix, "pyvenv.cfg")) as cfg:
+            for line in cfg:
+                key, _, value = line.partition("=")
+                if key.strip() in ("version", "version_info"):
+                    return ".".join(value.strip().split(".")[:2])
+    except (IOError, OSError):
+        pass
+    return None
+
+
+def _same_series(path, series):
+    """The entries of path without those of another Python series (a
+    folder pythonX.Y of another X.Y)."""
+    return os.pathsep.join(
+        d for d in path.split(os.pathsep)
+        if d and all(s == series for s in re.findall(r"python(\d+\.\d+)", d)))
+
+
 def reexec_with_session_python():
     """Run the Python graphics under the SOLPS-ITER Python, whatever other
     Python is installed: the local installation of install_python (else
     $PYTHON, else this interpreter) in isolated mode (no PYTHONPATH,
     PYTHONHOME or user site-packages), without the settings of FOREIGN and,
-    on Linux, with the library path of _library_path. At most two re-runs;
+    on Linux, with the library path of _library_path. On a base Python not
+    compiled by install_python, PYTHONPATH is kept without the folders of
+    another Python series, and only the user site-packages are left out
+    (-s). At most two re-runs;
     the executables started later get the original environment back."""
     env = os.environ
     stage = env.get(STAGE)
@@ -152,13 +184,19 @@ def reexec_with_session_python():
                 fail(["PYTHON is set to " + env["PYTHON"]
                       + ", which is not executable"])
         target = target or sys.executable
+        series = _foreign_base(target)
         saved = dict((name, env.get(name)) for name in FOREIGN + ("QT_API",))
         for name in FOREIGN:
             env.pop(name, None)
+        if series is not None and saved.get("PYTHONPATH"):
+            path = _same_series(saved["PYTHONPATH"], series)
+            if path:
+                env["PYTHONPATH"] = path
         env["QT_API"] = "pyside6"
         env[SAVED] = json.dumps(saved)
         env[STAGE] = "1"
-        os.execv(target, [target, "-I"] + sys.argv)
+        os.execv(target, [target, "-I" if series is None else "-s"]
+                 + sys.argv)
     if stage == "1" and sys.platform.startswith("linux"):
         path = env.get("LD_LIBRARY_PATH", "")
         new = _library_path(path)
@@ -168,7 +206,8 @@ def reexec_with_session_python():
             env[SAVED] = json.dumps(saved)
             env["LD_LIBRARY_PATH"] = new
             env[STAGE] = "2"
-            os.execv(sys.executable, [sys.executable, "-I"] + sys.argv)
+            os.execv(sys.executable, [sys.executable, "-I" if sys.flags.isolated
+                                      else "-s"] + sys.argv)
 
 
 def child_environment(**extra):
@@ -397,7 +436,8 @@ def window_problem():
     falls back to a platform without windows (WINDOWLESS)."""
     import subprocess
     try:
-        r = subprocess.run([sys.executable, "-I", "-c", _PROBE],
+        r = subprocess.run([sys.executable, "-I" if sys.flags.isolated else "-s",
+                            "-c", _PROBE],
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            universal_newlines=True, timeout=120)
     except Exception as err:
