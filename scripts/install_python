@@ -383,7 +383,7 @@ if ( "$PY_BASE" != "" ) then
     set PY_FULL = `"${PY_BIN}" -I -c 'import platform; print(platform.python_version())'`
     echo
     echo "Local SOLPS-ITER-specific Python installation present (Python ${PY_FULL}, on ${PY_BASE})."
-    # Recorded for requirements.py and the local setup file: a base not compiled here (no isolated mode),
+    # Recorded for the Python tools and the local setup file: a base not compiled here (no isolated mode),
     # and the python3 of the loaded modules (checked at every session)
     rm -f "${PY_PREFIX}/solps-base" "${PY_PREFIX}/solps-module-python"
     set PY_OWN_REAL = ""
@@ -434,7 +434,7 @@ if ( "$PY_OK" == "1" ) then
   # Linux: the system libraries needed by the Qt windows and missing on this system,
   # prebuilt from conda-forge into the local Python installation (no root needed)
 
-  if ( `uname` == "Linux" ) then
+  if ( `uname` == "Linux" && -r "${SOLPSTOP}/lib/python/requirements.py" ) then   # with the Python graphics only
     echo
     "${PY_BIN}" -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import requirements; sys.exit(requirements.provide_qt_libraries())' "${SOLPSTOP}/lib/python"
     if ( $status != 0 ) then
