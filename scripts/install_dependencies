@@ -2052,6 +2052,11 @@ else
 
 endif
 
+# Download, compile and install a local SOLPS-ITER-specific Python installation
+
+set PY_FROM_INSTALL_DEPENDENCIES = 1
+source ${SOLPSTOP}/scripts/install_python
+
 # Install TeXlive library
 
 if ("$OSTYPE" == "linux" && "$HOST_NAME" == "LINUX") then
@@ -2114,11 +2119,6 @@ else if ("$OSTYPE" == "darwin") then
   endif
 
 endif
-
-# Download, compile and install a local SOLPS-ITER-specific Python installation
-
-set PY_FROM_INSTALL_DEPENDENCIES = 1
-source ${SOLPSTOP}/scripts/install_python
 
 # A local IMAS installation (install_imas, local hosts only), offered when no IMAS environment is set (IMAS_VERSION undefined)
 
