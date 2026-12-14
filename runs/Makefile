@@ -90,8 +90,9 @@ fort_lc = ftn
 endif
 
 # Graphics of b2pl and b2yX, chosen only when a goal runs one of them:
-# Python (${B2OBJ}/python, through lib/python, which writes b2plot.ps and
-# b2yX.pdf) or the NCAR programs, by scripts/use_python_graphics
+# Python (${B2OBJ}/python, through modules/B2.5/src/b2plot/py, which
+# writes b2plot.ps and b2yX.pdf) or the NCAR programs, by
+# scripts/use_python_graphics
 PLT = plt
 GOALS = $(or ${MAKECMDGOALS},default)
 ifneq ($(filter all prt b2pl.prt b2pl.dbx b2plot.ps b2yg.prt b2yg.plt b2yg.pdf b2yi.prt b2yi.plt b2yi.pdf b2ym.prt b2ym.plt b2ym.pdf b2yn.prt b2yn.plt b2yn.pdf b2yp.prt b2yp.plt b2yp.pdf b2yq.prt b2yq.plt b2yq.pdf b2yr.prt b2yr.plt b2yr.pdf,${GOALS}),)
@@ -107,7 +108,7 @@ ifeq (${PYCHOICE},0)
 PYSUB = /python
 PLT = pdf
 ifndef B2PLOT_PY_FIFO
-B2PY = $(if ${PYTHON},${PYTHON},python3) ${SOLPSTOP}/lib/python --exec
+B2PY = $(if ${PYTHON},${PYTHON},python3) ${SOLPSTOP}/modules/B2.5/src/b2plot/py --exec
 endif
 endif
 endif

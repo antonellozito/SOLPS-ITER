@@ -1,6 +1,6 @@
 /* AMDS with the Python interface: the C part that the Python front end
-   (lib/python/amds) loads with ctypes, built with the core into a shared
-   library without Motif and X11.
+   (the modules of src/py) loads with ctypes, built with the core into a
+   shared library without Motif and X11.
 
    The core calls the front end only through NotifyView, which goes to
    Python. The helpers stand for the macros of the core, and the

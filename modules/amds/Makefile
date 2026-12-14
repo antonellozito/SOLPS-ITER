@@ -89,9 +89,10 @@ OBJS=amvald.o amview.o amgraph.o amxvars.o amvars.o amundo.o \
 DEST = $(OBJS:%.o=$(OBJDIR)/%.o)
 
 # AMDS with the Python interface, always built: the core, the resources and
-# src/py as a shared library for lib/python/amds, without Motif and X11;
-# the X and Motif headers named by amds.h are src/py/Xm/Xm.h and empty
-# files (modules/amds/amds chooses between it and amds at each start)
+# src/py as a shared library for the Python modules of src/py, without
+# Motif and X11; the X and Motif headers named by amds.h are src/py/Xm/Xm.h
+# and empty files (modules/amds/amds chooses between it and amds at each
+# start)
 PYDIR    = ${OBJDIR}/python
 PYSTUB   = ${PYDIR}/stub
 ifeq ($(shell uname -s),Darwin)

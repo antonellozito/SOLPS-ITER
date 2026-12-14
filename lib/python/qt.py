@@ -1,5 +1,4 @@
-"""PySide6 and the matplotlib Qt canvas for the shared modules (theme,
-scaling) and the run plot windows (run_plots/window.py)."""
+"""PySide6 and the matplotlib Qt canvas, for the modules that open windows."""
 
 import os
 

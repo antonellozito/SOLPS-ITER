@@ -1,7 +1,6 @@
-"""Python tools of SOLPS-ITER, started as python $SOLPSTOP/lib/python
-(__main__.py): b2plot (the Python graphics of b2plot, b2run and carre2)
-and run_plots (the run plot scripts of scripts/); DivGeo and AMDS have
-their own starts. The modules of this folder are shared by them:
-requirements (the Python they run with), qt (PySide6 and the matplotlib
-Qt canvas), postscript (multipage PostScript), theme and scaling (the
-look of the windows)."""
+"""Python modules of the SOLPS-ITER scripts: the Python versions of the run
+plot scripts of scripts/ (run_plots and the modules it uses), started as
+python $SOLPSTOP/lib/python --run-plot NAME (__main__.py), patch (used by
+compare_2_solps.py) and pupynere. b2plot, DivGeo and AMDS have their
+Python code beside their sources: modules/B2.5/src/b2plot/py,
+modules/DivGeo/src/py and modules/amds/src/py."""
