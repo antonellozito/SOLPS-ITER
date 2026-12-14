@@ -7,7 +7,7 @@ export AMDSCONFIGFILE=${SOLPSTOP}/modules/amds/amds.rpc
 # chooses
 ${SOLPSTOP}/scripts/use_python_graphics amds ${SOLPSTOP}/modules/amds/builds/${HOST_NAME}.${COMPILER}/amds USE_MOTIF windows
 case $? in
-  0) ${PYTHON:-python3} "${SOLPSTOP}/lib/python/amds" $* & ;;
+  0) ${PYTHON:-python3} "${SOLPSTOP}/modules/amds/src/py" $* & ;;
   1) ${SOLPSTOP}/modules/amds/builds/${HOST_NAME}.${COMPILER}/amds $* & ;;
   *) exit 2 ;;
 esac

@@ -6,10 +6,10 @@
 # Python; 1: LEGACY; 2: neither can run (the message says why).
 # LEGACY runs when the variable SWITCH (USE_MOTIF or USE_NCAR) is set and
 # LEGACY is built; else Python, when the Python of this session (as for
-# lib/python: $PYTHON, else python3) passes the check of
-# lib/python/requirements.py (with windows: also the Qt of the windows; the
-# display is not tested); else LEGACY when built, with one line saying so;
-# else Python, which says what is missing.
+# its Python graphics: $PYTHON, else python3) passes the check of the
+# requirements.py of its Python code (with windows: also the Qt of the
+# windows; the display is not tested); else LEGACY when built, with one
+# line saying so; else Python, which says what is missing.
 name=$1
 legacy=$2
 eval "switch=\${$3}"
@@ -17,7 +17,13 @@ windows=$4
 py=${PYTHON:-python3}
 [ -n "$legacy" ] && [ -x "$legacy" ] || legacy=
 [ -n "$switch" ] && [ -n "$legacy" ] && exit 1
-"$py" -I "$SOLPSTOP/lib/python/requirements.py" $windows >/dev/null 2>&1 && exit 0
+case $name in
+  ( b2plot | carre2 | carre ) dir=$SOLPSTOP/modules/B2.5/src/b2plot/py;;
+  ( dg ) dir=$SOLPSTOP/modules/DivGeo/src/py;;
+  ( amds ) dir=$SOLPSTOP/modules/amds/src/py;;
+  ( * ) dir=$SOLPSTOP/lib/python;;
+esac
+"$py" -I "$dir/requirements.py" $windows >/dev/null 2>&1 && exit 0
 if [ -n "$legacy" ]; then
   echo "$name: the Python of this session cannot run the Python graphics (see install_python): $legacy runs" >&2
   exit 1
