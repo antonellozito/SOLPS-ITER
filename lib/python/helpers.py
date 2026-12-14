@@ -9,10 +9,10 @@ import os
 import re
 import subprocess
 
-from .. import requirements
+from . import requirements
 
 ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), os.pardir,
-                                     os.pardir, os.pardir))
+                                     os.pardir))
 SCRIPTS = os.path.join(ROOT, "scripts")
 
 

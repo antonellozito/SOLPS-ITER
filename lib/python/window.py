@@ -1,7 +1,7 @@
 """The window of the run plots: one tab per page, each with the matplotlib
 toolbar (zoom, pan, save)."""
 
-from ..qt import (FigureCanvasQTAgg, NavigationToolbar2QT, QtWidgets)
+from .qt import (FigureCanvasQTAgg, NavigationToolbar2QT, QtWidgets)
 
 
 def show(title, pages, figures):

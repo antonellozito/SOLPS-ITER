@@ -20,7 +20,7 @@ module gives the requirements message.
 import argparse
 import sys
 
-from .. import requirements
+from . import requirements
 
 RESIDUALS = {"resco": "co", "resmo": "mo", "reshe": "he", "reshi": "hi"}
 TRACING = ("2dt_tracing", "particle_balance_tracing",

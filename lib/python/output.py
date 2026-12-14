@@ -9,7 +9,7 @@ script, which then writes PostScript instead of opening a window).
 import os
 import sys
 
-from .. import requirements
+from . import requirements
 
 
 def output_path(name):
@@ -33,7 +33,7 @@ class Output:
         if not pages:
             sys.stderr.write("%s.py: nothing to draw\n" % self.name)
             return 1
-        from .. import postscript
+        from . import postscript
         from . import pages as page_module
         figures = [page_module.draw(p) for p in pages]
         target = self.print_plot or ps
