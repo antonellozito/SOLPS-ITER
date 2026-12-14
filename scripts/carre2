@@ -50,7 +50,7 @@ CARRE2_EXE=$CARRE2_PATH/carre.exe
 [ -x $CARRE2_PATH/python/carre.exe ] && {
   $SOLPSTOP/scripts/use_python_graphics carre2 $CARRE2_EXE USE_NCAR
   case $? in
-    ( 0 ) CARRE2_PY="${PYTHON:-python3} $SOLPSTOP/lib/python --exec"
+    ( 0 ) CARRE2_PY="${PYTHON:-python3} $SOLPSTOP/modules/B2.5/src/b2plot/py --exec"
           CARRE2_EXE=$CARRE2_PATH/python/carre.exe;;
     ( 2 ) exit 2;;
   esac
