@@ -434,9 +434,13 @@ if ( "$PY_OK" == "1" ) then
   # Linux: the system libraries needed by the Qt windows and missing on this system,
   # prebuilt from conda-forge into the local Python installation (no root needed)
 
-  if ( `uname` == "Linux" && -r "${SOLPSTOP}/lib/python/requirements.py" ) then   # with the Python graphics only
+  set PY_REQ = ""   # requirements.py of the Python graphics, if any
+  foreach PY_DIR ( "${SOLPSTOP}/modules/B2.5/src/b2plot/py" "${SOLPSTOP}/modules/DivGeo/src/py" "${SOLPSTOP}/modules/amds/src/py" "${SOLPSTOP}/lib/python" )
+    if ( "${PY_REQ}" == "" && -r "${PY_DIR}/requirements.py" ) set PY_REQ = "${PY_DIR}"
+  end
+  if ( `uname` == "Linux" && "${PY_REQ}" != "" ) then
     echo
-    "${PY_BIN}" -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import requirements; sys.exit(requirements.provide_qt_libraries())' "${SOLPSTOP}/lib/python"
+    "${PY_BIN}" -I -c 'import sys; sys.path.insert(0, sys.argv[1]); import requirements; sys.exit(requirements.provide_qt_libraries())' "${PY_REQ}"
     if ( $status != 0 ) then
       echo Warning: the windows of the b2plot graphics, of DivGeo and of AMDS may not open on this system.
     endif
