@@ -82,7 +82,7 @@ endif
 if ( `brew list | grep -c '^doxygen$'` == 0 ) then
     set MISSING_DEPENDENCY = 1
 endif
-if ( `brew list | grep -c '^freetype$'` == 0 ) then
+if ( $?USE_NCAR && `brew list | grep -c '^freetype$'` == 0 ) then
     set MISSING_DEPENDENCY = 1
 endif
 if ( `brew list | grep -c '^ghostscript$'` == 0 ) then
@@ -97,10 +97,10 @@ endif
 if ( `brew list | grep -c '^lapack$'` == 0 ) then
     set MISSING_DEPENDENCY = 1
 endif
-if ( `brew list | grep -c '^libpng$'` == 0 ) then
+if ( $?USE_NCAR && `brew list | grep -c '^libpng$'` == 0 ) then
     set MISSING_DEPENDENCY = 1
 endif
-if ( `brew list | grep -c '^libxp$'` == 0 ) then
+if ( $?USE_MOTIF && `brew list | grep -c '^libxp$'` == 0 ) then
     set MISSING_DEPENDENCY = 1
 endif
 if ( `brew list | grep -c '^netcdf$'` == 0 ) then
@@ -125,9 +125,10 @@ if ( ! -e /opt/local/lib/libjsonfortran.a ) then
     set MISSING_DEPENDENCY = 1
 endif
 if ( ! -e /opt/local/lib/libncarg.a ) then
-    set MISSING_DEPENDENCY = 1
+    unsetenv NCARG_ROOT
+    if ( $?USE_NCAR ) set MISSING_DEPENDENCY = 1
 endif
-if ( ! -e /opt/local/lib/libXm.a ) then
+if ( $?USE_MOTIF && ! -e /opt/local/lib/libXm.a ) then
     set MISSING_DEPENDENCY = 1
 endif
 if ( ! -e "${SOLPSTOP}/lib/DARWIN.gfortran/mscl/darwin.gfortran/libmscl.a" ) then

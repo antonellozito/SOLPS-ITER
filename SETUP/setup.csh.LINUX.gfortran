@@ -18,16 +18,18 @@ setenv LD_LIBRARY_PATH "${LD_LIBRARY_PATH}:/usr/lib"
 
 set CONDA_ROOT = "$SOLPSTOP/lib/${HOST_NAME}.${COMPILER}/miniforge3"
 if (! -d "${CONDA_ROOT}" ) then
-    echo "Warning: miniforge installation not found."
-    echo "Install it using the script install_miniforge"
-    echo "After that, close your shell, re-open it, start a new SOLPS-ITER"
-    echo "and launch the install_dependencies script to install the missing dependencies."
+    if ( $?USE_NCAR ) then   # needed by NCAR Graphics only
+        echo "Warning: miniforge installation not found."
+        echo "Install it using the script install_miniforge"
+        echo "After that, close your shell, re-open it, start a new SOLPS-ITER"
+        echo "and launch the install_dependencies script to install the missing dependencies."
+    endif
 else
     setenv CONDA_CHANGEPS1 no
     source ${CONDA_ROOT}/etc/profile.d/conda.csh >& /dev/null
     set CONDA_BASE = `conda info --base`
     if ( ! -d "$CONDA_BASE/envs/solps_ncl_env" ) then
-        set MISSING_DEPENDENCY = 1
+        if ( $?USE_NCAR ) set MISSING_DEPENDENCY = 1
     else
         conda activate solps_ncl_env
         setenv PATH "${PATH}:${CONDA_PREFIX}/bin"
@@ -112,7 +114,7 @@ if ("$pkg_check" == "") then
     set MISSING_DEPENDENCY = 1
 endif
 set pkg_check = `dpkg -l | grep -w libfreetype-dev`
-if ("$pkg_check" == "") then
+if ( $?USE_NCAR && "$pkg_check" == "" ) then
     set MISSING_DEPENDENCY = 1
 endif
 set pkg_check = `dpkg -l | grep -w ghostscript`
@@ -140,11 +142,11 @@ if ("$pkg_check" == "") then
     set MISSING_DEPENDENCY = 1
 endif
 set pkg_check = `dpkg -l | grep -w libpng-dev`
-if ("$pkg_check" == "") then
+if ( $?USE_NCAR && "$pkg_check" == "" ) then
     set MISSING_DEPENDENCY = 1
 endif
 set pkg_check = `dpkg -l | grep -w libxpm4`
-if ("$pkg_check" == "") then
+if ( $?USE_MOTIF && "$pkg_check" == "" ) then
     set MISSING_DEPENDENCY = 1
 endif
 set pkg_check = `dpkg -l | grep -w libnetcdf-dev`
@@ -164,11 +166,11 @@ if ("$pkg_check" == "") then
     set MISSING_DEPENDENCY = 1
 endif
 set pkg_check = `dpkg -l | grep -w libmotif-dev`
-if ("$pkg_check" == "") then
+if ( $?USE_MOTIF && "$pkg_check" == "" ) then
     set MISSING_DEPENDENCY = 1
 endif
 set pkg_check = `dpkg -l | grep -w libcairo2-dev`
-if ("$pkg_check" == "") then
+if ( $?USE_NCAR && "$pkg_check" == "" ) then
     set MISSING_DEPENDENCY = 1
 endif
 if ( ! -e "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/json-fortran-9.0.2/lib/libjsonfortran.a" ) then
