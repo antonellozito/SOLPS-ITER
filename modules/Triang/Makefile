@@ -115,11 +115,15 @@ DEST = ${filter-out $(MODOBJS),$(OBJS:%.o=$(OBJDIR)/%.o)}
 EXCLUDELIST = $(MAINLIST:.o=\\.o)
 
 ifeq ($(strip ${LD_GR}),)
+ifeq ($(strip ${PYOBJS}),)
 $(warning Triang graphics are turned off because LD_GR is not defined.)
+endif
 all: ${OBJDIR}/tria ${OBJDIR}/triageom ${OBJDIR}/triainq ${OBJDIR}/triainp ${OBJDIR}/.nox
 else
 ifeq ($(strip ${LD_GKS}),)
+ifeq ($(strip ${PYOBJS}),)
 $(warning Triang graphics are turned off because LD_GKS is not defined.)
+endif
 all: ${OBJDIR}/tria ${OBJDIR}/triageom ${OBJDIR}/triainq ${OBJDIR}/triainp ${OBJDIR}/.nox
 else
 ifeq ($(strip ${GLI_HOME}),)
