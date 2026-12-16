@@ -1,0 +1,35 @@
+#!/bin/sh
+# use_python_graphics NAME LEGACY SWITCH [windows]
+#
+# Chooses, at each start of the program NAME, between its Python graphics
+# and its legacy program LEGACY (Motif, NCAR Graphics or GR). Exit status
+# 0: Python; 1: LEGACY; 2: neither can run (the message says why).
+# LEGACY runs when the variable SWITCH (USE_MOTIF, USE_NCAR or USE_GR) is
+# set and LEGACY is built; else Python, when the Python of this session (as
+# for its Python graphics: $PYTHON, else python3) passes the check of the
+# requirements.py of its Python code (with windows: also the Qt of the
+# windows; the display is not tested); else LEGACY when built, with one
+# line saying so; else Python, which says what is missing.
+name=$1
+legacy=$2
+eval "switch=\${$3}"
+windows=$4
+py=${PYTHON:-python3}
+[ -n "$legacy" ] && [ -x "$legacy" ] || legacy=
+[ -n "$switch" ] && [ -n "$legacy" ] && exit 1
+case $name in
+  ( b2plot | carre2 | carre ) dir=$SOLPSTOP/modules/B2.5/src/b2plot/py;;
+  ( dg ) dir=$SOLPSTOP/modules/DivGeo/src/py;;
+  ( amds ) dir=$SOLPSTOP/modules/amds/src/py;;
+  ( eirobj | tria | triageom )
+    dir=$SOLPSTOP/modules/Eirene/src/grsoft-python/py;;
+  ( * ) dir=$SOLPSTOP/lib/python;;
+esac
+"$py" -I "$dir/requirements.py" $windows >/dev/null 2>&1 && exit 0
+if [ -n "$legacy" ]; then
+  echo "$name: the Python of this session cannot run the Python graphics (see install_python): $legacy runs" >&2
+  exit 1
+fi
+command -v "$py" >/dev/null 2>&1 && exit 0
+echo "$name: no Python found ($py): the Python graphics need the SOLPS-ITER Python, see install_python" >&2
+exit 2

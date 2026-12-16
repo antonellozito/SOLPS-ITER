@@ -176,10 +176,10 @@ endif
 if ( ! -e "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/mscl/lib/libmscl.a" ) then
     set MISSING_DEPENDENCY = 1
 endif
-if ( ! -e "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/gli/src/gks/libgks.a" ) then
+if ( $?USE_GR && ! -e "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/gli/src/gks/libgks.a" ) then
     set MISSING_DEPENDENCY = 1
 endif
-if ( ! -e "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/gr/libgr.a" ) then
+if ( $?USE_GR && ! -e "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/gr/libgr.a" ) then
     set MISSING_DEPENDENCY = 1
 endif
 

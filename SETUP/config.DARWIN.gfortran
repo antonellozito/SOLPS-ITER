@@ -37,6 +37,10 @@ LD_NETCDF  = -L${NCDIR}/lib -lnetcdf -L${NCFDIR}/lib -lnetcdff
 LD_MSCL    =
 LD_GR      =
 LD_GKS     =
+# The same two libraries as files, for CMake; empty where they are not built
+LIBGR_DIRS = $(patsubst -L%,%,$(filter -L%,${LD_GR} ${LD_GKS}))
+LIBGKS     = $(firstword $(wildcard $(addsuffix /libgks.a,${LIBGR_DIRS})))
+LIBGRS     = $(firstword $(wildcard $(addsuffix /libgr.a,${LIBGR_DIRS})))
 LD_SSP     = -L${SUITESPARSE_HOME}/lib -lumfpack -lamd -lcolamd -lsuitesparseconfig
 LD_NCARG   = -L${NCARG_ROOT}/lib -lncarg -lncarg_gks -lncarg_c -lX11 -lXext $(shell pkg-config cairo --libs) -lfontconfig -lz -lXrender -lbz2 -ldl -L${FREETYPE_HOME}/lib -lfreetype -L${LIBPNG_HOME}/lib -lpng
 LD_NAG     = -L${NAGDIR}/lib -llapack -lblas
