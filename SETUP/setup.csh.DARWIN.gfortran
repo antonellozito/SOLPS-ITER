@@ -52,6 +52,8 @@ setenv LIBXP_HOME `brew --prefix libxp`
 setenv NETCDF_HOME `brew --prefix netcdf`
 setenv NETCDF_FORTRAN_HOME `brew --prefix netcdf-fortran`
 setenv NCARG_ROOT /opt/local
+setenv LIBXMU_HOME $XQUARTZ_HOME
+if ( -e /opt/local/lib/libXmu.dylib ) setenv LIBXMU_HOME /opt/local
 setenv MOTIF_HOME /opt/local
 
 setenv DBX ddt
@@ -98,7 +100,7 @@ endif
 if ( `brew list | grep -c '^libpng$'` == 0 ) then
     set MISSING_DEPENDENCY = 1
 endif
-if ( `brew list | grep -c '^libxp$'` == 0 ) then
+if ( $?USE_MOTIF && `brew list | grep -c '^libxp$'` == 0 ) then
     set MISSING_DEPENDENCY = 1
 endif
 if ( `brew list | grep -c '^netcdf$'` == 0 ) then
@@ -125,7 +127,7 @@ endif
 if ( ! -e /opt/local/lib/libncarg.a ) then
     set MISSING_DEPENDENCY = 1
 endif
-if ( ! -e /opt/local/lib/libXm.a ) then
+if ( $?USE_MOTIF && ! -e /opt/local/lib/libXm.a ) then
     set MISSING_DEPENDENCY = 1
 endif
 if ( ! -e "${SOLPSTOP}/lib/DARWIN.gfortran/mscl/darwin.gfortran/libmscl.a" ) then

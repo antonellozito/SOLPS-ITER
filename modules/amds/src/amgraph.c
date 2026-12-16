@@ -1,4 +1,6 @@
+#ifndef AMDS_PY
 #include "amds.h"
+#endif
 #include <signal.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -74,22 +76,31 @@ typedef struct _GraphDlg {
   GView gv;
   Group lines;
 
+#ifndef AMDS_PY
   pid_t calcPid;
   FILE* calcFile;
   XtIntervalId calcTimer;
+#endif
   Reaction calcReaction;
+#ifndef AMDS_PY
   char calcTmpInputFilename[1024];
 
   GC gc;
   XtIntervalId updateTimer;
   Widget wDlg, wDraw, wDensity[GD_DENSITIES],wT1,wT2,wY1,wY2/*,wSwDebug*/;
+#endif
   double vT1,vT2,vY1,vY2,vDensity[GD_DENSITIES];
 
+#ifndef AMDS_PY
   Pixel pxBackground,pxGrid,pxGridText,pxLegendText,pxSymbol,pxBorder,
     pxGraph1,pxGraph2,pxGraph3,pxGraph4;
   Dimension whGraph,whGrid;
   XmFontList xmfl;
   int tmRepaint,tmKill;
+#else
+  int id;                               /* the dialog on the Python side */
+  int realized;                         /* the drawing area has a window */
+#endif
 }* GraphDlg;
 
 typedef struct {
@@ -125,6 +136,7 @@ typedef struct _PsGViewExt {
 
 /* Forward declarations */
 
+#ifndef AMDS_PY
 static Widget CreateGraphDlg(View w);
 static void CbGraphDlgDestroy(Widget wg,XtPointer xtpDlg,XtPointer pcbs);
 static void CbGraphDlgInput(Widget wg,XtPointer xtpDlg,XtPointer pcbs);
@@ -135,11 +147,14 @@ static void CbGraphDlgExpose(Widget wg,XtPointer xtpDlg,XtPointer pcbs);
 static void CbGraphDlgResize(Widget wg,XtPointer xtpDlg,XtPointer pcbs);
 static void CbFit(Widget wg,XtPointer xtpDlg,XtPointer pcbs);
 static void CbPrint(Widget wg,XtPointer xtpDlg,XtPointer pcbs);
+#endif
 static void RepaintGraph(GView gv);
 static void AddGraphDlgUpdate(GraphDlg dlg);
 static void CancelGraphDlgUpdate(GraphDlg dlg);
 static void DrawGraphLine(GView gv,GraphLine gl,int mode);
+#ifndef AMDS_PY
 static void ToGraphDlgCalc(XtPointer xtpDlg,XtIntervalId* timer);
+#endif
 static void SetGraphArea(GraphDlg dlg,
     double minX,double minY,double maxX,double maxY);
 static Group GetDrawnReactions(GraphDlg dlg);
@@ -152,8 +167,10 @@ static GView CreateGraphDlgGView(GraphDlg dlg);
 static int RecalcGViewLayout(GView gv);
 static void DrawSymbol(struct _GView* gv,double sx,double sy,int type);
 
+#ifndef AMDS_PY
 static void CbPrintOk(Widget wg,XtPointer xtpDlg,XtPointer pcbs);
 Widget OpenPrintDlg(GraphDlg gDlg);
+#endif
 static GView CreatePsGView(GView gv0,double width,double height,double
     margin,int bBlackWhite);
 static int PsGViewOutput(GView gv,char* fName,int fd,char* title);
@@ -163,6 +180,7 @@ static void GViewNoClip(GView gv);
 static void DrawGViewLine(GView gv,double x1,double y1,double x2,double y2);
 
 
+#ifndef AMDS_PY
 static XtResource graphDlgRes[]={
   XmNbackground,XmCBackground,XmRPixel,sizeof(Pixel),
     XtOffset(GraphDlg,pxBackground),XmRString,"RGBi: 1/1/1",
@@ -488,6 +506,7 @@ static void CancelGraphDlgUpdate(GraphDlg dlg) {
     dlg->updateTimer=(int) NULL;
   }
 }
+#endif
 
 static void DrawLegend(GView gv,int bDraw) {
   Group g;
@@ -697,6 +716,7 @@ static Group GetDrawnReactions(GraphDlg dlg) {
   return g;
 }
 
+#ifndef AMDS_PY
 void UpdateGraphDlg(Widget wDlg) {
   GraphLine gl;
   Reaction r;
@@ -879,6 +899,7 @@ puts(GetVarDefName(vd));
   ToGraphDlgCalc((XtPointer)dlg,NULL);
 }
 
+#endif
 static void SetGraphArea(GraphDlg dlg,
     double minX,double minY,double maxX,double maxY) {
 
@@ -892,11 +913,16 @@ static void SetGraphArea(GraphDlg dlg,
   dlg->gv->glMaxX=maxX;
   dlg->gv->glMaxY=maxY;
 
+#ifndef AMDS_PY
   if (!XtIsRealized(dlg->wDraw)) return;
+#else
+  if (!dlg->realized) return;
+#endif
 
   dlg->gv->Clear(dlg->gv,True);
 }
 
+#ifndef AMDS_PY
 static void CbFit(Widget wg,XtPointer xtpDlg,XtPointer pcbs) {
   GraphDlg dlg=(GraphDlg)xtpDlg;
   GraphLine gl;
@@ -1056,6 +1082,7 @@ static void GDV_Clear(struct _GView* gv,int bExpose) {
 
   XClearArea(XtDisplay(dlg->wDraw),XtWindow(dlg->wDraw),0,0,0,0,bExpose);
 }
+#endif
 
 static GView CreateGraphDlgGView(GraphDlg dlg) {
   GView gv;
@@ -1130,6 +1157,7 @@ static int RecalcGViewLayout(GView gv) { /* Returns 1 if layout changed */
 
 /* PostScript */
 
+#ifndef AMDS_PY
 Widget OpenPrintDlg(GraphDlg gDlg) {
   PrintDlg dlg;
   Widget wDlg,wg;
@@ -1279,6 +1307,7 @@ static void CbPrintOk(Widget wg,XtPointer xtpDlg,XtPointer pcbs) {
 }
 
 /* PsGView */
+#endif
 
 static int PsGViewOutput(GView gv,char* fName,int fd,char* title) {
   PsGViewExt x=(PsGViewExt)gv->x;
