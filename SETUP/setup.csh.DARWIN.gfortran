@@ -100,7 +100,7 @@ endif
 if ( `brew list | grep -c '^libpng$'` == 0 ) then
     set MISSING_DEPENDENCY = 1
 endif
-if ( `brew list | grep -c '^libxp$'` == 0 ) then
+if ( $?USE_MOTIF && `brew list | grep -c '^libxp$'` == 0 ) then
     set MISSING_DEPENDENCY = 1
 endif
 if ( `brew list | grep -c '^netcdf$'` == 0 ) then
@@ -127,7 +127,7 @@ endif
 if ( ! -e /opt/local/lib/libncarg.a ) then
     set MISSING_DEPENDENCY = 1
 endif
-if ( ! -e /opt/local/lib/libXm.a ) then
+if ( $?USE_MOTIF && ! -e /opt/local/lib/libXm.a ) then
     set MISSING_DEPENDENCY = 1
 endif
 if ( ! -e "${SOLPSTOP}/lib/DARWIN.gfortran/mscl/darwin.gfortran/libmscl.a" ) then

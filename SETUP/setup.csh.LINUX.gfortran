@@ -144,7 +144,7 @@ if ("$pkg_check" == "") then
     set MISSING_DEPENDENCY = 1
 endif
 set pkg_check = `dpkg -l | grep -w libxpm4`
-if ("$pkg_check" == "") then
+if ( $?USE_MOTIF && "$pkg_check" == "" ) then
     set MISSING_DEPENDENCY = 1
 endif
 set pkg_check = `dpkg -l | grep -w libnetcdf-dev`
@@ -164,7 +164,7 @@ if ("$pkg_check" == "") then
     set MISSING_DEPENDENCY = 1
 endif
 set pkg_check = `dpkg -l | grep -w libmotif-dev`
-if ("$pkg_check" == "") then
+if ( $?USE_MOTIF && "$pkg_check" == "" ) then
     set MISSING_DEPENDENCY = 1
 endif
 set pkg_check = `dpkg -l | grep -w libcairo2-dev`
