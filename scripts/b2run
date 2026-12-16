@@ -314,6 +314,14 @@ argloop:
     if (! $?I_MPI_PIN) setenv I_MPI_PIN off
     if (! $?OMPI_MCA_hwloc_base_binding_policy) setenv OMPI_MCA_hwloc_base_binding_policy none
     if (! $?PRTE_MCA_hwloc_default_binding_policy) setenv PRTE_MCA_hwloc_default_binding_policy none
+    # In a Slurm job, with Eirene built with MPI only: each MPI process on a core of its own
+    if ($?SLURM_JOB_ID && ! $?eirene_threads && ! $?SOLPS_DEBUG) then
+      set job_tasks=0
+      set job_cpus=0
+      if ($?SLURM_NTASKS) set job_tasks=$SLURM_NTASKS
+      if ($?SLURM_CPUS_ON_NODE) set job_cpus=$SLURM_CPUS_ON_NODE
+      set TIME="$TIME $SOLPSTOP/scripts/bind_mpi_cores $job_tasks $job_cpus"
+    endif
   endif
   if ("X${b2ex}X" == "XX") then
     if ("X${argv}X" == "XX") then
