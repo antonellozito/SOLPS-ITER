@@ -124,7 +124,7 @@ if ( $#SV_MISSING != 0 && "$SV_PY_LOCAL" == "1" ) then
   echo
   echo Installing Python modules for solpsviewer into the local SOLPS-ITER-specific Python installation: $SV_MISSING:q
   foreach spec ( $SV_MISSING:q )   # One by one: a module without a build for this system must not stop the others
-    "${SV_PY}" $SV_ISO -m pip --isolated install --no-cache-dir --disable-pip-version-check "$spec"
+    "${SV_PY}" $SV_ISO -m pip --isolated install --no-cache-dir --disable-pip-version-check --no-warn-conflicts "$spec"
     if ( $status == 0 ) then
       echo Python module $spec successfully installed.
     else
@@ -191,7 +191,8 @@ while ( $k <= $#SV_LIBS )
     "${SV_PY}" $SV_ISO -m pip --isolated install --no-cache-dir --disable-pip-version-check --no-deps --force-reinstall "${lib_dir}"
     set lib_ok = $status
     if ( $lib_ok == 0 ) then
-      "${SV_PY}" $SV_ISO -m pip --isolated install --no-cache-dir --disable-pip-version-check -r "${lib_dir}/$SV_LIB_REQS[$k]"
+      # (--no-warn-conflicts: pip does not list the dependencies left out on purpose)
+      "${SV_PY}" $SV_ISO -m pip --isolated install --no-cache-dir --disable-pip-version-check --no-warn-conflicts -r "${lib_dir}/$SV_LIB_REQS[$k]"
       set lib_ok = $status
     endif
     if ( $lib_ok == 0 ) then
