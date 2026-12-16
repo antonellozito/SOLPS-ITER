@@ -148,6 +148,17 @@ toolchain=${HOST_NAME}.${COMPILER}
 TRIA="${SOLPSTOP}/modules/Triang/builds/$toolchain/tria"
 TRIAGEOM="${SOLPSTOP}/modules/Triang/builds/$toolchain/triageom"
 TRIAINP="${SOLPSTOP}/modules/Triang/builds/$toolchain/triainp"
+# tria with the Python graphics or the legacy one (GR and GKS libraries, or
+# no graphics), as use_python_graphics chooses
+TRIA_PY=
+[ -x "${SOLPSTOP}/modules/Triang/builds/$toolchain/python/tria" ] && {
+  $SOLPSTOP/scripts/use_python_graphics tria "$TRIA" USE_GR
+  case $? in
+    ( 0 ) TRIA_PY="${PYTHON:-python3} $SOLPSTOP/modules/Eirene/src/grsoft-python/py --exec"
+          TRIA="${SOLPSTOP}/modules/Triang/builds/$toolchain/python/tria";;
+    ( 2 ) TRIA="${SOLPSTOP}/modules/Triang/builds/$toolchain/python/tria";;  # without pictures
+  esac
+}
 TRIAINQ="${SOLPSTOP}/modules/Triang/builds/$toolchain/triainq"
 
 # Initialize
@@ -533,7 +544,7 @@ while true; do {
               print -u2 -- "If it continues more than a couple of minutes, kill with Ctrl-C"
               print -u2 -- "and check the output - probably, the polygon sides are wrong"
               print -u2 -- "In that case, consider re-running DG and asking for larger triangles"
-              "$TRIA" > $trialog
+              $TRIA_PY "$TRIA" > $trialog
               [ -s "$gkseps" ] && [ -r "$gkseps" ] && mv "$gkseps" "$triaeps"
               check_files $triaoutlist && q=g || {
                 print -u2 -- "Not all output files, $triaoutlist, are produced"

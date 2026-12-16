@@ -342,9 +342,9 @@ To best use the \SOLPSITER code suite, the user will need, locally installed:
 \item[NAG]\index{NAG} mathematical library (optional) (available from \href{http://www.nag.com/content/nag-library}{http://www.nag.com/content/nag-library})
 \item[BLAS/LAPACK] mathematical libraries (available from \href{http://www.netlib.org/}{http://www.netlib.org/})
 \item[NCAR] plotting library (optional, only for the NCAR Graphics versions of the {\tt B2.5} graphical programs and of {\tt Carre2}, built where {\tt NCARG\_ROOT} is set and used with {\tt USE\_NCAR}; the {\tt install\_dependencies} script asks for it, and for {\tt freetype}, {\tt libpng} and {\tt cairo}, only if {\tt USE\_NCAR} is set, see Section~\ref{sec:b2plotpy}; available from \href{https://www.ncl.ucar.edu/Download/}{https://www.ncl.ucar.edu/Download/})
-\item[GR] plotting library (optional, developed at FZ-J{\"u}lich, available as an open-source package at \href{https://github.com/iterorganization/GR-Software}{https://github.com/iterorganization/GR-Software})
+\item[GR] plotting library (optional, only for the GR versions of the graphics of {\tt Eirene} and {\tt Triang}, built where {\tt LD\_GR} and {\tt LD\_GKS} are set and used with {\tt USE\_GR}; the {\tt install\_dependencies} script asks for it and for {\tt GKS} only if {\tt USE\_GR} is set, see Section~\ref{sec:grpython}; developed at FZ-J{\"u}lich, available as an open-source package at \href{https://github.com/iterorganization/GR-Software}{https://github.com/iterorganization/GR-Software})
 \item[Motif] user interface library, with {\tt libXp} and {\tt libXpm} (optional, only for the Motif versions of {\tt DivGeo} and {\tt AMDS}, built where it is found and used with {\tt USE\_MOTIF}; the {\tt install\_dependencies} script asks for these libraries only if {\tt USE\_MOTIF} is set, see Section~\ref{sec:dgpython})
-\item[GKS] graphical kernel library (available from \href{http://ngwww.ucar.edu}{http://ngwww.ucar.edu})
+\item[GKS] graphical kernel library (optional, needed by {\tt GR} only; available from \href{http://ngwww.ucar.edu}{http://ngwww.ucar.edu})
 \item[HDF5] data storage library (available from \href{http://support.hdfgroup.org/HDF5/}{http://support.hdfgroup.org/HDF5/}). {\bf Note:} Do not use HDF5 version 1.14.3 as it contains a bug that will conflict with NetCDF file usage.
 \item[JSON] data storage library (Fortran version, available from \href{https://jacobwilliams.github.io/json-fortran/}{https://jacobwilliams.github.io/json-fortran/})
 \item[NetCDF]\index{netcdf} storage/archival library (optional) (available from \href{http://www.unidata.ucar.edu/netcdf/}{http://www.unidata.ucar.edu/netcdf/}) (\SOLPSITER needs at least version 4)
@@ -378,7 +378,7 @@ Those libraries which are not available in a cluster must be necessarily locally
 \begin{verbatim}
 > install_dependencies
 \end{verbatim}
-it is possible to automatically obtain several libraries which might be not already available in some HPC clusters. In particular, the Blas/Lapack, NetCDF and NCARG libraries (using a local Conda installation based on {\tt miniforge}), and the Gnuplot, JSON-Fortran, MSCL, GKS, and GR libraries (which are locally built from source). Both the local Conda installation and the locally compiled libraries will reside in the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}} directory. Note the NCARG library can be obtained only for cluster installations using a {\tt gfortran} compiler. The paths and the compiling flags needed to correctly find and link these libraries are also automatically set. The same script can also build a local \SOLPSITERns-specific Python installation, described below.
+it is possible to automatically obtain several libraries which might be not already available in some HPC clusters. In particular, the Blas/Lapack, NetCDF and NCARG libraries (using a local Conda installation based on {\tt miniforge}), and the Gnuplot, JSON-Fortran, MSCL, and (with {\tt USE\_GR} set) GKS and GR libraries (which are locally built from source). Both the local Conda installation and the locally compiled libraries will reside in the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}} directory. Note the NCARG library can be obtained only for cluster installations using a {\tt gfortran} compiler. The paths and the compiling flags needed to correctly find and link these libraries are also automatically set. The same script can also build a local \SOLPSITERns-specific Python installation, described below.
 \end{sloppypar}
 
 \begin{sloppypar}
@@ -648,7 +648,7 @@ purpose, a master \SOLPSITER {\tt Makefile} is provided, located at {\tt \$\{SOL
       \item[carre\_nox] The {\tt Carre2} grid generator will not generate graphs
       \item[divgeo\_nox] Equilibrium and template converters for {\tt DivGeo}
       \item[b25eirene\_nox] Only the {\tt B2.5-Eirene} executable will be built, without graphics
-      \item[triang\_nox] The {\tt tria.eps} and {\tt triageom.eps} files will not be produced
+      \item[triang\_nox] The {\tt tria.eps} file will be produced with the Python graphics only (Section~\ref{sec:grpython})
       \item[uinp\_nox] The {\tt Uinp} translator from {\tt DivGeo} output to {\tt B2.5-Eirene} input
       \item[manual] Builds this manual
       \item[libs, divgeo, amds, sonnet-light] Will not be built
@@ -656,14 +656,14 @@ purpose, a master \SOLPSITER {\tt Makefile} is provided, located at {\tt \$\{SOL
   \item[all\_nox] The same as {\bf nox} above, but in addition:
     \begin{description}
       \item[b25\_nox] The {\tt B2.5} standalone plasma fluid solver and accompanying programs
-      \item[eirene\_nox] The {\tt Eirene} standalone Monte Carlo neutral transport code
+      \item[eirene\_nox] The {\tt Eirene} standalone Monte Carlo neutral transport code, with the Python graphics only (Section~\ref{sec:grpython})
     \end{description}
   \item[nox\_build] The same as {\bf nox} above and used for compilation tests on the Continous Integration server:
     \begin{description}
       \item[carre\_nox] The {\tt Carre2} grid generator will not generate graphs
       \item[divgeo\_nox] Equilibrium and template converters for {\tt DivGeo}
       \item[b25eirene\_nox] Only the {\tt B2.5-Eirene} executable will be built without graphics
-      \item[triang\_nox] The {\tt tria.eps} and {\tt triageom.eps} files will not be produced
+      \item[triang\_nox] The {\tt tria.eps} file will be produced with the Python graphics only (Section~\ref{sec:grpython})
       \item[uinp\_nox] The {\tt Uinp} translator from {\tt DivGeo} output to {\tt B2.5-Eirene} input
       \item[libs, divgeo, amds, sonnet-light, manual] Will not be built
     \end{description}
@@ -674,7 +674,7 @@ purpose, a master \SOLPSITER {\tt Makefile} is provided, located at {\tt \$\{SOL
   \item[b25\_nox] The {\tt B2.5} standalone plasma fluid solver and accompanying programs, without the graphical post-processing programs
   \item[b25\_all] The {\tt B2.5} standalone plasma fluid solver and accompanying programs only, plus {\tt b2xd} the \SOLPSfive to \SOLPSfour converter
   \item[eirene] The {\tt Eirene} standalone Monte Carlo neutral transport code only
-  \item[eirene\_nox] The {\tt Eirene} standalone Monte Carlo neutral transport code only, without graphics
+  \item[eirene\_nox] The {\tt Eirene} standalone Monte Carlo neutral transport code only, with the Python graphics only (Section~\ref{sec:grpython})
   \item[b25eirene] The {\tt B2.5-Eirene} main code and accompanying programs only
   \item[b25eirene\_all] The {\tt B2.5-Eirene} main code and accompanying programs only, plus {\tt b2xd} the \SOLPSfive to \SOLPSfour converter
   \item[uinp] The {\tt Uinp} translator from {\tt DivGeo} output to {\tt B2.5-Eirene} input only (requires {\bf b25eirene} previous compilation)
@@ -920,9 +920,9 @@ The {\tt setup.csh} file and its subsidiaries {\tt \$\{SOLPSTOP\}/SETUP/setup.cs
 \item {\tt DEVICE}\index{DEVICE} the name of the fusion device most likely to be simulated for this {\tt HOST\_NAME} (see Chapter~\ref{cha:divgeo} for available choices)
 \item {\tt EIRENE\_DEFINES}\index{EIRENE\_DEFINES}, an environment variable containing the additional "defines" to use during compilation of {\tt Eirene}
 \item {\tt FFLAGSEXTRA}\index{FFLAGSEXTRA}, for providing system-wide Fortran compilation flags
-\item {\tt GKS\_ROOT}\index{GKS\_ROOT}, the root of the {\tt GKS} tree, and {\tt LD\_GKS}, the appropriate loader instruction to load the {\tt GKS} library
+\item {\tt GKS\_ROOT}\index{GKS\_ROOT}, the root of the {\tt GKS} tree, and {\tt LD\_GKS}, the appropriate loader instruction to load the {\tt GKS} library (only for the GR version of the {\tt Eirene} graphics, Section~\ref{sec:grpython})
 \item {\tt GLI\_HOME}\index{GLI\_HOME}, the location of the {\tt gksfont.dat} file (this definition must appear in both the {\tt setup.csh.*.*} and {\tt config.*.*} files as it is used both during compilation and at runtime)
-\item {\tt GR\_ROOT}\index{GR\_ROOT}, the root of the {\tt GR} tree, and {\tt LD\_GR}, the appropriate loader instruction to load the {\tt GR} library (a graphics package produced by FZ-J{\"u}lich and used by {\tt Eirene})
+\item {\tt GR\_ROOT}\index{GR\_ROOT}, the root of the {\tt GR} tree, and {\tt LD\_GR}, the appropriate loader instruction to load the {\tt GR} library (a graphics package produced by FZ-J{\"u}lich and used by the GR version of the {\tt Eirene} and {\tt Triang} graphics, Section~\ref{sec:grpython})
 \item {\tt H5DIR}\index{H5DIR}, the root directory for the HDF5 utility library
 \item {\tt LD\_CATALYST}, the appropriate loader instruction to load the Paraview Catalyst utility
 \item {\tt LD\_MSCL}, the appropriate loader instruction to load the {\tt MSCL} library
@@ -1242,6 +1242,7 @@ SOLPSTOP
 |   |   |   +---geometry
 |   |   |   |   +---time-routines
 |   |   |   +---grsoft-dummy
+|   |   |   +---grsoft-python
 |   |   |   +---interfaces
 |   |   |   |   +---couple_B2
 |   |   |   |   +---couple_B2.5
@@ -1472,7 +1473,7 @@ The number of scripts developed for various {\bf SOLPS} versions is very large. 
   \item[cumulussubmit]\index{cumulussubmit} Command file to launch runs on the CCFE Cumulus cluster. See Section~\ref{b2run} for details.
   \item[darwinsubmit]\index{darwinsubmit} Command file to launch runs on MacOS devices (DarwinOS). See Section~\ref{b2run} for details.
   \item[efgwmake]\index{efgwmake} Command file to launch a batch compilation script on the EFGW machine. A {\tt -o} option allows to pass Makefile options. Other options are as per the submission scripts. The list of objects to be compiled should form the end of the list of arguments.
-  \item[eirobj]\index{eirobj} Alias to run {\tt Eirene} standalone with graphics.
+  \item[eirobj]\index{eirobj} Runs {\tt Eirene} standalone with graphics, in Python or with the {\tt GR} library (Section~\ref{sec:grpython}). The same script under the names {\tt tria}\index{tria} and {\tt triageom}\index{triageom} runs these programs of {\tt Triang}.
   \item[eirobjx]\index{eirobjx} Alias to run {\tt Eirene} standalone without graphics.
   \item[ippsubmit]\index{ippsubmit} Command file to launch runs on the new (2019) IPP cluster. See Section~\ref{b2run} for details.
   \item[ITER\_divertor\_HTM]\index{ITER\_divertor\_HTM} Performs the thermal calculation of the divertor target monoblocks and reflector plate hypervapotron channels. It requires {\tt b2ymb.dat} and {\tt b2yrp.dat} to be present in the run directory. It runs \btwoplot to produce the heat load profile data of the targets and reflector plates. Then it runs {\tt b2ymb} to produce the input files (see \ref{sec:b2ymb}) for the {\tt FreeFem++}\cite{MR3043640} heat transfer model of the monoblock {\tt Monoblock\_HTM.edp} for the outer target. Afterwards, {\tt b2ymb} is run again to produce the input files to run {\tt Monoblock\_HTM.edp} for the inner target. When the inner target is completed, {\tt b2yrp} (see \ref{sec:b2yrp}) is run to produce the input files for the inner reflector plate heat transfer model {\tt ReflectorPlate\_HTM.edp}. Finally, {\tt b2yrp} is executed one last time to produce the input files for the thermal analysis of the outer reflector plate.
@@ -1849,7 +1850,7 @@ for the definitions of the regions and surfaces)\index{SOLPS\_FLUIDS}\index{NREG
   \item[grf]\index{grf} A more effective version of {\tt grep} when searching for use of a variable in the source code.
   \item[install\_python]\index{install\_python} This script makes a local \SOLPSITERns-specific Python installation, a virtual environment located in the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}/python} directory on the Python of the loaded modules, on the Python named by {\tt SOLPS\_PYTHON\_BASE} or on a Python it compiles, installs into it the external Python modules needed by the \SOLPSITER Python tools, and activates it in the {\tt \$\{SOLPSTOP\}/SETUP/\allowbreak setup.csh.\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}.local} file (see Section~\ref{sec:localpython}). It is also run by the {\tt install\_dependencies} script and, when no local Python installation is present, by the {\tt install\_imas} script.
   \item[inspect\_plasmastate \#1]\index{inspect\_plasmastate} This script will return the plasma time stamp at which the {\tt plasmastate} savefile \#1 was written.
-  \item[install\_dependencies]\index{install\_dependencies} This script locally downloads and installs all external dependencies needed to correctly compile and run \SOLPSITER, if not already present, in a fully automatized way. Additionally, if needed, it automatically appends the linking flags to the corresponding compiled binaries in a {\tt \$\{SOLPSTOP\}/SETUP/config.\$\{HOST\_NAME\}.\$\{COMPILER\}.local} file and in the corresponding configuration files of the various submodules. For local \SOLPSITER installations, all required external dependencies can be locally provided; those needed only by {\tt NCAR} are asked for only if {\tt USE\_NCAR} is set (see Section~\ref{sec:b2plotpy}). For installations on HPC clusters, only the dependencies which may be missing are provided, namely the Blas/Lapack, NetCDF, NCARG, JSON-Fortran, MSCL, GKS, and GR libraries. Note that the NCARG library can be built only for cluster installations using a {\tt gfortran} compiler. On local hosts ({\bf LINUX} and {\bf DARWIN}), it also offers to run the {\tt install\_imas} script.
+  \item[install\_dependencies]\index{install\_dependencies} This script locally downloads and installs all external dependencies needed to correctly compile and run \SOLPSITER, if not already present, in a fully automatized way. Additionally, if needed, it automatically appends the linking flags to the corresponding compiled binaries in a {\tt \$\{SOLPSTOP\}/SETUP/config.\$\{HOST\_NAME\}.\$\{COMPILER\}.local} file and in the corresponding configuration files of the various submodules. For local \SOLPSITER installations, all required external dependencies can be locally provided; those needed only by {\tt NCAR} are asked for only if {\tt USE\_NCAR} is set (see Section~\ref{sec:b2plotpy}), and the {\tt GKS} and {\tt GR} libraries only if {\tt USE\_GR} is set (see Section~\ref{sec:grpython}). For installations on HPC clusters, only the dependencies which may be missing are provided, namely the Blas/Lapack, NetCDF, NCARG, JSON-Fortran, MSCL, GKS, and GR libraries. Note that the NCARG library can be built only for cluster installations using a {\tt gfortran} compiler. On local hosts ({\bf LINUX} and {\bf DARWIN}), it also offers to run the {\tt install\_imas} script.
   \item[install\_imas]\index{install\_imas} This script locally downloads and installs all relevant pieces of the IMAS environment (AL core library and its Python interface, data dictionary, data access libraries for Python, C++ and Fortran, GGD library, plus all needed dependencies) needed to fully exploit the \SOLPSITER capabilities within the IMAS environment. The Python modules are installed into the local \SOLPSITERns-specific Python installation (Section~\ref{sec:localpython}), which the script builds first with {\tt install\_python} if it is not present. At the same time, it automatically appends the relevant paths into a {\tt \$\{SOLPSTOP\}/SETUP/setup.csh.\$\{HOST\_NAME\}.\$\{COMPILER\}.local} file, so that the IMAS environment results fully loaded upon entering the \SOLPSITER environment. The script only works on local hosts ({\bf LINUX} and {\bf DARWIN}).
   \item[install\_miniforge]\index{install\_miniforge} This script installs a \SOLPSITER-specific local Conda installation, based on {\tt miniforge}, located in the {\tt \$\{SOLPSTOP\}/lib/\allowbreak\$\{HOST\_NAME\}.\allowbreak\$\{COMPILER\}} directory. Such installation is used by the {\tt install\_dependencies} script to obtain the NCARG library (only if {\tt USE\_NCAR} is set) and, on HPC clusters, the Blas/Lapack and NetCDF libraries.
   \item[last\_2d]\index{last\_2d} Averaging script for {\tt tracing/*.trc}, {\tt b2time.nc} and {\tt b2tallies.nc} files. Averaging can be perfromed over the last {\tt N} iterations or last {\tt n} seconds. Writes raw output to {\tt last\_2d\_out} and formatted output to {\tt last\_2d\_out\_f}, the latter is governed by the {\tt last\_2d.cmd} file (default example of this file can be found in {\tt \$SOLPSTOP/scripts/commands}). Read the script header for further details.
@@ -4752,7 +4753,7 @@ If not present, it can also be found at \href{http://www.eirene.de/}{http://www.
 The user is strongly encouraged to check out that very complete manual.
 Reference~\cite{Reiter2005} also provides a useful description.
 
-The {\tt Eirene} standalone executable is built by doing {\tt gmake eirene} (if you want the {\tt Eirene} graphics) or {\tt gmake eirene\_nox} (without graphics) from the top \SOLPSITER directory. MPI and/or OpenMP parallelization and debugging options can be requested by adding {\tt \_mpi}, {\tt \_openmp} and {\tt \_debug} (last) to the compilation target name, or by using, respectively, the {\tt set\_mpi}, {\tt set\_openmp}, and {\tt set\_debug} scripts before launching the compilation. The executables are named {\tt eirobj} and {\tt eirobjx} respectively, and can be invoked directly.
+The {\tt Eirene} standalone executable is built by doing {\tt gmake eirene} or {\tt gmake eirene\_nox} (without the {\tt GR} library) from the top \SOLPSITER directory. MPI and/or OpenMP parallelization and debugging options can be requested by adding {\tt \_mpi}, {\tt \_openmp} and {\tt \_debug} (last) to the compilation target name, or by using, respectively, the {\tt set\_mpi}, {\tt set\_openmp}, and {\tt set\_debug} scripts before launching the compilation. The executables are named {\tt eirobj} (with graphics, Section~\ref{sec:grpython}) and {\tt eirobjx} (without), and can be invoked directly.
 
 {\tt Eirene} can also be compiled from its submodule directory with:
 \begin{verbatim}
@@ -4767,6 +4768,55 @@ The {\tt Eirene} standalone executable is built by doing {\tt gmake eirene} (if 
 
 See also the next Chapter and Section~\ref{sec:DIMENSIONS} for setting the array sizes
 and useful file links for {\tt Eirene} before compilation.
+
+\section{Graphics of Eirene and Triang}
+\label{sec:grpython}\index{Python graphics}\index{USE\_GR}\index{GRSOFT\_DEVICE}
+
+The pictures of {\tt eirobj}, and those of {\tt tria} and {\tt triageom}
+of {\tt Triang}, were written for the {\tt GR} library, which needs
+{\tt GKS}. These programs are always built (in the {\tt python} folder of
+the build folder) with a replacement of the {\tt GR} routines that sends
+every call as a binary message to Python, which draws the same pictures
+and writes them to the same file. Neither {\tt GR} nor {\tt GKS} is
+needed.
+
+Where {\tt LD\_GR} and {\tt LD\_GKS} are set, the original programs with
+the {\tt GR} library are built as well, in the build folder itself.
+{\tt install\_dependencies} asks for {\tt GKS} and {\tt GR}, and the setup
+warns when they are missing, only if {\tt USE\_GR} is set. At each start,
+the scripts {\tt eirobj}, {\tt tria}, {\tt triageom} and {\tt triang} use
+the program in the build folder when {\tt USE\_GR} is set (any value) and
+it is built; otherwise the Python graphics when the Python of the session
+has what it needs (Section~\ref{sec:localpython}); otherwise the program
+in the build folder if it is built, with one line saying so. Without
+{\tt GR} and {\tt GKS} this program draws nothing.
+
+{\tt GRSOFT\_DEVICE} chooses the output as for the {\tt GR} library, with
+one or two numbers ({\tt 211 62} when it is not set before the setup):
+\begin{description}
+  \item[62, 61] the PostScript file {\tt gli.eps} in the current
+    directory, in colour or in grey, with one page per picture. The
+    {\tt triang} script renames it to {\tt tria.eps}.
+  \item[211, 210] a window, if the program is started at a terminal of a
+    session with a display. A click or the space bar shows the next
+    picture, backspace the one before; the right button or {\tt q} closes
+    the window. {\tt Eirene} does not wait for the window, while with the
+    {\tt GR} library it stops at each picture until the click.
+\end{description}
+The other numbers of the {\tt GR} library give a message. When the Python
+graphics cannot run, {\tt Eirene} runs without pictures and says so.
+
+To run {\tt Eirene} with graphics in a debugger, start the program of the
+build folder with the Python graphics:
+\begin{verbatim}
+> python $SOLPSTOP/modules/Eirene/src/grsoft-python/py \
+    --exec $DBX $SOLPSTOP/modules/Eirene/builds/<build>/python/eirobj
+\end{verbatim}
+%% $
+The same command with {\tt --info} instead prints the Python used, what
+is missing in it and the output chosen. The Python code is in
+{\tt modules/\allowbreak Eirene/\allowbreak src/\allowbreak
+grsoft-python/\allowbreak py}.
 
 \section{Specific SOLPS-ITER blocks in the Eirene input file}
 

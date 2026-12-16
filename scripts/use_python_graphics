@@ -2,11 +2,11 @@
 # use_python_graphics NAME LEGACY SWITCH [windows]
 #
 # Chooses, at each start of the program NAME, between its Python graphics
-# and its legacy program LEGACY (Motif or NCAR Graphics). Exit status 0:
-# Python; 1: LEGACY; 2: neither can run (the message says why).
-# LEGACY runs when the variable SWITCH (USE_MOTIF or USE_NCAR) is set and
-# LEGACY is built; else Python, when the Python of this session (as for
-# its Python graphics: $PYTHON, else python3) passes the check of the
+# and its legacy program LEGACY (Motif, NCAR Graphics or GR). Exit status
+# 0: Python; 1: LEGACY; 2: neither can run (the message says why).
+# LEGACY runs when the variable SWITCH (USE_MOTIF, USE_NCAR or USE_GR) is
+# set and LEGACY is built; else Python, when the Python of this session (as
+# for its Python graphics: $PYTHON, else python3) passes the check of the
 # requirements.py of its Python code (with windows: also the Qt of the
 # windows; the display is not tested); else LEGACY when built, with one
 # line saying so; else Python, which says what is missing.
@@ -21,6 +21,8 @@ case $name in
   ( b2plot | carre2 | carre ) dir=$SOLPSTOP/modules/B2.5/src/b2plot/py;;
   ( dg ) dir=$SOLPSTOP/modules/DivGeo/src/py;;
   ( amds ) dir=$SOLPSTOP/modules/amds/src/py;;
+  ( eirobj | tria | triageom )
+    dir=$SOLPSTOP/modules/Eirene/src/grsoft-python/py;;
   ( * ) dir=$SOLPSTOP/lib/python;;
 esac
 "$py" -I "$dir/requirements.py" $windows >/dev/null 2>&1 && exit 0

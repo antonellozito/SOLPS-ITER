@@ -174,7 +174,8 @@ switch_to_master       # or solps-iter_update_develop / solps-iter_update_wg_rel
   Windows) and macOS, x86_64 and arm64.
 - Install the libraries with `install_dependencies` (on macOS first install
   XQuartz, Homebrew, MacPorts and Python); NCAR Graphics, not needed by the
-  default Python graphics, is offered only if `USE_NCAR` is set. Optional:
+  default Python graphics, is offered only if `USE_NCAR` is set, the GR and
+  GKS libraries of the Eirene graphics only if `USE_GR` is. Optional:
   `install_imas` for a local IMAS stack. `SETUP/easybuild-local.sh`
   reproduces a cluster-equivalent EasyBuild toolchain.
 - Typically few cores and limited memory: prefer `make solps_nox` (no X

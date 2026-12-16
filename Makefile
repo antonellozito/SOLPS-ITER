@@ -191,10 +191,6 @@ DIMENSIONS = 1
 CPLOPTS += -DDIMENSIONS_MODULE=yes
 endif
 
-ifeq ($(UNAME),Darwin)
-NO_CMAKE := 1
-endif
-
 # Check if a legacy SOLPS4 directory is present
 SOLPS4 ?= ${SOLPSTOP}/../[sS][oO][lL][pP][sS]4.3
 ifeq ($(shell [ -d ${SOLPS4} ] && echo yes || echo no ),no)
@@ -216,8 +212,11 @@ MAKEE = ${MAKEO}
 else
 MAKEE = ${MAKEF}
 endif
+# The IMPGYRO coupling is built by config/Makefile only, also with CMake
+MAKEI = ${MAKEF}
 ifeq (${DIMENSIONS},1)
 MAKEE += DIMENSIONS_MODULE=yes
+MAKEI += DIMENSIONS_MODULE=yes
 endif
 ifdef NO_CMAKE
 MAKEC = ${MAKEE}
@@ -746,7 +745,7 @@ endif
 	+cd modules/B2.5; ${MAKEO} USE_EIRENE=-DB25_EIRENE ${MPI_OPTS} NOPLOT
 
 b25eirene_ig: ${NCEXECS}
-	+cd modules/Eirene; ${MAKEE} USE_B25=-DB25_EIRENE    USE_IMPGYRO=-DUSE_IMPGYRO
+	+cd modules/Eirene; ${MAKEI} USE_B25=-DB25_EIRENE    USE_IMPGYRO=-DUSE_IMPGYRO
 	cd modules/B2.5;   ${MAKE}  USE_EIRENE=-DB25_EIRENE USE_IMPGYRO=-DUSE_IMPGYRO ${B25_SERIAL}
 	+cd modules/B2.5;  ${MAKEO} USE_EIRENE=-DB25_EIRENE USE_IMPGYRO=-DUSE_IMPGYRO
 
