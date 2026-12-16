@@ -67,9 +67,9 @@ argloop:
     echo ' -s: request a B2.5 stand-alone run. No Eirene input file required then.'
     echo ' -t <number-of-threads> : request an OpenMP run with <number-of-threads> threads'
     echo '     With -m and -t, B2.5 runs on the threads and Eirene on the MPI processes, in turn on the same CPUs.'
-    echo ' -e <number-of-threads> : with -m and -t, number of OpenMP threads of each Eirene MPI process (default 1)'
+    echo ' -e <number-of-threads> : with -m and -t, number of OpenMP threads of each Eirene MPI process'
     echo '     Example: -m "mpiexec -np 2" -t 8 -e 4 runs B2.5 on 8 threads and Eirene on 2 MPI processes with 4 threads each,'
-    echo '     in turn on the same 8 CPUs. Without -e, Eirene would run on 2 MPI processes with 1 thread each.'
+    echo '     in turn on the same 8 CPUs. Without -e, Eirene runs with MPI only (built without OpenMP).'
     echo ' -tgt: request a B2.5 run with tangent differentiated executable'
     echo ' -adj: request a B2.5 run with adjoint differentiated executable'
     echo ' -opt_tgt: request a B2.5 parameter optimization with tangent differentiated executable'
@@ -299,6 +299,18 @@ argloop:
   endif
   # OpenMP with MPI: B2.5 on the threads of MPI rank 0, Eirene on all MPI ranks, in turn on the same CPUs
   if ($?SOLPS_OPENMP && $?SOLPS_MPI && ! $?STAND_ALONE) then
+    # Eirene built without OpenMP, with -e the one built with OpenMP and MPI
+    if ($?eirene_threads) then
+      unsetenv SOLPS_EIRENE_MPI
+    else
+      setenv SOLPS_EIRENE_MPI yes
+      set eirene_mpi_dir=$SOLPSTOP/modules/B2.5/builds/couple_SOLPS-ITER.$HOST_NAME.$COMPILER.openmp.mpi.eirene_mpi
+      if ($?SOLPS_DEBUG) set eirene_mpi_dir=$eirene_mpi_dir.debug
+      if (! -x $eirene_mpi_dir/b2mn.exe) then
+        echo 'ERROR: B2.5 with OpenMP coupled to Eirene without OpenMP is not compiled. Run gmake b25eirene_openmp_mpi in $SOLPSTOP.'
+        exit 1
+      endif
+    endif
     # Threads of B2.5 sleep (after a short spin) while Eirene runs
     if ($?OMP_WAIT_POLICY) unsetenv OMP_WAIT_POLICY
     # No binding of the MPI processes: the threads of rank 0 run on the CPUs of the other ranks
@@ -325,6 +337,7 @@ argloop:
   set make_status = $status
   unsetenv STAND_ALONE
   unsetenv B2FSTATE_ONLY
+  unsetenv SOLPS_EIRENE_MPI
   if ($?MPI_SET)    source $SOLPSTOP/SETUP/nompi
   if ($?DEBUG_SET)  source $SOLPSTOP/SETUP/nodebug
   if ($?OPENMP_SET) source $SOLPSTOP/SETUP/noopenmp
