@@ -84,6 +84,7 @@ VPATH = ${TPATH}:${SRCDIR}/gr-dummy
 else
 VPATH = ${TPATH}
 endif
+VPATH += :${SRCDIR}/gr-python
 
 $(shell awk 'FNR==1{if(!/^OBJS *=/){e=1;exit}} END{exit e}' \
         ${OBJDIR}/LISTOBJ 2>/dev/null || rm -f ${OBJDIR}/LISTOBJ)
@@ -106,6 +107,7 @@ MODMODS := ${MODLOCASE:%=${OBJDIR}/%.${MOD}}
 MODOBJS = ${MODULES:%=${OBJDIR}/%.o}
 ALLOBJS = ${OBJS:%.o=${OBJDIR}/%.o} ${OBJF:%.o=${OBJDIR}/%.o} ${OBJS90:%.o=${OBJDIR}/%.o} ${OBJF90:%.o=${OBJDIR}/%.o}
 EGROBJS = ${GROBJS:%.o=${OBJDIR}/%.o}
+PYOBJS  = ${patsubst ${SRCDIR}/gr-python/%.f90,${OBJDIR}/%.o,${wildcard ${SRCDIR}/gr-python/*.f90}}
 
 MAINLIST = tria.o triageom.o triainq.o triainp.o
 
@@ -113,11 +115,15 @@ DEST = ${filter-out $(MODOBJS),$(OBJS:%.o=$(OBJDIR)/%.o)}
 EXCLUDELIST = $(MAINLIST:.o=\\.o)
 
 ifeq ($(strip ${LD_GR}),)
+ifeq ($(strip ${PYOBJS}),)
 $(warning Triang graphics are turned off because LD_GR is not defined.)
+endif
 all: ${OBJDIR}/tria ${OBJDIR}/triageom ${OBJDIR}/triainq ${OBJDIR}/triainp ${OBJDIR}/.nox
 else
 ifeq ($(strip ${LD_GKS}),)
+ifeq ($(strip ${PYOBJS}),)
 $(warning Triang graphics are turned off because LD_GKS is not defined.)
+endif
 all: ${OBJDIR}/tria ${OBJDIR}/triageom ${OBJDIR}/triainq ${OBJDIR}/triainp ${OBJDIR}/.nox
 else
 ifeq ($(strip ${GLI_HOME}),)
@@ -126,6 +132,19 @@ endif
 all: ${OBJDIR}/tria ${OBJDIR}/triageom ${OBJDIR}/triainq ${OBJDIR}/triainp ${OBJDIR}/.x
 endif
 endif
+
+# tria and triageom with the Python graphics of Eirene (src/grsoft-python)
+# in python/: need neither GR nor GKS, built unless the Eirene checkout is
+# too old to have them; scripts/triang chooses at each start
+PYPROGS = ${if ${PYOBJS},${OBJDIR}/python/tria ${OBJDIR}/python/triageom}
+all: ${PYPROGS}
+
+${PYPROGS}: ${OBJDIR}/python/%: ${OBJDIR}/%.o ${OBJDIR}/libtria.a ${PYOBJS} ${MAKES}
+	@mkdir -p ${OBJDIR}/python
+	${LD} $(LDOPTS) ${FFLAGSEXTRA} -o $@ ${OBJDIR}/$*.o ${OBJDIR}/libtria.a ${PYOBJS} ${LDLIBS} $(LDEXTRA)
+
+${OBJDIR}/eirmod_gr_python.o: ${OBJDIR}/eirmod_precision.o
+${OBJDIR}/gr_python.o: ${OBJDIR}/eirmod_gr_python.o
 
 mods: $(MODMODS)
 
@@ -180,7 +199,7 @@ ${OBJDIR}/libtria.a: ${ALLOBJS}
 	ranlib $@
 
 clean:
-	rm -rf ${OBJDIR}/*.f ${OBJDIR}/*.o ${OBJDIR}/libtria.a ${OBJDIR}/tria ${OBJDIR}/triageom ${OBJDIR}/triainq ${OBJDIR}/triainp ${OBJDIR}/LISTOBJ ${OBJDIR}/dependencies
+	rm -rf ${OBJDIR}/*.f ${OBJDIR}/*.o ${OBJDIR}/libtria.a ${OBJDIR}/tria ${OBJDIR}/triageom ${OBJDIR}/triainq ${OBJDIR}/triainp ${OBJDIR}/LISTOBJ ${OBJDIR}/dependencies ${OBJDIR}/python
 ifneq (${MOD},o)
 	rm -rf ${OBJDIR}/*.${MOD}
 endif

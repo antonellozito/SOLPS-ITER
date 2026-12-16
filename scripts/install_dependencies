@@ -1908,6 +1908,7 @@ endif
 
 # Clone and compile GKS library
 
+if ( $?USE_GR ) then   # needed by the GR graphics of Eirene and Triang only
 if ( ! -e "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/gli/src/gks/libgks.a" ) then   # Check if the compiled library already exists locally
 
   echo
@@ -1960,9 +1961,11 @@ else
   sleep 1
 
 endif
+endif
 
 # Clone and compile GR library
 
+if ( $?USE_GR ) then   # needed by the GR graphics of Eirene and Triang only
 if ( ! -e "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/gr/libgr.a" ) then   # Check if the compiled library already exists locally
 
   echo
@@ -2045,6 +2048,7 @@ else
   echo GR library already locally installed.
   sleep 1
 
+endif
 endif
 
 # Install TeXlive library

@@ -179,6 +179,9 @@ switch_to_master       # or solps-iter_update_develop / solps-iter_update_wg_rel
 - Typically few cores and limited memory: prefer `make solps_nox` (no X
   graphics) if no X server, build with `-j` = cores, run small cases
   (standalone B2.5, slab test, coarse grids) and OpenMP rather than MPI.
+- The GR and GKS libraries are needed only for the GR version of the
+  graphics of Eirene and Triang, drawn with Python by default; they are
+  offered by `install_dependencies` only if `USE_GR` is set.
 - Runs are launched directly (`b2run ...`) or with `localsubmit` /
   `darwinsubmit` (background via `batch`). Keep run directories outside the
   source tree if disk is shared with builds (use a `SOLPSTOP` file, §5).
