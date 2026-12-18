@@ -567,6 +567,26 @@ if ( -d "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/IMAS/Fortran/install/models/md
 endif
 'MDSPLUS_ENV'
   endif
+
+  # jTraverser.jar of MDSplus in the CLASSPATH of every session: IMAS-Python looks for it there to make the MDSplus models
+  # of its data dictionary (separate lines, also added to setup files written before)
+  if ( `grep -c '^# --- MDSplus Java' ${SETUP_LOCAL}` == 0 ) then
+    set RESTART_SOLPS = 1
+cat >> ${SETUP_LOCAL} << 'MDSPLUS_JAVA_ENV'
+
+# --- MDSplus Java (jTraverser.jar, with which IMAS-Python makes the MDSplus models) ---
+set MDSPLUS_JAR = "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/IMAS/MDSplus/install/java/classes/jTraverser.jar"
+if ( -r "${MDSPLUS_JAR}" ) then
+    if ( ! $?CLASSPATH ) setenv CLASSPATH ""
+    if ( "$CLASSPATH" == "" ) then
+        setenv CLASSPATH "${MDSPLUS_JAR}"
+    else
+        setenv CLASSPATH "${MDSPLUS_JAR}:${CLASSPATH}"
+    endif
+endif
+unset MDSPLUS_JAR
+'MDSPLUS_JAVA_ENV'
+  endif
 endif
 
 # IMAS-Core: installed when its library and its setup lines are there (built again when MDSplus is installed but the
@@ -742,7 +762,7 @@ if ( $status != 0 ) then
   cd "${IMAS_ROOT}/Python"
   git checkout main
 
-  "${PY_LOCAL}" -I -m pip $PY_PIP ".[netcdf,xarray]"
+  "${PY_LOCAL}" -I -m pip $PY_PIP ".[netcdf,xarray,saxonche]"   # saxonche: needed to build the MDSplus models
 
   echo IMAS-Python successfully installed.
   sleep 1
@@ -755,6 +775,16 @@ if ( $status != 0 ) then
 else
   echo
   echo IMAS-Python already installed.
+  # saxonche, needed by IMAS-Python to build the MDSplus models, missing in installations made without it
+  "${PY_LOCAL}" -I -c "import saxonche" >& /dev/null
+  if ( $status != 0 ) then
+    echo Installing the saxonche Python module, needed by IMAS-Python for the MDSplus backend.
+    "${PY_LOCAL}" -I -m pip $PY_PIP saxonche
+    if ( $status != 0 ) then
+      echo Error: the installation of the saxonche Python module failed.
+      set MISSING_DEPENDENCY = 1
+    endif
+  endif
   sleep 1
 endif
 
