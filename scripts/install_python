@@ -152,23 +152,31 @@ else
       endif
     endif
 
+    # The virtual environment already made on this Python: used without asking again
+    set PY_HAVE_ON = ""
+    if ( -e "${PY_PREFIX}/pyvenv.cfg" && -x "${PY_BIN}" ) set PY_HAVE_ON = `"${PY_BIN}" -I -c 'import os, sys; print(os.path.realpath(getattr(sys, "_base_executable", "")))' |& tail -1`
+
     set PY_FULL = `"$PY_FOUND" -I -c 'import platform; print(platform.python_version())'`
-    echo
-    if ( "$PY_IS_MODULE" == "1" ) then
-      set PY_FOUND = "$PY_ON_PATH"
-      echo "Python ${PY_FULL} of the loaded modules found (${PY_FOUND})."
-      echo The local SOLPS-ITER-specific Python installation can be made on it, so that the Python modules
-      echo of the loaded modules \(IMAS-Python, for example\) stay available together with those of SOLPS-ITER.
-      echo The same modules must then be loaded in every SOLPS-ITER session, as the SETUP files of the host do.
+    if ( "$PY_IS_MODULE" == "1" ) set PY_FOUND = "$PY_ON_PATH"
+    if ( "$PY_HAVE_ON" == "$PY_FOUND_REAL" ) then
+      set PY_INSTALL = "y"
     else
-      echo "Python ${PY_FULL} found on the PATH (${PY_FOUND})."
-      echo The local SOLPS-ITER-specific Python installation can be made on it, with its own copy of all the
-      echo required Python modules: only the removal of Python ${PY_SER} from this computer, not its updates,
-      echo would require to make it again, by relaunching the install_python script.
+      echo
+      if ( "$PY_IS_MODULE" == "1" ) then
+        echo "Python ${PY_FULL} of the loaded modules found (${PY_FOUND})."
+        echo The local SOLPS-ITER-specific Python installation can be made on it, so that the Python modules
+        echo of the loaded modules \(IMAS-Python, for example\) stay available together with those of SOLPS-ITER.
+        echo The same modules must then be loaded in every SOLPS-ITER session, as the SETUP files of the host do.
+      else
+        echo "Python ${PY_FULL} found on the PATH (${PY_FOUND})."
+        echo The local SOLPS-ITER-specific Python installation can be made on it, with its own copy of all the
+        echo required Python modules: only the removal of Python ${PY_SER} from this computer, not its updates,
+        echo would require to make it again, by relaunching the install_python script.
+      endif
+      echo -n "Do you want to make the local SOLPS-ITER-specific Python installation on this Python? (y/n) [y] "
+      set PY_INSTALL = $<
+      if ( "$PY_INSTALL" == "" ) set PY_INSTALL = "y"
     endif
-    echo -n "Do you want to make the local SOLPS-ITER-specific Python installation on this Python? (y/n) [y] "
-    set PY_INSTALL = $<
-    if ( "$PY_INSTALL" == "" ) set PY_INSTALL = "y"
     if ( "$PY_INSTALL" == "y" ) then
       set PY_BASE = "$PY_FOUND"
       if ( "$PY_IS_MODULE" == "1" ) then

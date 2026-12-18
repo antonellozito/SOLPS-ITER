@@ -364,6 +364,20 @@ endif
 setenv PATH "${SOLPSTOP}/lib/${HOST_NAME}.${COMPILER}/python/bin:${PATH}"
 rehash
 
+# CMake 3.24 or later, for every build below: MDSplus builds its Java interface (JavaMds, with which the MDSplus models of
+# the IMAS libraries are made) only with the JNI target of CMake 3.24 and later, and IMAS-Core and its Python interface need
+# CMake 3.21; an older CMake is replaced, for this script, by the CMake of PyPI installed into the local SOLPS-ITER-specific
+# Python installation (first in the PATH of this script; checked at every run, since that installation may have been made again)
+
+set MDS_CMAKE_VERSION = `cmake --version |& head -1 | sed -e 's/[^0-9.]//g'`
+"${PY_LOCAL}" -I -c "import sys; v = [int(x) for x in (sys.argv[1] + '.0.0').split('.')[:2]]; sys.exit(v < [3, 24])" "$MDS_CMAKE_VERSION" >& /dev/null
+if ( $status != 0 ) then
+  echo
+  echo CMake ${MDS_CMAKE_VERSION} is older than 3.24, which the IMAS builds need: the CMake of PyPI is installed into the local SOLPS-ITER-specific Python installation.
+  "${PY_LOCAL}" -I -m pip $PY_PIP "cmake>=3.24"
+  rehash
+endif
+
 # Additional Python modules required by imas-idstools
 
 "${PY_LOCAL}" -I -c "import cerberus, fortranformat, matplotlib, netCDF4, pandas, pyparsing, dateutil, yaml, rich, rich_argparse, six, tabulate" >& /dev/null
@@ -460,19 +474,6 @@ if (! -e "$_installed[1]" || ! -e "$_java[1]" ) then
     endif
     set MDS_JAVA = ( -D JAVA_HOME="`brew --prefix openjdk@21`/libexec/openjdk.jdk/Contents/Home" )
 
-  endif
-
-  # CMake 3.24 or later: MDSplus builds its Java interface (JavaMds, with which the MDSplus models of the IMAS libraries are
-  # made) only with the JNI target of CMake 3.24 and later; an older CMake is replaced, for this script, by the CMake of PyPI
-  # installed into the local SOLPS-ITER-specific Python installation (first in the PATH of this script)
-
-  set MDS_CMAKE_VERSION = `cmake --version |& head -1 | sed -e 's/[^0-9.]//g'`
-  "${PY_LOCAL}" -I -c "import sys; v = [int(x) for x in (sys.argv[1] + '.0.0').split('.')[:2]]; sys.exit(v < [3, 24])" "$MDS_CMAKE_VERSION" >& /dev/null
-  if ( $status != 0 ) then
-    echo
-    echo CMake ${MDS_CMAKE_VERSION} is older than 3.24, which MDSplus needs for its Java interface: the CMake of PyPI is installed into the local SOLPS-ITER-specific Python installation.
-    "${PY_LOCAL}" -I -m pip $PY_PIP "cmake>=3.24"
-    rehash
   endif
 
   if (! -d "${MDS_ROOT}" ) then
