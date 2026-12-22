@@ -38,7 +38,7 @@ if [[ -n "$SOLPS_PATH" ]]; then
       export MPI_FC="mpiifort"
     fi
   fi
-  export   KMP_AFFINITY="noverbose,respect,compact"
+  export   KMP_AFFINITY="noverbose,respect,granularity=fine,compact,1,0"
   export   OMP_WAIT_POLICY="active"
   export   OMP_DYNAMIC="false"
   if [[ -n "$SOLPS_DEBUG" ]]; then
