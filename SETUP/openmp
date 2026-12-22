@@ -42,7 +42,7 @@ if ($?SOLPS_PATH) then
       endif
     endif
   endif
-  setenv   KMP_AFFINITY noverbose,respect,compact
+  setenv   KMP_AFFINITY noverbose,respect,granularity=fine,compact,1,0
   setenv   OMP_WAIT_POLICY active
   setenv   OMP_DYNAMIC false
   if ($?SOLPS_DEBUG) then
