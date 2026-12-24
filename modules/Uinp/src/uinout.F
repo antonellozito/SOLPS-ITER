@@ -1401,6 +1401,10 @@ c**  particle history plots in 2d or 3d geometry plots
         end do !}
       end if !}
 
+c**  results of block 11 in netCDF files
+      write(iunoo,722) 'NETCDF_OUTPUT',netcdf_output
+      write(iunoo,722) 'NETCDF_APPEND',netcdf_append
+
 c*** 12.  data for diagnostic module
 
       write(iunoo,700) utxthd(18)
@@ -1621,5 +1625,6 @@ c=======================================================================
   719 format (1p,2i6,5e12.5)
   720 format (a50)
   721 format (a)
+  722 format (a,i6)
 c=======================================================================
       end subroutine uinout

@@ -1749,6 +1749,13 @@ c*** 11
      /   nptal*.false., nptal*.false./
       data textla / 5*' ' /, textls / 3*' ' /
 
+c*** Results of block 11 in netCDF files:
+c    netcdf_output: 0 - text only, 1 - netCDF only, 2 - both
+c    netcdf_append: 0 - overwrite at every time step, 1 - append
+
+      integer netcdf_output, netcdf_append
+      data netcdf_output, netcdf_append / 0, 0 /
+
 c*** Data for visualisation of the surface properties
 
       integer, parameter :: luvsp=nsrfclsx*nvspfls
