@@ -52,10 +52,11 @@ C---- the routines do nothing.
       REAL(DP), INTENT(IN) :: val1(:), val2(:)
       END SUBROUTINE EIRENE_NCOUT_PAIRS
 
-      SUBROUTINE EIRENE_NCOUT_TRACK (x, y, z, iEvent, yield)
+      SUBROUTINE EIRENE_NCOUT_TRACK (x, y, z, iEvent, yield, partner)
       REAL(DP), INTENT(IN) :: x, y, z
       INTEGER, INTENT(IN) :: iEvent
       REAL(DP), INTENT(IN), OPTIONAL :: yield
+      INTEGER, INTENT(IN), OPTIONAL :: partner
       END SUBROUTINE EIRENE_NCOUT_TRACK
 
       SUBROUTINE EIRENE_NCOUT_SPUTTER (iProj, iSelf, iTarget,
