@@ -13,13 +13,13 @@ c======================================================================
      ,  iib,iie,iir,iik,ii1,ii2,ii3,ibgk,ipls,nrc_amds,nrc_el,
      ,  ipt,irc,m_rct,m_rcn,n_ptc,l_hlp(mreac),igd,ngn,nrc,jrc,niso,
      ,  ic0,ic9,ig,jspc,lknd,npass,nnn,nisotopes,gpass,group_found,
-     ,  iii,kkk,nc,z
+     ,  iii,kkk,nc,z,iax
       logical ex,e_hlp
       real hlp_ee,hlp_eb,hlp_e1,hlp_e2,hlp_fr
       character*8 c,cc,ccc,cbgk
       character*12 f_hlp
       character*60 hlp_frm, hlp_frf
-      logical h_collision, todo, lhelium
+      logical h_collision, x_collision, todo, lhelium
       logical hlp_amds(natm+nmol+nion+npls), need_dflt
       integer maxne, quote_count, iquote, iyear, ibundling
       character*256 adasfile
@@ -322,10 +322,25 @@ cxpb Find out the number of passes to do
               else !}{
                 npass = m_hlp_h
               end if !}
+c*** Partner X+: one pass for each bulk ion, impurities of charge 1 only
+              x_collision = streql(rctdptin(j,l),'X+')
+              if (x_collision) npass = nspcpls
               gpass=0
               do nnn=1,npass !{
                 if (h_collision) then !{
                   if (.not.h_iso_used(nnn)) cycle
+                end if !}
+                if (x_collision) then !{ iax is the atom of this ion
+                  iax=0
+                  nc=get_atomic_number(spcspls(nnn))
+                  if (nc.gt.1 .and. nc.eq.ncharp(nnn) .and.
+     .                spcscgp(nnn).eq.1) then !{
+                    do i=nspcatm,1,-1 !{
+                      if (nmassa(i).eq.nmassp(nnn) .and.
+     .                    nchara(i).eq.nc) iax=i
+                    end do !}
+                  end if !}
+                  if (iax.eq.0) cycle
                 end if !}
                 nnrctn=nnrctn+1
                 gpass=gpass+1
@@ -376,6 +391,12 @@ cxpb Find out the number of passes to do
                     rctnpto1(nnrctn)=elements(nc)
                   end if !}
                   rctnmst(nnrctn)=nuclear_mass(nc)
+                  rctneln(nnrctn)=elements(nc)
+                end if !}
+                if (x_collision) then !{ ADAS data of the impurity
+                  nc=get_atomic_number(spcspls(nnn))
+                  rctnpto1(nnrctn)=spcsatm(iax)
+                  rctnmsp(nnrctn)=nmassp(nnn)
                   rctneln(nnrctn)=elements(nc)
                 end if !}
                 if (streql(rctddbs(j,l),'ADAS')) then
@@ -477,12 +498,22 @@ c     now read the relevant line
                       call xertst(.not.streql(NEWDIRprb,'none'),
      .                 'No ADAS energy loss per recombination data!')
                       rctnrct(nnrctn)=trim(rctdrct(j,l))//NEWDIRprb
+                    else if (streql(rctdrct(j,l),'ccd')) then !}{
+                      if (streql(SUBDIRcex,'none')) then !{
+                        write(6,*) 'No ADAS charge exchange data for ',
+     .                   trim(c),' + ',trim(spcspls(nnn)),' : skipped'
+                        nnrctn=nnrctn-1
+                        cycle
+                      end if !}
+                      rctnrct(nnrctn)=trim(rctdrct(j,l))//NEWDIRcex
                     end if !}
                     call strip_spaces(rctnrct(nnrctn))
                     if (ibundling.gt.0) then !{
                       call xertst(.not.streql(NEWDIRzav,'none'),
      .                 'No ADAS bundling data!')
-                      if (ipt.le.nspcatm) then
+                      if (x_collision) then
+                        is_bundled(iax) = .true.
+                      else if (ipt.le.nspcatm) then
                         is_bundled(ipt) = .true.
                       else if (ipt.gt.nspcatm+nspcmol+nspcion .and.
      .                         ipt.le.nspcatm+nspcmol+nspcion+nspcpls)
@@ -514,6 +545,7 @@ c     now read the relevant line
                 endif
                 rctnptpr(nnrctn)=c
                 rctnptin(nnrctn)=rctdptin(j,l)
+                if (x_collision) rctnptin(nnrctn)=spcspls(nnn)
                 rctnpto2(nnrctn)=rctdpto2(j,l)
                 rctnpto3(nnrctn)=rctdpto3(j,l)
                 if (nnn.gt.1.and.h_collision) then !{ D or T isotope reaction partners
