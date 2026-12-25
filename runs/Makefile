@@ -330,6 +330,7 @@ endif
 	-[ -s b2mn.exe.dir/eirenemovies.nc ] && mv b2mn.exe.dir/eirenemovies.nc . || echo > /dev/null
 	-[ -s b2mn.exe.dir/b2chords.nc ] && mv b2mn.exe.dir/b2chords.nc . || echo > /dev/null
 	-[ -s b2mn.exe.dir/eirenechords.nc ] && mv b2mn.exe.dir/eirenechords.nc . || echo > /dev/null
+	-for f in summary balances volume surfaces spectra trajectories setup diagnostics ; do [ -s b2mn.exe.dir/eirene_$$f.nc ] && mv b2mn.exe.dir/eirene_$$f.nc . || echo > /dev/null ; done
 	-[ -s b2mn.exe.dir/b2tallies.nc ] && mv b2mn.exe.dir/b2tallies.nc . || echo > /dev/null
 	-[ -s b2mn.exe.dir/balance.nc ] && mv b2mn.exe.dir/balance.nc . || echo > /dev/null
 	-[ -s b2mn.exe.dir/b2_to_astra.dat ] && mv b2mn.exe.dir/b2_to_astra.dat . || echo > /dev/null
@@ -431,6 +432,7 @@ endif
 	-[ -s b2mn.exe.dir/eirenemovies.nc ] && mv b2mn.exe.dir/eirenemovies.nc . || echo > /dev/null
 	-[ -s b2mn.exe.dir/b2chords.nc ] && mv b2mn.exe.dir/b2chords.nc . || echo > /dev/null
 	-[ -s b2mn.exe.dir/eirenechords.nc ] && mv b2mn.exe.dir/eirenechords.nc . || echo > /dev/null
+	-for f in summary balances volume surfaces spectra trajectories setup diagnostics ; do [ -s b2mn.exe.dir/eirene_$$f.nc ] && mv b2mn.exe.dir/eirene_$$f.nc . || echo > /dev/null ; done
 	-[ -s b2mn.exe.dir/b2tallies.nc ] && mv b2mn.exe.dir/b2tallies.nc . || echo > /dev/null
 	-[ -s b2mn.exe.dir/balance.nc ] && mv b2mn.exe.dir/balance.nc . || echo > /dev/null
 	-[ -s b2mn.exe.dir/b2_to_astra.dat ] && mv b2mn.exe.dir/b2_to_astra.dat . || echo > /dev/null
