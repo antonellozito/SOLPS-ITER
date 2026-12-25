@@ -384,7 +384,7 @@ c*** Default reaction lists: the same for each species (nsrctd and
 c***    spcrctd are the number and the list of default species;
 c***    primary particle is determined from spcrctd)
       integer nsrctd
-      parameter (nsrctd=14)
+      parameter (nsrctd=16)
       character*8 spcrctd(nsrctd)
       integer nnrctd(nsrctd),rctdgrp(mreac,nsrctd),
      ,  rctdmsp(mreac,nsrctd),rctdmst(mreac,nsrctd)
@@ -1084,118 +1084,144 @@ c*** 4d
 
       data spcrctd /
      /      'H','H2','He', 'C','Ne','H+','Ar', 'N','Be','H2+',
-     /     'N+','C+', 'X','X+' /
+     /     'N+','C+','Kr','Xe', 'X','X+' /
       integer, parameter ::
-     ,  lurctdh=4, lurctdh2=7,lurctdhe=6,lurctdc=4, lurctdne=2,
-     ,  lurctdhp=2,lurctdar=2,lurctdn=2, lurctdbe=2,lurctdh2p=4,
-     ,  lurctdnp=2,lurctdcp=2,lurctdx=2, lurctdxp=2
+     ,  lurctdh=5, lurctdh2=7,lurctdhe=9,lurctdc=4, lurctdne=5,
+     ,  lurctdhp=2,lurctdar=5,lurctdn=2, lurctdbe=2,lurctdh2p=4,
+     ,  lurctdnp=2,lurctdcp=2,lurctdkr=5,lurctdxe=5,
+     ,  lurctdx=2, lurctdxp=2
       data  nnrctd / lurctdh, lurctdh2,lurctdhe,lurctdc, lurctdne,
      /               lurctdhp,lurctdar,lurctdn, lurctdbe,lurctdh2p,
-     /               lurctdnp,lurctdcp,lurctdx, lurctdxp/
-      data (rctdtyp(i,1),i=1,lurctdh)  / 2*'EI', 2*'CX' /
+     /               lurctdnp,lurctdcp,lurctdkr,lurctdxe,
+     /               lurctdx, lurctdxp/
+      data (rctdtyp(i,1),i=1,lurctdh)  / 2*'EI', 3*'CX' /
       data (rctdtyp(i,2),i=1,lurctdh2) / 'EI', 2*'DS', 3*'EL', 'CX' /
-      data (rctdtyp(i,3),i=1,lurctdhe) / 2*'EI', 4*'CX' /
+      data (rctdtyp(i,3),i=1,lurctdhe) / 2*'EI', 4*'CX', 3*'EL' /
       data (rctdtyp(i,4),i=1,lurctdc)  / 2*'EI', 2*'CX' /
-      data (rctdtyp(i,5),i=1,lurctdne) / 2*'EI' /
+      data (rctdtyp(i,5),i=1,lurctdne) / 2*'EI', 3*'EL' /
       data (rctdtyp(i,6),i=1,lurctdhp) / 2*'RC' /
-      data (rctdtyp(i,7),i=1,lurctdar) / 2*'EI' /
+      data (rctdtyp(i,7),i=1,lurctdar) / 2*'EI', 3*'EL' /
       data (rctdtyp(i,8),i=1,lurctdn)  / 2*'EI' /
       data (rctdtyp(i,9),i=1,lurctdbe) / 2*'EI' /
       data (rctdtyp(i,10),i=1,lurctdh2p) / 'DS','EI',2*'DS' /
       data (rctdtyp(i,11),i=1,lurctdnp) / 2*'RC' /
       data (rctdtyp(i,12),i=1,lurctdcp) / 2*'RC' /
-      data (rctdtyp(i,13),i=1,lurctdx) / 2*'EI' /
-      data (rctdtyp(i,14),i=1,lurctdxp) / 2*'RC' /
-      data (rctddbs(i,1),i=1,lurctdh)  / 2*'AMJUEL', 2*'HYDHEL' /
+      data (rctdtyp(i,13),i=1,lurctdkr) / 2*'EI', 3*'EL' /
+      data (rctdtyp(i,14),i=1,lurctdxe) / 2*'EI', 3*'EL' /
+      data (rctdtyp(i,15),i=1,lurctdx) / 2*'EI' /
+      data (rctdtyp(i,16),i=1,lurctdxp) / 2*'RC' /
+      data (rctddbs(i,1),i=1,lurctdh)
+     .                        / 2*'AMJUEL', 2*'HYDHEL', 'ADAS' /
       data (rctddbs(i,2),i=1,lurctdh2) / 7*'AMJUEL' /
-      data (rctddbs(i,3),i=1,lurctdhe) / 2*'ADAS', 4*'HYDHEL' /
+      data (rctddbs(i,3),i=1,lurctdhe)
+     .                        / 2*'ADAS', 4*'HYDHEL', 3*'AMJUEL' /
       data (rctddbs(i,4),i=1,lurctdc)  / 2*'AMJUEL', 2*'METHAN' /
-      data (rctddbs(i,5),i=1,lurctdne) / 2*'ADAS' /
+      data (rctddbs(i,5),i=1,lurctdne) / 2*'ADAS', 3*'AMJUEL' /
       data (rctddbs(i,6),i=1,lurctdhp) / 2*'AMJUEL' /
-      data (rctddbs(i,7),i=1,lurctdar) / 2*'ADAS' /
+      data (rctddbs(i,7),i=1,lurctdar) / 2*'ADAS', 3*'AMJUEL' /
       data (rctddbs(i,8),i=1,lurctdn)  / 2*'AMJUEL' /
       data (rctddbs(i,9),i=1,lurctdbe) / 2*'AMJUEL' /
       data (rctddbs(i,10),i=1,lurctdh2p) / 4*'AMJUEL' /
       data (rctddbs(i,11),i=1,lurctdnp) / 2*'ADAS' /
       data (rctddbs(i,12),i=1,lurctdcp) / 2*'ADAS' /
-      data (rctddbs(i,13),i=1,lurctdx)  / 2*'ADAS' /
-      data (rctddbs(i,14),i=1,lurctdxp) / 2*'ADAS' /
-      data (rctdchp(i,1),i=1,lurctdh)  / 'H.4','H.10', 'H.1', 'H.3' /
+      data (rctddbs(i,13),i=1,lurctdkr) / 2*'ADAS', 3*'AMJUEL' /
+      data (rctddbs(i,14),i=1,lurctdxe) / 2*'ADAS', 3*'AMJUEL' /
+      data (rctddbs(i,15),i=1,lurctdx)  / 2*'ADAS' /
+      data (rctddbs(i,16),i=1,lurctdxp) / 2*'ADAS' /
+      data (rctdchp(i,1),i=1,lurctdh)
+     .                          / 'H.4','H.10', 'H.1', 'H.3', 'H.4' /
       data (rctdchp(i,2),i=1,lurctdh2)
      .                        / 3*'H.4', 'H.0', 'H.1', 'H.3', 'H.2' /
       data (rctdchp(i,3),i=1,lurctdhe)
-     .                  / 'H.4', 'H.10', 'H.1', 'H.3', 'H.1', 'H.3' /
+     .                  / 'H.4', 'H.10', 'H.1', 'H.3', 'H.1', 'H.3',
+     .                    'H.0', 'H.1', 'H.3' /
       data (rctdchp(i,4),i=1,lurctdc)  / 'H.4','H.10', 'H.1', 'H.3' /
-      data (rctdchp(i,5),i=1,lurctdne) / 'H.4','H.10' /
+      data (rctdchp(i,5),i=1,lurctdne)
+     .                             / 'H.4','H.10', 'H.0', 'H.1', 'H.3' /
       data (rctdchp(i,6),i=1,lurctdhp) / 'H.4','H.10' /
-      data (rctdchp(i,7),i=1,lurctdar) / 'H.4','H.10' /
+      data (rctdchp(i,7),i=1,lurctdar)
+     .                             / 'H.4','H.10', 'H.0', 'H.1', 'H.3' /
       data (rctdchp(i,8),i=1,lurctdn)  / 'H.4','H.10' /
       data (rctdchp(i,9),i=1,lurctdbe) / 'H.2','H.8' /
       data (rctdchp(i,10),i=1,lurctdh2p) / 3*'H.4', 'H.8' /
       data (rctdchp(i,11),i=1,lurctdnp) / 'H.4','H.10' /
       data (rctdchp(i,12),i=1,lurctdcp) / 'H.4','H.10' /
-      data (rctdchp(i,13),i=1,lurctdx)  / 'H.4','H.10' /
-      data (rctdchp(i,14),i=1,lurctdxp) / 'H.4','H.10' /
-      data (rctdrct(i,1),i=1,lurctdh)  / 2*'2.1.5', 2*'3.1.8' /
+      data (rctdchp(i,13),i=1,lurctdkr)
+     .                             / 'H.4','H.10', 'H.0', 'H.1', 'H.3' /
+      data (rctdchp(i,14),i=1,lurctdxe)
+     .                             / 'H.4','H.10', 'H.0', 'H.1', 'H.3' /
+      data (rctdchp(i,15),i=1,lurctdx)  / 'H.4','H.10' /
+      data (rctdchp(i,16),i=1,lurctdxp) / 'H.4','H.10' /
+      data (rctdrct(i,1),i=1,lurctdh)  / 2*'2.1.5', 2*'3.1.8', 'ccd' /
       data (rctdrct(i,2),i=1,lurctdh2)
      .              / '2.2.9', '2.2.5g', '2.2.10', 3*'0.3T', '3.2.3' /
       data (rctdrct(i,3),i=1,lurctdhe)
-     .              / 'scd', 'plt', 2*'5.3.1', 2*'6.3.1' /
+     .              / 'scd', 'plt', 2*'5.3.1', 2*'6.3.1', 3*'0.2T' /
       data (rctdrct(i,4),i=1,lurctdc)  / 2*'2.6A0', 2*'3.2' /
-      data (rctdrct(i,5),i=1,lurctdne) / 'scd', 'plt' /
+      data (rctdrct(i,5),i=1,lurctdne) / 'scd', 'plt', 3*'0.5T' /
       data (rctdrct(i,6),i=1,lurctdhp) / 2*'2.1.8' /
-      data (rctdrct(i,7),i=1,lurctdar) / 'scd', 'plt' /
+      data (rctdrct(i,7),i=1,lurctdar) / 'scd', 'plt', 3*'0.6T' /
       data (rctdrct(i,8),i=1,lurctdn)  / 2*'2.7A0' /
       data (rctdrct(i,9),i=1,lurctdbe) / 2*'2.4B0' /
       data (rctdrct(i,10),i=1,lurctdh2p)
      .                        / '2.2.12', '2.2.11', 2*'2.2.14' /
       data (rctdrct(i,11),i=1,lurctdnp) / 'acd', 'prb' /
       data (rctdrct(i,12),i=1,lurctdcp) / 'acd', 'prb' /
-      data (rctdrct(i,13),i=1,lurctdx)  / 'scd', 'plt' /
-      data (rctdrct(i,14),i=1,lurctdxp) / 'acd', 'prb' /
-      data (rctdptin(i,1),i=1,lurctdh)  / 2*' ', 2*'H+' /
+      data (rctdrct(i,13),i=1,lurctdkr) / 'scd', 'plt', 3*'0.7T' /
+      data (rctdrct(i,14),i=1,lurctdxe) / 'scd', 'plt', 3*'0.8T' /
+      data (rctdrct(i,15),i=1,lurctdx)  / 'scd', 'plt' /
+      data (rctdrct(i,16),i=1,lurctdxp) / 'acd', 'prb' /
+      data (rctdptin(i,1),i=1,lurctdh)  / 2*' ', 2*'H+', 'X+' /
       data (rctdptin(i,2),i=1,lurctdh2) / 3*' ', 4*'H+' /
-      data (rctdptin(i,3),i=1,lurctdhe) / 2*' ', 2*'He+', 2*'He++' /
+      data (rctdptin(i,3),i=1,lurctdhe)
+     .                          / 2*' ', 2*'He+', 2*'He++', 3*'H+' /
       data (rctdptin(i,4),i=1,lurctdc)  / 2*' ', 2*'H+' /
-      data (rctdptin(i,5),i=1,lurctdne) / 2*' ' /
+      data (rctdptin(i,5),i=1,lurctdne) / 2*' ', 3*'H+' /
       data (rctdptin(i,6),i=1,lurctdhp) / 2*' ' /
-      data (rctdptin(i,7),i=1,lurctdar) / 2*' ' /
+      data (rctdptin(i,7),i=1,lurctdar) / 2*' ', 3*'H+' /
       data (rctdptin(i,8),i=1,lurctdn)  / 2*' ' /
       data (rctdptin(i,9),i=1,lurctdbe) / 2*' ' /
       data (rctdptin(i,10),i=1,lurctdh2p) / 4*' ' /
       data (rctdptin(i,11),i=1,lurctdnp) / 2*' ' /
       data (rctdptin(i,12),i=1,lurctdcp) / 2*' ' /
-      data (rctdptin(i,13),i=1,lurctdx)  / 2*' ' /
-      data (rctdptin(i,14),i=1,lurctdxp) / 2*' ' /
-      data (rctdpto1(i,1),i=1,lurctdh)  / 2*'H+', 2*'H' /
+      data (rctdptin(i,13),i=1,lurctdkr) / 2*' ', 3*'H+' /
+      data (rctdptin(i,14),i=1,lurctdxe) / 2*' ', 3*'H+' /
+      data (rctdptin(i,15),i=1,lurctdx)  / 2*' ' /
+      data (rctdptin(i,16),i=1,lurctdxp) / 2*' ' /
+      data (rctdpto1(i,1),i=1,lurctdh)  / 2*'H+', 2*'H', 'X' /
       data (rctdpto1(i,2),i=1,lurctdh2)
      .                           / 'H2+', '2H', 'H', 3*'H+', 'H' /
-      data (rctdpto1(i,3),i=1,lurctdhe) / 2*'He+', 4*'He' /
+      data (rctdpto1(i,3),i=1,lurctdhe) / 2*'He+', 4*'He', 3*'H+' /
       data (rctdpto1(i,4),i=1,lurctdc)  / 2*'C+', 2*'H' /
-      data (rctdpto1(i,5),i=1,lurctdne) / 2*'Ne+' /
+      data (rctdpto1(i,5),i=1,lurctdne) / 2*'Ne+', 3*'H+' /
       data (rctdpto1(i,6),i=1,lurctdhp) / 2*'H' /
-      data (rctdpto1(i,7),i=1,lurctdar) / 2*'Ar+' /
+      data (rctdpto1(i,7),i=1,lurctdar) / 2*'Ar+', 3*'H+' /
       data (rctdpto1(i,8),i=1,lurctdn)  / 2*'N+' /
       data (rctdpto1(i,9),i=1,lurctdbe) / 2*'Be+' /
       data (rctdpto1(i,10),i=1,lurctdh2p) / 'H', '2H+', '2H', '2H' /
       data (rctdpto1(i,11),i=1,lurctdnp) / 2*'N' /
       data (rctdpto1(i,12),i=1,lurctdcp) / 2*'C' /
-      data (rctdpto1(i,13),i=1,lurctdx)  / 2*'X+' /
-      data (rctdpto1(i,14),i=1,lurctdxp) / 2*'X' /
-      data (rctdpto2(i,1),i=1,lurctdh)  / 2*' ', 2*'H+' /
+      data (rctdpto1(i,13),i=1,lurctdkr) / 2*'Kr+', 3*'H+' /
+      data (rctdpto1(i,14),i=1,lurctdxe) / 2*'Xe+', 3*'H+' /
+      data (rctdpto1(i,15),i=1,lurctdx)  / 2*'X+' /
+      data (rctdpto1(i,16),i=1,lurctdxp) / 2*'X' /
+      data (rctdpto2(i,1),i=1,lurctdh)  / 2*' ', 3*'H+' /
       data (rctdpto2(i,2),i=1,lurctdh2) / 2*' ', 'H+', 3*'H2', 'H2+' /
-      data (rctdpto2(i,3),i=1,lurctdhe) / 2*' ', 2*'He+', 2*'He++' /
+      data (rctdpto2(i,3),i=1,lurctdhe)
+     .                          / 2*' ', 2*'He+', 2*'He++', 3*'He' /
       data (rctdpto2(i,4),i=1,lurctdc)  / 2*' ', 2*'C+' /
-      data (rctdpto2(i,5),i=1,lurctdne) / 2*' ' /
+      data (rctdpto2(i,5),i=1,lurctdne) / 2*' ', 3*'Ne' /
       data (rctdpto2(i,6),i=1,lurctdhp) / 2*' ' /
-      data (rctdpto2(i,7),i=1,lurctdar) / 2*' ' /
+      data (rctdpto2(i,7),i=1,lurctdar) / 2*' ', 3*'Ar' /
       data (rctdpto2(i,8),i=1,lurctdn)  / 2*' ' /
       data (rctdpto2(i,9),i=1,lurctdbe) / 2*' ' /
       data (rctdpto2(i,10),i=1,lurctdh2p) / 'H+', 3*' ' /
       data (rctdpto2(i,11),i=1,lurctdnp) / 2*' ' /
       data (rctdpto2(i,12),i=1,lurctdcp) / 2*' ' /
-      data (rctdpto2(i,13),i=1,lurctdx)  / 2*' ' /
-      data (rctdpto2(i,14),i=1,lurctdxp) / 2*' ' /
+      data (rctdpto2(i,13),i=1,lurctdkr) / 2*' ', 3*'Kr' /
+      data (rctdpto2(i,14),i=1,lurctdxe) / 2*' ', 3*'Xe' /
+      data (rctdpto2(i,15),i=1,lurctdx)  / 2*' ' /
+      data (rctdpto2(i,16),i=1,lurctdxp) / 2*' ' /
       data (rctdpto3(i,1),i=1,lurctdh)  / lurctdh*' ' /
       data (rctdpto3(i,2),i=1,lurctdh2) / lurctdh2*' ' /
       data (rctdpto3(i,3),i=1,lurctdhe) / lurctdhe*' ' /
@@ -1208,36 +1234,42 @@ c*** 4d
       data (rctdpto3(i,10),i=1,lurctdh2p) / lurctdh2p*' ' /
       data (rctdpto3(i,11),i=1,lurctdnp) / lurctdnp*' ' /
       data (rctdpto3(i,12),i=1,lurctdcp) / lurctdcp*' ' /
-      data (rctdpto3(i,13),i=1,lurctdx)  / lurctdx*' ' /
-      data (rctdpto3(i,14),i=1,lurctdxp) / lurctdxp*' ' /
-      data (rctdgrp(i,1),i=1,lurctdh)  / 2*-1, 2*-2 /
+      data (rctdpto3(i,13),i=1,lurctdkr) / lurctdkr*' ' /
+      data (rctdpto3(i,14),i=1,lurctdxe) / lurctdxe*' ' /
+      data (rctdpto3(i,15),i=1,lurctdx)  / lurctdx*' ' /
+      data (rctdpto3(i,16),i=1,lurctdxp) / lurctdxp*' ' /
+      data (rctdgrp(i,1),i=1,lurctdh)  / 2*-1, 2*-2, 0 /
       data (rctdgrp(i,2),i=1,lurctdh2) / 3*0, 3*-5, 0 /
-      data (rctdgrp(i,3),i=1,lurctdhe) / 2*-9, 2*-6, 2*-8 /
+      data (rctdgrp(i,3),i=1,lurctdhe) / 2*-9, 2*-6, 2*-8, 3*-19 /
       data (rctdgrp(i,4),i=1,lurctdc)  / 2*-10, 2*-11 /
-      data (rctdgrp(i,5),i=1,lurctdne) / 2*-17 /
+      data (rctdgrp(i,5),i=1,lurctdne) / 2*-17, 3*-20 /
       data (rctdgrp(i,6),i=1,lurctdhp) / 2*-3 /
-      data (rctdgrp(i,7),i=1,lurctdar) / 2*-18 /
+      data (rctdgrp(i,7),i=1,lurctdar) / 2*-18, 3*-21 /
       data (rctdgrp(i,8),i=1,lurctdn)  / 2*-12 /
       data (rctdgrp(i,9),i=1,lurctdbe) / 2*-7 /
       data (rctdgrp(i,10),i=1,lurctdh2p) / 2*0, 2*-4 /
       data (rctdgrp(i,11),i=1,lurctdnp) / 2*-14 /
       data (rctdgrp(i,12),i=1,lurctdcp) / 2*-13 /
-      data (rctdgrp(i,13),i=1,lurctdx)  / 2*-15 /
-      data (rctdgrp(i,14),i=1,lurctdxp) / 2*-16 /
-      data (rctdmsp(i,1),i=1,lurctdh)  / 2*0, 2*1 /
+      data (rctdgrp(i,13),i=1,lurctdkr) / 2*-22, 3*-23 /
+      data (rctdgrp(i,14),i=1,lurctdxe) / 2*-24, 3*-25 /
+      data (rctdgrp(i,15),i=1,lurctdx)  / 2*-15 /
+      data (rctdgrp(i,16),i=1,lurctdxp) / 2*-16 /
+      data (rctdmsp(i,1),i=1,lurctdh)  / 2*0, 2*1, 0 /
       data (rctdmsp(i,2),i=1,lurctdh2) / 3*0, 4*1 /
-      data (rctdmsp(i,3),i=1,lurctdhe) / 2*0, 4*4 /
+      data (rctdmsp(i,3),i=1,lurctdhe) / 2*0, 4*4, 3*1 /
       data (rctdmsp(i,4),i=1,lurctdc)  / 2*0, 2*1 /
-      data (rctdmsp(i,5),i=1,lurctdne) / 2*0 /
+      data (rctdmsp(i,5),i=1,lurctdne) / 2*0, 3*1 /
       data (rctdmsp(i,6),i=1,lurctdhp) / 2*0 /
-      data (rctdmsp(i,7),i=1,lurctdar) / 2*0 /
+      data (rctdmsp(i,7),i=1,lurctdar) / 2*0, 3*1 /
       data (rctdmsp(i,8),i=1,lurctdn)  / 2*0 /
       data (rctdmsp(i,9),i=1,lurctdbe) / 2*0 /
       data (rctdmsp(i,10),i=1,lurctdh2p) / 4*0 /
       data (rctdmsp(i,11),i=1,lurctdnp) / 2*0 /
       data (rctdmsp(i,12),i=1,lurctdcp) / 2*0 /
-      data (rctdmsp(i,13),i=1,lurctdx)  / 2*0 /
-      data (rctdmsp(i,14),i=1,lurctdxp) / 2*0 /
+      data (rctdmsp(i,13),i=1,lurctdkr) / 2*0, 3*1 /
+      data (rctdmsp(i,14),i=1,lurctdxe) / 2*0, 3*1 /
+      data (rctdmsp(i,15),i=1,lurctdx)  / 2*0 /
+      data (rctdmsp(i,16),i=1,lurctdxp) / 2*0 /
       data (rctdmst(i,1),i=1,lurctdh)  / lurctdh*1 /
       data (rctdmst(i,2),i=1,lurctdh2) / lurctdh2*2 /
       data (rctdmst(i,3),i=1,lurctdhe) / lurctdhe*4 /
@@ -1250,22 +1282,26 @@ c*** 4d
       data (rctdmst(i,10),i=1,lurctdh2p) / lurctdh2p*2 /
       data (rctdmst(i,11),i=1,lurctdnp) / lurctdnp*14 /
       data (rctdmst(i,12),i=1,lurctdcp) / lurctdcp*12 /
-      data (rctdmst(i,13),i=1,lurctdx)  / lurctdx*-1 /
-      data (rctdmst(i,14),i=1,lurctdxp) / lurctdxp*-1 /
-      data (rctddlte(i,1),i=1,lurctdh)  / 4*0.0 /
+      data (rctdmst(i,13),i=1,lurctdkr) / lurctdkr*84 /
+      data (rctdmst(i,14),i=1,lurctdxe) / lurctdxe*132 /
+      data (rctdmst(i,15),i=1,lurctdx)  / lurctdx*-1 /
+      data (rctdmst(i,16),i=1,lurctdxp) / lurctdxp*-1 /
+      data (rctddlte(i,1),i=1,lurctdh)  / 5*0.0 /
       data (rctddlte(i,2),i=1,lurctdh2) / 15.4, 10.5, 25.0, 4*0.0 /
-      data (rctddlte(i,3),i=1,lurctdhe) / 0.0,-24.5874, 4*0.0 /
+      data (rctddlte(i,3),i=1,lurctdhe) / 0.0,-24.5874, 7*0.0 /
       data (rctddlte(i,4),i=1,lurctdc)  / 4*0.0 /
-      data (rctddlte(i,5),i=1,lurctdne) / 0.0,-21.5645 /
+      data (rctddlte(i,5),i=1,lurctdne) / 0.0,-21.5645, 3*0.0 /
       data (rctddlte(i,6),i=1,lurctdhp) / 0.0, 13.6 /
-      data (rctddlte(i,7),i=1,lurctdar) / 0.0,-15.7596 /
+      data (rctddlte(i,7),i=1,lurctdar) / 0.0,-15.7596, 3*0.0 /
       data (rctddlte(i,8),i=1,lurctdn)  / 2*0.0 /
       data (rctddlte(i,9),i=1,lurctdbe) / 2*0.0 /
       data (rctddlte(i,10),i=1,lurctdh2p) / 10.4, 15.5, 0.0, 0.0 /
       data (rctddlte(i,11),i=1,lurctdnp) / 0.0, 14.5341 /
       data (rctddlte(i,12),i=1,lurctdcp) / 0.0, 11.2603 /
-      data (rctddlte(i,13),i=1,lurctdx) / 2*0.0 /
-      data (rctddlte(i,14),i=1,lurctdxp) / 0.0, -1.0 /
+      data (rctddlte(i,13),i=1,lurctdkr) / 0.0,-13.9996, 3*0.0 /
+      data (rctddlte(i,14),i=1,lurctdxe) / 0.0,-12.1298, 3*0.0 /
+      data (rctddlte(i,15),i=1,lurctdx) / 2*0.0 /
+      data (rctddlte(i,16),i=1,lurctdxp) / 0.0, -1.0 /
       data (rctdenr1(i,1),i=1,mreac)    / mreac*0 /
       data (rctdenr1(i,2),i=1,lurctdh2) / 0.0, 3.0, 5.0, 4*0 /
       data (rctdenr1(i,3),i=1,mreac)    / mreac*0 /
@@ -1280,6 +1316,8 @@ c*** 4d
       data (rctdenr1(i,12),i=1,mreac)   / mreac*0 /
       data (rctdenr1(i,13),i=1,mreac)   / mreac*0 /
       data (rctdenr1(i,14),i=1,mreac)   / mreac*0 /
+      data (rctdenr1(i,15),i=1,mreac)   / mreac*0 /
+      data (rctdenr1(i,16),i=1,mreac)   / mreac*0 /
       data (rctdenr2(i,1),i=1,mreac)    / mreac*0 /
       data (rctdenr2(i,2),i=1,lurctdh2) / 0.0, 3.0, 5.0, 4*0 /
       data (rctdenr2(i,3),i=1,mreac)    / mreac*0 /
@@ -1294,6 +1332,8 @@ c*** 4d
       data (rctdenr2(i,12),i=1,mreac)   / mreac*0 /
       data (rctdenr2(i,13),i=1,mreac)   / mreac*0 /
       data (rctdenr2(i,14),i=1,mreac)   / mreac*0 /
+      data (rctdenr2(i,15),i=1,mreac)   / mreac*0 /
+      data (rctdenr2(i,16),i=1,mreac)   / mreac*0 /
       data (rctdeln(i,1),i=1,lurctdh)   / lurctdh*'H' /
       data (rctdeln(i,2),i=1,lurctdh2)  / lurctdh2*'H' /
       data (rctdeln(i,3),i=1,lurctdhe)  / lurctdhe*'He' /
@@ -1306,8 +1346,10 @@ c*** 4d
       data (rctdeln(i,10),i=1,lurctdh2p) / lurctdh2p*'H' /
       data (rctdeln(i,11),i=1,lurctdnp) / lurctdnp*'N' /
       data (rctdeln(i,12),i=1,lurctdcp) / lurctdcp*'C' /
-      data (rctdeln(i,13),i=1,lurctdx)  / lurctdx*'X' /
-      data (rctdeln(i,14),i=1,lurctdxp) / lurctdxp*'X' /
+      data (rctdeln(i,13),i=1,lurctdkr) / lurctdkr*'Kr' /
+      data (rctdeln(i,14),i=1,lurctdxe) / lurctdxe*'Xe' /
+      data (rctdeln(i,15),i=1,lurctdx)  / lurctdx*'X' /
+      data (rctdeln(i,16),i=1,lurctdxp) / lurctdxp*'X' /
       data rctdtmin, rctdtmax  / lvrctd*0.0, lvrctd*0.0 /
 c
 c*** hlp_h shows the species equivalent to the default ones
