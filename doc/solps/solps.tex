@@ -3624,11 +3624,37 @@ The characteristics of the ELM dynamics are controlled through the following var
     cosine distribution describing a poloidal dependence of the ELM profiles, with default peaking at the outer midplane.
     One value is applied to each of the 9 types of transport coefficients, for any value of {\tt elm\_dynamics\_multiple}.
     See Appendix \ref{lis:b2cdcn} for further details.
+  \item[elm\_ixref]\index{elm\_ixref} is a real number indicating the poloidal angle (in degrees, see below) of the peak
+    of this cosine distribution. By default (0.0) it is the outer midplane. The cell of the innermost closed flux tube
+    closest to this angle is taken as reference.
+  \item[elm\_ix\_begin, elm\_ix\_end]\index{elm\_ix\_begin}\index{elm\_ix\_end} are two real numbers indicating the poloidal
+    angles (in degrees, see below) between which the {\tt tdata(3,m,i,j)} values are applied. This region extends in clockwise
+    direction from {\tt elm\_ix\_begin} to {\tt elm\_ix\_end}: on each flux tube, from the first to the last cell with
+    its centre between the two angles. By default (from $-180.0$ to $180.0$) it is not limited poloidally.
   \item[elm\_dynamics\_multiple]\index{elm\_dynamics\_multiple} is a logical determining whether the 9 types
     of transport coefficients have different dynamics for the ELM phases. If true, then the 9 different values of the
     above-mentioned times and factors are applied to the 9 types of transport coefficients. If false, then the first value
     of the above-mentioned times and factors is applied to all the 9 types of transport coefficients.
 \end{description}
+
+The poloidal angles of {\tt elm\_ix\_begin}, {\tt elm\_ix\_end} and {\tt elm\_ixref} are geometrical angles in the
+$(R,Z)$ plane, valid for any grid with closed flux surfaces, with the following convention:
+
+\begin{itemize}
+  \item they are measured around the centre of the innermost closed flux tube of the grid, i.e.\ the point halfway between
+    its smallest and largest $R$, and halfway between its smallest and largest $Z$. Its coordinates are written to the output of the run;
+  \item the angle $0^\circ$ is at the outer midplane, i.e.\ at the cell of the innermost closed flux tube cut by the {\tt rzomp}
+    segment of {\tt b2.user.parameters};
+  \item they are positive in clockwise direction, with $R$ to the right and $Z$ upwards. Starting from the outer midplane,
+    $90^\circ$ is then about below the core, $180^\circ$ (or $-180^\circ$) about at the inner midplane, and $-90^\circ$ about above the core.
+\end{itemize}
+
+For example, {\tt elm\_ix\_begin=-60.0} and {\tt elm\_ix\_end=45.0} apply the ELM coefficients on the low-field side
+only, from $60^\circ$ above to $45^\circ$ below the outer midplane, while {\tt elm\_ix\_begin=120.0} and
+{\tt elm\_ix\_end=-120.0} apply them on the high-field side only.
+
+The {\tt tdata(3,m,i,j)} values are never applied in the divertor and private flux regions, for any values of
+{\tt no\_div} and {\tt no\_pflux}. These two variables only determine whether the {\tt tdata(2,m,i,j)} values are applied there.
 
 The following contains an example where the ELM model is used, simulating
 ELM events at a repetition rate of 1000 $Hz$, through a step increase of the transport
