@@ -3587,6 +3587,94 @@ private flux region.
 
 \VerbatimInput[fontsize=\footnotesize]{b2.transport.inputfile}
 
+\subsubsection{ELM model}
+\index{ELM\_model}\index{ELMs}\label{lab:elm:model}
+
+A simplified model is available to emulate ELM events through a periodic increase
+of the anomalous transport coefficients declared in {\tt b2.transport.inputfile}.
+This is done by declaring further variables {\tt tdata(3,m,i,j)} corresponding to
+the values of the coefficients at the plateau of the ELM events. The values declared
+by {\tt tdata(2,m,i,j)} will correspond, in this case, to the inter-ELM coefficients.\\
+The characteristics of the ELM dynamics are controlled through the following variables
+(see also Appendix~\ref{lis:b2cdcn}):
+
+\begin{description}
+  \item[elm\_time\_period]\index{elm\_time\_period} is a real number indicating the period (in seconds) of the simulated ELMs.
+  \item[elm\_time\_begin]\index{elm\_time\_begin} is an array of 9 reals determining the times (in seconds), within
+    an ELM cycle, at which the overall ELM phase begins (i.e.\ the transport coefficients
+    start to ramp up from the {\tt tdata(2,m,i,j)} values to the {\tt tdata(3,m,i,j)} values).
+  \item[elm\_time\_plateau]\index{elm\_time\_plateau} is an array of 9 reals determining the times (in seconds), within
+    an ELM cycle, at which the ELM phase reaches its plateau (i.e.\ the transport coefficients
+    start keeping constant values equal to the {\tt tdata(3,m,i,j)}).
+  \item[elm\_time\_recovery]\index{elm\_time\_recovery} is an array of 9 reals determining the times (in seconds), within
+    an ELM cycle, at which the ELM plateau phase ends (i.e.\ the transport coefficients
+    start to ramp down from the {\tt tdata(3,m,i,j)} values to the {\tt tdata(2,m,i,j)} values).
+  \item[elm\_time\_end]\index{elm\_time\_end} is an array of 9 reals determining the times (in seconds), within
+    an ELM cycle, at which the overall ELM phase ends (i.e.\ the transport coefficients
+    start again keeping constant values equal to the {\tt tdata(2,m,i,j)}).
+  \item[elm\_crash\_factor]\index{elm\_crash\_factor} is an array of 9 reals determining the factors describing
+    a logarithmic-type increase of the transport coefficients from the {\tt tdata(2,m,i,j)} values
+    to the {\tt tdata(3,m,i,j)} values during the ELM crash phase. By default (very low values) the increase is linear in time.
+    For higher values, the increase is faster at the beginning and slower towards the end of the crash phase.
+  \item[elm\_recovery\_factor]\index{elm\_recovery\_factor} is an array of 9 reals determining the factors describing
+    an exponential-type decrease of the transport coefficients from the {\tt tdata(3,m,i,j)} values
+    to the {\tt tdata(2,m,i,j)} values during the ELM recovery phase. By default (very low values) the decrease is linear in time.
+    For higher values, the decrease is faster at the beginning and slower towards the end of the recovery phase.
+  \item[elm\_ballooning\_exp]\index{elm\_ballooning\_exp} is an array of 9 reals determining the exponents of a ballooning-type
+    cosine distribution describing a poloidal dependence of the ELM profiles, with default peaking at the outer midplane.
+    One value is applied to each of the 9 types of transport coefficients, for any value of {\tt elm\_dynamics\_multiple}.
+    See Appendix \ref{lis:b2cdcn} for further details.
+  \item[elm\_ixref]\index{elm\_ixref} is a real number indicating the poloidal angle (in degrees, see below) of the peak
+    of this cosine distribution. By default (0.0) it is the outer midplane. The cell of the innermost closed flux tube
+    closest to this angle is taken as reference.
+  \item[elm\_ix\_begin, elm\_ix\_end]\index{elm\_ix\_begin}\index{elm\_ix\_end} are two real numbers indicating the poloidal
+    angles (in degrees, see below) between which the {\tt tdata(3,m,i,j)} values are applied. This region extends in clockwise
+    direction from {\tt elm\_ix\_begin} to {\tt elm\_ix\_end}: on each flux tube, from the first to the last cell with
+    its centre between the two angles. By default (from $-180.0$ to $180.0$) it is not limited poloidally.
+  \item[elm\_dynamics\_multiple]\index{elm\_dynamics\_multiple} is a logical determining whether the 9 types
+    of transport coefficients have different dynamics for the ELM phases. If true, then the 9 different values of the
+    above-mentioned times and factors are applied to the 9 types of transport coefficients. If false, then the first value
+    of the above-mentioned times and factors is applied to all the 9 types of transport coefficients.
+\end{description}
+
+The poloidal angles of {\tt elm\_ix\_begin}, {\tt elm\_ix\_end} and {\tt elm\_ixref} are geometrical angles in the
+$(R,Z)$ plane, valid for any grid with closed flux surfaces, with the following convention:
+
+\begin{itemize}
+  \item they are measured around the centre of the innermost closed flux tube of the grid, i.e.\ the point halfway between
+    its smallest and largest $R$, and halfway between its smallest and largest $Z$. Its coordinates are written to the output of the run;
+  \item the angle $0^\circ$ is at the outer midplane, i.e.\ at the cell of the innermost closed flux tube cut by the {\tt rzomp}
+    segment of {\tt b2.user.parameters};
+  \item they are positive in clockwise direction, with $R$ to the right and $Z$ upwards. Starting from the outer midplane,
+    $90^\circ$ is then about below the core, $180^\circ$ (or $-180^\circ$) about at the inner midplane, and $-90^\circ$ about above the core.
+\end{itemize}
+
+For example, {\tt elm\_ix\_begin=-60.0} and {\tt elm\_ix\_end=45.0} apply the ELM coefficients on the low-field side
+only, from $60^\circ$ above to $45^\circ$ below the outer midplane, while {\tt elm\_ix\_begin=120.0} and
+{\tt elm\_ix\_end=-120.0} apply them on the high-field side only.
+
+The {\tt tdata(3,m,i,j)} values are never applied in the divertor and private flux regions, for any values of
+{\tt no\_div} and {\tt no\_pflux}. These two variables only determine whether the {\tt tdata(2,m,i,j)} values are applied there.
+
+The following contains an example where the ELM model is used, simulating
+ELM events at a repetition rate of 1000 $Hz$, through a step increase of the transport
+coefficients for a duration of 0.4 $ms$.
+
+\VerbatimInput[fontsize=\footnotesize]{b2.transport.inputfile.ELMs}
+
+Examples of the resulting shapes of the transport coefficients at a given radial location,
+simulating repetitive ELM events, are shown in Fig.~\ref{fig:elm-cycles}.
+
+\begin{figure}[hbtp]
+\ifpdf
+    \centerline{\includegraphics[height=12cm]{ELM_cycles.pdf}}
+\else
+    \centerline{\includegraphics[height=12cm]{ELM_cycles.eps}}
+\fi
+    \caption{Examples of different dynamics for the transport coefficients during ELM cycles.}
+    \label{fig:elm-cycles}
+\end{figure}
+
 \subsection{b2.sources.profile}
 \index{b2.sources.profile}\index{b2sral}\index{b2sral\_inputfile}\index{sources}\label{lab:b2:sources:profile}
 
