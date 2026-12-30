@@ -62,6 +62,7 @@ rundir="`pwd`"
   [ -s ../convert/b2ar.dat.2 ] && rm b2ar.dat
   [ -s ../convert/b2.*.parameters ] && cp -uv ../convert/b2.*.parameters .
   [ -s ../convert/b2.transport.inputfile ] && cp -uv ../convert/b2.transport.inputfile .
+  [ -s ../convert/b2.experiment.inputfile ] && cp -uv ../convert/b2.experiment.inputfile .
   [ -s ../convert/b2.sources.profile ] && cp -uv ../convert/b2.sources.profile .
   [ -s ../convert/"$filestem"46.2 ] || {
     [ -s ../convert/"$filestem"46 ] && cp -uv ../convert/"$filestem"46 .

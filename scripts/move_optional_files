@@ -98,6 +98,8 @@ nfiles=`cat $NAME`
 [ $nfiles -gt 0 ] && mv b2.*.parameters ../ 2> /dev/null || echo > /dev/null
 rm $NAME
 
+[ -e b2.transport.inputfile.fit ] && mv b2.transport.inputfile.fit ../ 2> /dev/null || echo > /dev/null
+
 [ -e manifest.yaml ] && mv manifest.yaml ../ 2> /dev/null || echo > /dev/null
 
 } || {

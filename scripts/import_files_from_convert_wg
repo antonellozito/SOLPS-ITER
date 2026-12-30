@@ -48,6 +48,7 @@
   [ -s ../convert/b2time_us.nc ] && cp -uv ../convert/b2time_us.nc b2time.nc
   [ -s ../convert/b2batch_us.nc ] && cp -uv ../convert/b2batch_us.nc b2batch.nc
   [ -s ../convert/b2.transport.inputfile ] && cp -uv ../convert/b2.transport.inputfile .
+  [ -s ../convert/b2.experiment.inputfile ] && cp -uv ../convert/b2.experiment.inputfile .
   [ -s ../convert/b2.numerics.parameters ] && cp -uv ../convert/b2.numerics.parameters .
   [ -s ../convert/b2.transport.parameters ] && cp -uv ../convert/b2.transport.parameters .
   [ -s ../convert/b2mn.dat ] && cp -uv ../convert/b2mn.dat .
