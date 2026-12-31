@@ -3587,6 +3587,121 @@ private flux region.
 
 \VerbatimInput[fontsize=\footnotesize]{b2.transport.inputfile}
 
+\subsection{b2.experiment.inputfile}
+\index{b2.experiment.inputfile}\index{b2tqna}\index{b2tqna\_experiment\_inputfile}\index{transport coefficients}\label{lab:b2:experiment:inputfile}
+
+See also Appendix~\ref{lis:b2cdcn} for the full list of variables.
+
+If {\tt 'b2tqna\_experiment\_inputfile'} is set to {\tt '1'} in {\tt b2mn.dat}, the code
+changes the anomalous transport coefficients during the run, until the calculated
+radial gradients at the outer or inner midplane match those of experimental profiles.
+The profiles and the parameters of the fit are given by the {\tt experiment} namelist in {\tt b2.experiment.inputfile}.
+
+The following profiles can be given, each one determining one coefficient:
+\begin{enumerate}
+  \item Electron density, by $D_\perp^{na}$, $D_\perp^{pa}$ or the radial pinch velocity of all the ions of one isonuclear sequence
+  \item Density of one ion species, by $D_\perp^{na}$, $D_\perp^{pa}$ or the radial pinch velocity of all the ions of its isonuclear sequence
+  \item Ion temperature, by $\chi_i$ of all the ions
+  \item Electron temperature, by $\chi_e$
+\end{enumerate}
+
+Only the gradients are matched. The absolute values of the profiles are determined by the
+boundary conditions, which should be consistent with the experiment.
+
+Only the coefficients chosen here are overwritten, starting from their values in the other transport
+inputs. All other coefficients (e.g.\ a pinch velocity, if $D_\perp^{na}$ is fitted)
+keep the values given there, and their fluxes are taken into account. The order of precedence
+of the transport coefficients settings is then:
+\begin{verbatim}
+b2ah.dat < b2mn.dat < b2.transport.parameters < b2.transport.inputfile
+         < b2.experiment.inputfile
+\end{verbatim}
+
+After each time step (or each {\tt fit\_steps} time steps), a diffusivity $C$ is changed at each radial position according to
+\begin{equation}
+  C \rightarrow C \left(\frac{\nabla_r^{\rm calc}}{\nabla_r^{\rm exp}}\right)^{a},
+  \qquad a = \min\left(\frac{\Delta t}{\tt fit\_time}, {\tt fit\_amax}\right)
+\end{equation}
+where $\nabla_r^{\rm calc}$ and $\nabla_r^{\rm exp}$ are the calculated and experimental radial
+gradients at the midplane, and $\Delta t$ is the time since the last change. Their ratio is limited by {\tt fit\_facmax}.
+For $D_\perp^{pa}$, the temperature part of the pressure gradient is included. For the electron density, only the part given by the ions of the
+chosen sequence is considered to change. A pinch velocity is changed by an additive correction,
+proportional to the difference between the two gradients. The same coefficient is applied along each flux tube.
+
+The main variables are as follows, where {\tt i} is the index of the profile (see list above) and {\tt j} is a species index:
+\begin{description}
+  \item[ndata(1,i,j)]\index{ndata} is the number of points of the experimental profile. For the electron density, {\tt j} is any ion of the
+     isonuclear sequence whose coefficient is changed. For the temperatures it is irrelevant (use {\tt 1}).
+  \item[tdata(1,m,i,j)]\index{tdata} are the radial positions of the points (measured in metres from the separatrix
+     outward, along the chosen midplane), in increasing order.
+  \item[tdata(2,m,i,j)] are the corresponding values of the profile, in $m^{-3}$ or $eV$.
+  \item[coeff(i,j)]\index{coeff} is the type of coefficient changed to match a density, numbered as
+     in {\tt b2.transport.inputfile}: {\tt 1} (default), {\tt 2} or {\tt 6}. The pinch velocity has the direction used there.
+  \item[midplane(i,j)]\index{midplane} is {\tt 1} (default) for the outer midplane or {\tt 2} for the inner midplane, set by {\tt rzomp} and
+     {\tt rzimp} in {\tt b2.user.parameters}.
+  \item[apply\_div(i,j), apply\_pfr(i,j)]\index{apply\_div}\index{apply\_pfr} are logicals that, if {\tt .true.}, also apply the
+     fitted coefficient in the divertor and private flux regions, respectively, for any value of {\tt no\_div} and {\tt no\_pflux}
+     in {\tt b2.transport.inputfile}. By default ({\tt .false.}), the other transport inputs are used there.
+  \item[fit\_time(i,j)]\index{fit\_time} is the response time of the fit (in seconds, by default $5\cdot10^{-3}$). Higher values
+     give a slower and smoother change, less sensitive to the statistical noise of {\tt Eirene}.
+  \item[coeff\_min(i,j), coeff\_max(i,j)]\index{coeff\_min}\index{coeff\_max} are the limits of the coefficient, by default {\tt 0.01} and {\tt 10.0} $m^2/s$
+     ({\tt -50.0} and {\tt 50.0} $m/s$ for a pinch velocity).
+  \item[fit\_level(i,j)]\index{fit\_level} is a logical that, if {\tt .false.}, only matches the shape of the profile. To be used if
+     the flux through the core boundary is not consistent with the experimental gradients.
+\end{description}
+
+Some recommendations on the experimental profiles and on the physics:
+\begin{itemize}
+  \item The profiles should be smooth, since the coefficients follow their gradients.
+    They need not cover the whole grid: outside of their range, the coefficient is changed as at the nearest point inside.
+  \item The coefficient can only match the gradient if there is a flux through the flux surface. In particular, inside the
+    separatrix the net flux of an impurity is usually zero in steady state, so that its density gradient can be matched with a pinch velocity, but in general not with a diffusivity.
+  \item In the far SOL, the profiles can depend only weakly on the radial transport. The coefficients can then
+    be badly determined, and reach their limits.
+  \item If a whole profile is pushed in the same direction for a long time without a better match, its coefficient is not changed any more
+    in this run, and a warning is written. The fluxes given by the boundary conditions should then be checked.
+\end{itemize}
+
+At each change, the mean and largest relative mismatch of the gradients of each profile are written to {\tt run.log}, in lines starting
+with {\tt transport\_fit:}, with the number of points fitted, held (where the gradient cannot be used) and at the limits.
+
+The coefficients are saved in {\tt b2.transport\_fit\_save.parameters}\index{b2.transport\_fit\_save.parameters},
+from which the next run continues. This file should be removed to start again from the other transport inputs.
+The file {\tt b2.transport.inputfile.fit}\index{b2.transport.inputfile.fit} is also written. It can be
+used as {\tt b2.transport.inputfile} (with {\tt 'b2tqna\_inputfile'} set to {\tt '1'} and {\tt 'b2tqna\_experiment\_inputfile'} to {\tt '0'})
+to continue with the coefficients found, without a further fit. If the regions chosen by {\tt apply\_div} and {\tt apply\_pfr} cannot be
+described there, a message is written.
+
+ELM factors and changes in time of {\tt b2.transport.inputfile} cannot be used together with the fit.
+
+The following example matches the electron density at the outer midplane with the particle diffusivity of the main ions,
+and both temperatures with the heat diffusivities, with a slower response for the density:
+
+\begin{Verbatim}[fontsize=\footnotesize]
+ &EXPERIMENT
+ NDATA(1,1,1)= 5,
+ TDATA(1,1,1,1)= -0.05, 4.0E+19,
+ TDATA(1,2,1,1)= -0.02, 3.3E+19,
+ TDATA(1,3,1,1)=  0.00, 1.8E+19,
+ TDATA(1,4,1,1)=  0.01, 1.0E+19,
+ TDATA(1,5,1,1)=  0.03, 0.3E+19,
+ COEFF(1,1)= 1,
+ FIT_TIME(1,1)= 1.0E-2,
+ NDATA(1,3,1)= 5,
+ TDATA(1,1,3,1)= -0.05, 600.0,
+ TDATA(1,2,3,1)= -0.02, 350.0,
+ TDATA(1,3,3,1)=  0.00, 150.0,
+ TDATA(1,4,3,1)=  0.01,  90.0,
+ TDATA(1,5,3,1)=  0.03,  40.0,
+ NDATA(1,4,1)= 5,
+ TDATA(1,1,4,1)= -0.05, 600.0,
+ TDATA(1,2,4,1)= -0.02, 300.0,
+ TDATA(1,3,4,1)=  0.00, 100.0,
+ TDATA(1,4,4,1)=  0.01,  40.0,
+ TDATA(1,5,4,1)=  0.03,  15.0,
+ /
+\end{Verbatim}
+
 \subsection{b2.sources.profile}
 \index{b2.sources.profile}\index{b2sral}\index{b2sral\_inputfile}\index{sources}\label{lab:b2:sources:profile}
 
