@@ -3605,8 +3605,11 @@ The following profiles can be given, each one determining one coefficient:
   \item Electron temperature, by $\chi_e$
 \end{enumerate}
 
-Only the gradients are matched. The absolute values of the profiles are determined by the
-boundary conditions, which should be consistent with the experiment.
+Inside the separatrix, the gradients are matched. Outside the separatrix, the gradients divided by the local values (i.e.\ the inverse decay lengths) are matched,
+so that a separatrix value different from the experimental one scales the whole profile there, and never empties it.
+The absolute values of the profiles are determined by the
+boundary conditions, which should be consistent with the experiment. In particular, the separatrix density should be the experimental one,
+e.g.\ by a feedback on the gas puff.
 
 Only the coefficients chosen here are overwritten, starting from their values in the other transport
 inputs. All other coefficients (e.g.\ a pinch velocity, if $D_\perp^{na}$ is fitted)
@@ -3623,7 +3626,8 @@ After each time step (or each {\tt fit\_steps} time steps), a diffusivity $C$ is
   \qquad a = \min\left(\frac{\Delta t}{\tt fit\_time}, {\tt fit\_amax}\right)
 \end{equation}
 where $\nabla_r^{\rm calc}$ and $\nabla_r^{\rm exp}$ are the calculated and experimental radial
-gradients at the midplane, and $\Delta t$ is the time since the last change. Their ratio is limited by {\tt fit\_facmax}.
+gradients at the midplane, and $\Delta t$ is the time since the last change. Outside the separatrix, $\nabla_r^{\rm exp}$ is
+multiplied by the ratio of the calculated to the experimental value at that position. Their ratio is limited by {\tt fit\_facmax}.
 For $D_\perp^{pa}$, the temperature part of the pressure gradient is included. For the electron density, only the part given by the ions of the
 chosen sequence is considered to change. A pinch velocity is changed by an additive correction,
 proportional to the difference between the two gradients. The same coefficient is applied along each flux tube.
@@ -3634,7 +3638,7 @@ The main variables are as follows, where {\tt i} is the index of the profile (se
      isonuclear sequence whose coefficient is changed. For the temperatures it is irrelevant (use {\tt 1}).
   \item[tdata(1,m,i,j)]\index{tdata} are the radial positions of the points (measured in metres from the separatrix
      outward, along the chosen midplane), in increasing order.
-  \item[tdata(2,m,i,j)] are the corresponding values of the profile, in $m^{-3}$ or $eV$.
+  \item[tdata(2,m,i,j)] are the corresponding values of the profile, in $m^{-3}$ or $eV$. They must be positive.
   \item[coeff(i,j)]\index{coeff} is the type of coefficient changed to match a density, numbered as
      in {\tt b2.transport.inputfile}: {\tt 1} (default), {\tt 2} or {\tt 6}. The pinch velocity has the direction used there.
   \item[midplane(i,j)]\index{midplane} is {\tt 1} (default) for the outer midplane or {\tt 2} for the inner midplane, set by {\tt rzomp} and
@@ -3646,8 +3650,6 @@ The main variables are as follows, where {\tt i} is the index of the profile (se
      give a slower and smoother change, less sensitive to the statistical noise of {\tt Eirene}.
   \item[coeff\_min(i,j), coeff\_max(i,j)]\index{coeff\_min}\index{coeff\_max} are the limits of the coefficient, by default {\tt 0.01} and {\tt 10.0} $m^2/s$
      ({\tt -50.0} and {\tt 50.0} $m/s$ for a pinch velocity).
-  \item[fit\_level(i,j)]\index{fit\_level} is a logical that, if {\tt .false.}, only matches the shape of the profile. To be used if
-     the flux through the core boundary is not consistent with the experimental gradients.
 \end{description}
 
 Some recommendations on the experimental profiles and on the physics:
