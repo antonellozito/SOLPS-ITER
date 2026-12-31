@@ -3762,7 +3762,6 @@ The main variables are as follows, where {\tt i} is the index of the profile (se
   \item[apply\_div(i,j), apply\_pfr(i,j)]\index{apply\_div}\index{apply\_pfr} are logicals that, if {\tt .true.}, also apply the
      fitted coefficient in the divertor and private flux regions, respectively, for any value of {\tt no\_div} and {\tt no\_pflux}
      in {\tt b2.transport.inputfile}. By default ({\tt .false.}), the other transport inputs are used there.
-     {\tt apply\_div} is not available for non-classical vessel mode grids.
   \item[fit\_time(i,j)]\index{fit\_time} is the response time of the fit (in seconds, by default $5\cdot10^{-3}$). Higher values
      give a slower and smoother change, less sensitive to the statistical noise of {\tt Eirene}.
   \item[coeff\_min(i,j), coeff\_max(i,j)]\index{coeff\_min}\index{coeff\_max} are the limits of the coefficient, by default {\tt 0.01} and {\tt 10.0} $m^2/s$
